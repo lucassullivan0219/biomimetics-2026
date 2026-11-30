@@ -111,7 +111,7 @@ def _a0(rc):
     return 0.57 if rc < 9.52e4 else (-9.57e-13 * (rc - 8.57e5) ** 2 + 1.13 if rc < 8.57e5 else 1.13)
 
 
-def tblte(f, alpha, c, U, L, dp, dss, dsp):
+def tblte(f, alpha, c, U, L, dp, dss, dsp, allow_sep: bool = True):
     """Directivity-free TBL-TE spectra (dB at r = 1 m with D = 1). Returns (spl_p, spl_s, spl_a, separated)."""
     M = U / C0
     rc = U * c / NU
@@ -135,7 +135,7 @@ def tblte(f, alpha, c, U, L, dp, dss, dsp):
     else:
         k2 = -12.0
     k2 += k1
-    sep = alpha >= gam0 or alpha > STALL
+    sep = (alpha >= gam0 or alpha > STALL) and allow_sep
     stp = f * dsp / U
     sts = f * dss / U
     sc_p = 10 * _lg(dsp * M**5 * L)
@@ -279,6 +279,7 @@ class NoiseOptions:
     n_az: int = 24
     harmonics: int = 10
     tip: bool = True
+    allow_sep: bool = True  # False: never use BPM's separated-flow branch (diagnostic, BIO card on the mismatch)
     bl_fn: object = field(default=None, repr=False)  # (alpha_deg, re) -> (delta_p/c, dstar_s/c, dstar_p/c)
 
 
@@ -310,7 +311,7 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
             dp, dss, dsp = (x * c for x in opt.bl_fn(e["alpha_deg"], re))
         else:
             dp, dss, dsp = bl_thickness_bpm(c, re, a_bpm, tripped=(opt.bl == "bpm_tripped"))
-        sp, ss, sa, sep = tblte(f, a_bpm, c, U, dr[i], dp, dss, dsp)
+        sp, ss, sa, sep = tblte(f, a_bpm, c, U, dr[i], dp, dss, dsp, opt.allow_sep)
         lv = lblvs(f, a_bpm, c, U, dr[i], dp) if st.lblvs else np.full_like(f, -100.0)
         bl = blunt(f, c, U, dr[i], st.h_te, st.psi, dss, dsp)
         ratio = serration_ratio(f, U, st.serr_h, st.serr_lam, opt.uc_frac, opt.b_c) if st.serr_h > 0 else 1.0

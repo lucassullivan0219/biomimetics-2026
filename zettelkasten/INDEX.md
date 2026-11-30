@@ -24,6 +24,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 貓頭鷹尾緣鋸齒：文獻參數、BEMT 結果、推力損失、CAD、尾緣加厚、列印 | BIO-20261128-1718, BIO-20261128-1712, BIO-20261128-1720 |
 | 3D 模型、CAD、列印、建模 skill、組合槳模型 | BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
 | 噪音預測、BPM、Gutin、同推力比較、−2 dB 判定、誤差棒、報告寫法 | BIO-20261130-1404, BIO-20261130-1403 |
+| 噪音模型為什麼對不上 Li 2018、模擬假設與限制、其他模擬方法 | BIO-20261130-1429, BIO-20261130-1404 |
 | 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
 | 尾緣壁厚（0.4 / 1 / 1.5 mm）、鈍尾緣噪音 | BIO-20261130-1404, BIO-20261128-1720 |
 | 噪音模型文獻、Ning 2017、Lyu、Howe | BIO-20261130-1403, BIO-20261128-1712 |
@@ -61,3 +62,4 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261130-1404 | 2026-11-30 | result | valid | Noise prediction at equal thrust — no variant reaches -2 dB (best -0.3 to -0.8 dB(A)); model fails Li 2018 validation (about 1 dB vs 7.5 dB); TE >= 1 mm louder in plane; tubercles only to r/R 0.35 | noise, bpm, gutin, serrations, tubercles, equal-thrust, success-criterion, combined-rotor, trailing-edge, uncertainty, validation, da4002 |
 | BIO-20261130-1405 | 2026-11-30 | result | valid | CAD model of the combined rotor (tubercles to r/R 0.35 + L18, TE 0.4 mm) — closed mesh, 505.4 mm3 per blade; plain build123d | cad, 3d-model, combined-rotor, tubercles, serrations, volume, printing |
 | BIO-20261130-1406 | 2026-11-30 | decision | valid | Lucas accepted the whole recommended simulation and literature list — run both cases where a choice is unclear | plan, noise, equal-thrust, combined-rotor, uncertainty, trailing-edge, literature |
+| BIO-20261130-1429 | 2026-11-30 | result | valid | Why the noise model misses Li 2018 — no low-Re laminar shedding source in BPM, BPM separated-flow BL 5-60x thicker than NeuralFoil, TE theory only -1 dB at St 2; with NeuralFoil BL serrations give -1.0 to -1.6 dB(A) | noise, bpm, validation, mismatch, serrations, low-reynolds, laminar, boundary-layer, assumptions, methods |
