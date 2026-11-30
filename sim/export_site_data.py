@@ -80,6 +80,7 @@ def main() -> None:
         "tubercles": tubercle_data(p3),
         "serrations": serration_data(p3),
         "noise": noise_data(),
+        "riblets": riblet_data(),
         "chosen_ncrit": CHOSEN,
         "calibrated_key": cal_key,
         "calibration": sweep,
@@ -184,6 +185,26 @@ def noise_data() -> dict:
                             "rows": [{k: r[k] for k in ("rpm", "case", "re75", "reduction_at_st", "measured", "d_oaspl_a")}
                                      for r in av["rows"]],
                             "naca0012": {k: av["naca0012_check"][k] for k in ("oaspl_bpm", "oaspl_amiet")}}}
+
+
+def riblet_data() -> dict:
+    """Step 14 of the page: shark-skin riblets as dCd on turbulent skin friction (riblet_compare.py)."""
+    rc = json.loads((HERE / "out" / "riblets_compare.json").read_text())
+    r2 = lambda a: [None if (x is None or x != x) else round(float(x), 6) for x in a]
+    span = {}
+    for k in ("baseline", "ideal-8", "allfric-8"):
+        row = rc["rows"][f"current/{k}"]
+        span[k] = {"r": r2(row["span"]["r_over_R"]), "cd": r2(row["span"]["cd"]), "dcd": r2(row["span"]["dcd"]),
+                   "cf_turb": r2(row["span"]["cf_turb"]),
+                   "cruise_cd": r2(row["cruise"]["span"]["cd"]), "cruise_dcd": r2(row["cruise"]["span"]["dcd"]),
+                   "cruise_cf_turb": r2(row["cruise"]["span"]["cf_turb"])}
+    des = rc["design"]
+    return {"run_date": rc["run_date"], "dr_max": rc["dr_max"], "s_opt": rc["s_opt"],
+            "summary": {k: {kk: ({a: round(b, 3) for a, b in v.items()} if isinstance(v, dict) else round(v, 3))
+                             for kk, v in s.items()} for k, s in rc["summary"].items()},
+            "design": {k: (round(des[k], 4) if isinstance(des[k], float) else des[k]) for k in
+                       ("r_over_R", "chord_mm", "re", "alpha", "W", "xtr_upper", "s_um", "s_um_range", "cruise")},
+            "design_span": des["span"], "span": span, "rib_cad": rc.get("rib_cad")}
 
 
 if __name__ == "__main__":

@@ -35,6 +35,18 @@ Serrated-TE variant (models da4002_prop_serrations / da4002_blade_serrations; ca
 Combined variant (model da4002_prop_combo; noise-study card): tubercles A2 lambda 7.5 on r/R 0.15..COMBO_RT and L18
 serrations (TE 0.4 mm) from max(COMBO_RT, 0.30) to 0.95; the tubercle amplitude ramps to 0 over the last wavelength.
 
+Shark-skin riblet variant (models da4002_prop_riblets / da4002_blade_riblets; riblet cards):
+- Streamwise (chordwise) V-grooves on the suction side, spacing RIB_S 0.30 mm and depth RIB_H 0.15 mm (h/s 0.5).
+  s+ ~ 15 needs s ~ 0.27 mm in forward flight at 0.75R (sim/riblet_compare.py); 0.30 mm and 0.15 mm depth are
+  rounded up to Formlabs' 0.15 mm minimum engraved detail (Form 4 Design Guide). AI possible.
+- Grooves on r/R RIB_R0..RIB_R1 (0.45-0.95) and x/c RIB_X0..RIB_X1 (0.40-0.85, ramped in/out over 0.05 c), where the
+  local section is >= 0.35 mm thick so >= 0.2 mm wall stays under a groove (SDA1075 is 0.36 mm thick at x/c 0.9
+  on the 11.5 mm chord). Made like the serrations: a ruled loft alternating a plain section (riblet crest) and a
+  section whose upper surface is lowered by RIB_H (groove bottom), every RIB_S / 2.
+- Triple combination (da4002_prop_combo3): combo blade (tubercles to COMBO_RT, L18 serrations with 0.4 mm TE) plus
+  the riblets. Stations are the union of the serration and riblet break points; the serration cut x/c and the
+  riblet depth are both triangle waves in r, so the ruled loft reproduces each pattern exactly.
+
 Run:  cad server start;  cad run cad/da4002_prop.py
 Check: cad model dfm "$ID" --process printing --technology fdm
 """
@@ -65,6 +77,11 @@ SER_R0 = model.param("serration_start_r_over_r", 0.30, min=0.15, max=0.9)
 SER_R1 = model.param("serration_end_r_over_r", 0.95, min=0.3, max=0.98)
 SER_T_MIN = model.param("serration_min_thickness", 0.4, min=0.1, max=1.0, unit="mm")
 COMBO_RT = model.param("combo_tubercle_end_r_over_r", 0.35, min=0.2, max=0.9)  # tubercles inboard, serrations outboard
+RIB_S = model.param("riblet_spacing", 0.30, min=0.1, max=2.0, unit="mm")
+RIB_H = model.param("riblet_depth", 0.15, min=0.05, max=1.0, unit="mm")
+RIB_R0 = model.param("riblet_r0_over_r", 0.45, min=0.15, max=0.95)
+RIB_R1 = model.param("riblet_r1_over_r", 0.95, min=0.3, max=0.99)
+RIB_X0, RIB_X1, RIB_RAMP = 0.40, 0.85, 0.05  # chordwise extent of the grooves (x/c) and ramp length
 SER_C_REF = 0.1804  # c/R at 0.75 R (UIUC geometry)
 TUB_C_REF = 0.178  # c/R used to turn lambda/c into mm (mid-blade chord)
 TUB_PER_WAVE = 8
@@ -224,6 +241,82 @@ def combo_blade() -> bd.Solid:
     return bd.Solid.make_loft(wires, ruled=True)
 
 
+def lowered(foil, chord_mm: float, depth_mm: float):
+    """Upper surface lowered by depth_mm on x/c RIB_X0..RIB_X1 (smoothstep ramps): a riblet groove bottom."""
+    i = min(range(len(foil)), key=lambda k: foil[k][0])
+    d = depth_mm / chord_mm
+
+    def w(x):
+        a = min(max((x - (RIB_X0 - RIB_RAMP)) / RIB_RAMP, 0.0), 1.0)
+        b = min(max(((RIB_X1 + RIB_RAMP) - x) / RIB_RAMP, 0.0), 1.0)
+        u = min(a, b)
+        return u * u * (3 - 2 * u)
+
+    return [(x, y - d * w(x)) if k <= i else (x, y) for k, (x, y) in enumerate(foil)]
+
+
+def tri(r: float, r0: float, half: float) -> float:
+    """Triangle wave 0 (at r0 + 2k half) .. 1 (at r0 + (2k+1) half)."""
+    q = ((r - r0) / half) % 2.0
+    return q if q <= 1.0 else 2.0 - q
+
+
+def patterned_blade(tub: bool, ser: bool, rib: bool) -> bd.Solid:
+    """Any mix of tubercles (r/R <= COMBO_RT if combined, else whole blade handled by tubercle_blade), L18 serrations
+    and riblets, as one ruled loft. Used for the riblet-only and the triple-combination blades."""
+    foil = read_airfoil(AIRFOIL)
+    g = read_geom(GEOM)
+    rr, cc, bb = [x[0] for x in g], [x[1] for x in g], [x[2] for x in g]
+    wires = [section(ROOT_IN * R, cc[0] * R, bb[0], foil)]
+    r_start = ROOT_IN
+    if tub:
+        lam = TUB_LAM_C * TUB_C_REF * R
+        r0 = max(TUB_R0, rr[0])
+        if r0 > ROOT_IN:
+            wires.append(section(r0 * R, cc[0] * R, bb[0], foil))
+        n = int(math.ceil((COMBO_RT - r0) * R / lam * TUB_PER_WAVE))
+        for k in range(1, n):
+            r = r0 + (COMBO_RT - r0) * k / n
+            c = interp(r, rr, cc) * R
+            ramp = min(1.0, (COMBO_RT - r) * R / lam)
+            dc = 0.5 * TUB_A_C * c * ramp * math.sin(2 * math.pi * (r - r0) * R / lam)
+            wires.append(tubercle_section(r * R, c, interp(r, rr, bb), foil, dc))
+        r_start = COMBO_RT
+    # break points of the patterned span
+    pts = set()
+    s_half = SER_LAM_C * SER_C_REF * R / 2 / R  # in r/R
+    s0 = max(COMBO_RT if tub else SER_R0, SER_R0)
+    if ser:
+        m = 2 * int((SER_R1 - s0) / s_half / 2)
+        s_end = s0 + m * s_half
+        pts |= {round(s0 + k * s_half, 6) for k in range(m + 1)}
+    r_half = RIB_S / 2 / R
+    if rib:
+        m = 2 * int((RIB_R1 - RIB_R0) / r_half / 2)
+        r_end = RIB_R0 + m * r_half
+        pts |= {round(RIB_R0 + k * r_half, 6) for k in range(m + 1)}
+    pts = sorted(pts)
+    p0, p1 = pts[0], pts[-1]
+    wires += [section(r * R, c * R, b, foil) for r, c, b in blade_stations() if r_start + 0.005 < r < p0 - 0.005]
+    for r in pts:
+        c = interp(r, rr, cc) * R
+        f = foil
+        in_ser = ser and s0 - 1e-9 <= r <= s_end + 1e-9
+        if in_ser:
+            f = thickened(f, c, SER_A_C, SER_T_MIN)
+        if rib and RIB_R0 - 1e-9 <= r <= r_end + 1e-9:
+            f = lowered(f, c, RIB_H * tri(r, RIB_R0, r_half))
+        if in_ser:
+            x_cut = 1 - SER_A_C * tri(r, s0, s_half)
+            if x_cut < 1 - 1e-6:
+                f = truncated(f, x_cut)
+        elif ser and r > s_end:
+            pass
+        wires.append(section(r * R, c, interp(r, rr, bb), f))
+    wires += [section(r * R, c * R, b, foil) for r, c, b in blade_stations() if r > p1 + 0.005]
+    return bd.Solid.make_loft(wires, ruled=True)
+
+
 def blade_stations() -> list[tuple[float, float, float]]:
     g = read_geom(GEOM)
     rr = [row[0] for row in g]
@@ -301,6 +394,36 @@ def da4002_prop_combo():
     return prop
 
 
+@model
+def da4002_blade_riblets():
+    b = patterned_blade(tub=False, ser=False, rib=True)
+    b.label = "blade_riblets"
+    b.color = "#4d6b7a"
+    return b
+
+
+@model
+def da4002_prop_riblets():
+    b1 = patterned_blade(tub=False, ser=False, rib=True)
+    b2 = bd.Rotation(0, 0, 180) * b1
+    hub = bd.Cylinder(HUB_D / 2, HUB_H) - bd.Cylinder(BORE_D / 2, HUB_H)
+    prop = hub + b1 + b2
+    prop.label = f"da4002_riblets_s{RIB_S:g}_h{RIB_H:g}"
+    prop.color = "#4d6b7a"
+    return prop
+
+
+@model
+def da4002_prop_combo3():
+    b1 = patterned_blade(tub=True, ser=True, rib=True)
+    b2 = bd.Rotation(0, 0, 180) * b1
+    hub = bd.Cylinder(HUB_D / 2, HUB_H) - bd.Cylinder(BORE_D / 2, HUB_H)
+    prop = hub + b1 + b2
+    prop.label = f"da4002_combo3_tub_to_{COMBO_RT:g}_L18_riblets"
+    prop.color = "#b5473a"
+    return prop
+
+
 if __name__ == "__main__":
     da4002_blade()
     da4002_prop()
@@ -308,3 +431,5 @@ if __name__ == "__main__":
     da4002_blade_serrations()
     da4002_prop_serrations()
     da4002_prop_combo()
+    da4002_prop_riblets()
+    da4002_prop_combo3()
