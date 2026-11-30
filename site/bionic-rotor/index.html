@@ -83,7 +83,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
   <h1>仿生靜音旋翼</h1>
   <p class="lead">把組內票數最高的六個仿生構想，融合在同一支無人機旋翼上：讓城市裡的無人機飛得更安靜，推力也不打折。</p>
 
-  <p class="oneline"><b>目前進度：</b>加上了噪音預測：把每組仿生槳調到跟基準槳同推力再比，模型裡最好的只降 0.3–0.8 dB(A)，沒有一組到 −2 dB；而且同一個模型只預測出 Li 2018 量到的 7.5 dB 降噪中的約 1 dB，所以噪音預測只能當佐證。推力標準方面，小鋸齒和「槳根瘤突＋外段鋸齒」的組合槳都過。尾緣不要加厚到 1 mm（槳盤面會變吵）。下一步：組員列印、實測噪音。<span class="tag">SIM 2026-11-30</span></p>
+  <p class="oneline"><b>目前進度：</b>加上了噪音預測：把每組仿生槳調到跟基準槳同推力再比，模型裡最好的只降 0.3–0.8 dB(A)，沒有一組到 −2 dB；而且同一個模型只預測出 Li 2018 量到的 7.5 dB 降噪中的約 1 dB，所以噪音預測只能當佐證。推力標準方面，小鋸齒和「槳根瘤突＋外段鋸齒」的組合槳都過。尾緣不要加厚到 1 mm（槳盤面會變吵）。鯊魚皮溝槽也算過了：在我們的低雷諾數幾乎沒效。下一步：組員列印、實測噪音。<span class="tag">SIM 2026-11-30</span></p>
 
   <ol class="timeline">
     <li class="done"><span class="d">11/24</span>選方向：無人機仿生旋翼（不做電風扇、不做小船）<span class="tag">AGREED</span></li>
@@ -97,6 +97,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
     <li class="done"><span class="d">11/28</span>加入鯨魚前緣瘤突：3 組文獻參數，推力少 6–14%，沒過 5% 標準；3D 瘤突槳建好（步驟 11）<span class="tag">SIM</span></li>
     <li class="done"><span class="d">11/28</span>加入貓頭鷹尾緣鋸齒：小鋸齒推力少 3–5%，過 5% 標準；大鋸齒沒過；3D 鋸齒槳建好（步驟 12）<span class="tag">SIM</span></li>
     <li class="done"><span class="d">11/30</span>噪音預測（BPM＋鋸齒修正＋Gutin）、同推力比較、組合槳、尾緣厚度：模型裡沒有一組到 −2 dB，模型也沒通過文獻驗證（步驟 13）<span class="tag">SIM</span></li>
+    <li class="done"><span class="d">11/30</span>鯊魚皮溝槽（組員提案）：文獻 −5～8% 紊流摩擦代進模型，我們的槳大多是層流，推力、功率變化 &lt; 0.02%、噪音 0 dB（步驟 14）<span class="tag">SIM</span></li>
     <li class="now"><span class="d">下一步</span>組員 3D 列印基準槳和鋸齒槳，量推力和噪音<span class="tag">OPEN</span></li>
     <li><span class="d">12/16</span>期末報告（三）<span class="tag">AGREED</span></li>
   </ol>
@@ -734,8 +735,71 @@ uv run python sim/export_site_data.py</pre>
     <p><small>程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py"><code>sim/noise.py</code></a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_study.py"><code>sim/noise_study.py</code></a>（4 核心約 8.5 分鐘；<code>--te amiet</code> 約 7 分鐘）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py"><code>sim/noise_amiet_valid.py</code></a>（Li 2018 驗證）。</small></p>
   </details>
 
+  <details data-charts="rib">
+    <summary>步驟 14　鯊魚皮溝槽（組員提案）：文獻的「摩擦阻力 −5～8%」代進模型，推力和功率變化都小於 0.02%，噪音 0 dB<span class="tag">SIM 2026-11-30</span></summary>
+    <p><b>一句話：</b>鯊魚皮溝槽（riblet）只會降低<b>紊流</b>邊界層的摩擦阻力。我們的槳葉 Re 只有 0.2–2.2 萬（5,000 RPM 懸停），邊界層大多是層流；吸力面雖然在 15–55% 弦長之後轉成紊流，但懸停攻角大（7–21°），轉捩後的邊界層接近分離，摩擦力很小。所以就算假設溝槽在每個位置都是最佳尺寸，紊流摩擦也只佔每段 Cd 的 0–0.6%，溝槽省下的阻力換成整支槳只有<b>功率 −0.01%、推力 +0.001%、噪音 0.00 dB(A)</b>。這是一個有數字的「幾乎沒效」。<span class="tag">SIM</span><span class="tag">AI likely</span></p>
+    <h3>為什麼要做</h3>
+    <ul>
+      <li>鯊魚皮是組內六個構想之一（原本用在船體塗層、植入物、行李箱輪），Lucas 11/30 決定也放進模擬清單（第 6 項），報告要完整交代。<span class="tag">AGREED 2026-11-30</span></li>
+      <li>前人研究：鯊魚溝槽有用在無人機<b>機翼、機身</b>的實驗（紊流摩擦阻力最多 −8%），但沒找到用在小旋翼上、單獨量溝槽效果的研究。<span class="tag">REF</span></li>
+    </ul>
+    <h3>文獻：溝槽要多大、在什麼情況下才有效</h3>
+    <div class="tbl"><table>
+      <tr><th>來源</th><th>條件</th><th>結果</th><th>讀到的程度</th></tr>
+      <tr><td>Walsh &amp; Lindemann 1984，經 García-Mayoral &amp; Jiménez 2009 轉述</td><td>平板紊流，V 形等溝槽</td><td>溝槽間距 s⁺ ≈ 15 個「黏性長度」時摩擦阻力最多 −7～8%；s⁺ 超過約 10 後效果變差，再大就變成粗糙度、阻力增加；最佳 s⁺ 約 10–20；飛機上 s 約 30–70 μm</td><td>García-Mayoral &amp; Jiménez（<a href="https://torroja.dmt.upm.es/congresos/katnet09/pdf/Wednesday/Session%20Wed%202/RGM_JJ.pdf">KATnet 2009 PDF</a>）全文；Walsh 原文沒讀<span class="tag">REF（二手）</span></td></tr>
+      <tr><td>Bliamis 等 2024（J. Phys.: Conf. Ser.）</td><td>無人機機翼用的刀片形溝槽，平板風洞</td><td>紊流摩擦阻力最多 −8%；s/h = 2 因為濕面積變大反而增阻</td><td><a href="https://ouci.dntb.gov.ua/works/4NBe1nv4">只讀摘要</a><span class="tag">REF</span></td></tr>
+      <tr><td>Pakatchian 等 2023 回顧（Appl. Sci. 13, 10893）</td><td>整理</td><td>最佳 s⁺ ≈ 15；表 1：零壓力梯度 −5%、逆壓梯度 −7%（Nieuwstadt 等）</td><td><a href="https://www.mdpi.com/2076-3417/13/19/10893">讀了約前 40%</a><span class="tag">REF</span></td></tr>
+      <tr><td>Sareen, Deters, Henry &amp; Selig 2014（J. Sol. Energy Eng. 136, 021007）</td><td>風機翼型 DU 96-W-180，<b>Re 100–185 萬</b>，3M V 形溝槽膜 s = h = 44–150 μm</td><td>最佳尺寸翼型總阻力 −4～5%；尺寸不對時 +6%（內文）或 +10～12%（結論）。溝槽膜<b>只貼在紊流區</b>，從分離泡裡開始貼，避免提早轉捩</td><td><a href="https://m-selig.ae.illinois.edu/pubs/SareenDetersHenrySelig_2014_ASME-JSEE-AirfoilDragReduction-with-Riblets.pdf">全文</a>（圖讀不到，數字來自內文）<span class="tag">REF</span></td></tr>
+      <tr><td>Han 等（NACA 0012，180 μm 溝槽）</td><td><b>Re 1.7 萬、3.6 萬</b>（跟我們最接近）</td><td>阻力約 −4%、−16%；Sareen 等認為這可能是分離泡變小，不是溝槽本身的作用</td><td>只讀到 Sareen 等的轉述，原文沒讀<span class="tag">REF（二手）</span></td></tr>
+      <tr><td>Kushwaha 等 2025（arXiv:2505.12818）</td><td>平板轉捩 LES</td><td>小溝槽（h⁺ 12.5）延後轉捩、總阻力 −9～14%；大溝槽（h⁺ 25）提早轉捩、阻力增加</td><td><a href="https://arxiv.org/abs/2505.12818">只讀摘要</a><span class="tag">REF</span></td></tr>
+      <tr><td>Zhang 等 2026（AIAA 2026-3602）</td><td>10.8 吋蝙蝠翼形槳＋溝槽＋鋸齒，3,000–5,500 RPM</td><td>加溝槽的版本比沒加的寬頻再低 2–3 dB（整體比基準 −9～10 dB）；溝槽尺寸和單獨效果在讀到的部分沒寫</td><td>摘要和前 40% 內文；噪音數字來自未讀部分的摘要<span class="tag">REF（部分）</span></td></tr>
+    </table></div>
+    <p><small>所以「摩擦阻力 −5～8%」的出處：−8% 用 Walsh &amp; Lindemann（經 García-Mayoral &amp; Jiménez）和 Bliamis 2024；−5% 用 Pakatchian 回顧表 1 的 Nieuwstadt 等。兩個數字都是<b>紊流</b>邊界層的值。</small></p>
+    <h3>怎麼代進 BEMT（每一步都是假設）</h3>
+    <ol>
+      <li>用 NeuralFoil 算 SDA1075 每個攻角、Re 下，上下表面 32 個位置的邊界層（動量厚度、形狀因子、邊緣速度、轉捩位置）。<span class="tag">SIM</span></li>
+      <li>轉捩之後的位置用 Ludwieg–Tillmann 公式算紊流摩擦係數 Cf，轉捩之前用 XFOIL 的層流公式；積分得到「紊流摩擦阻力」。<span class="tag">AI possible</span></li>
+      <li>溝槽的效果：ΔCd = −DR × 紊流摩擦阻力，升力不變；層流部分 DR = 0。<span class="tag">AI possible</span></li>
+      <li>四種情況：<b>理想 5% / 8%</b>（假設每個位置都是最佳 s⁺，上限）；<b>固定尺寸</b>（整支槳同一個溝槽間距 s，各處 s⁺ 不同，DR 用拋物線：s⁺ 15 時最大、30 時歸零、更大時增阻）；<b>全部摩擦 −8%</b>（連層流摩擦也打 8 折，物理上不成立，只是「溝槽最多能做到多少」的天花板）。<span class="tag">AI possible</span></li>
+      <li>溝槽對轉捩、分離泡的影響<b>沒有放進模型</b>（文獻正反都有）。<span class="tag">OPEN</span></li>
+      <li>噪音：主模型（Amiet）只透過「同推力時轉速改變」反映溝槽；另外一個推測情況把吸力面的壁面壓力頻譜乘上 (1 − DR)²（Rozenberg 模型的 τ_w² 比例），當作溝槽降低尾緣噪音的上限。<span class="tag">AI unlikely（物理上沒有根據說壁壓會跟摩擦一起降）</span></li>
+    </ol>
+    <h3>結果</h3>
+    <div class="tbl" id="t-rib"></div>
+    <p><small>懸停 = 5,000 RPM、V = 0；同推力 = 調轉速到基準槳 5,000 RPM 的推力；前飛 = 6,045 RPM、J 0.57（UIUC 風洞最高效率附近）。噪音：1 m、槳盤面下 45°，Amiet 主模型。<span class="tag">SIM riblet_compare.py 2026-11-30</span></small></p>
+    <div class="charts">
+      <div class="chart" id="c-rib-share"></div>
+      <div class="chart" id="c-rib-lv"></div>
+    </div>
+    <h3>溝槽要做多大？能不能列印？</h3>
+    <ul id="l-rib-size"></ul>
+    <h3>解讀</h3>
+    <ul>
+      <li><b>為什麼幾乎沒效：</b>①大部分表面是層流（壓力面整面層流；吸力面前 15–60% 層流），溝槽對層流沒有作用；②吸力面轉捩後的紊流邊界層接近分離，摩擦力很小；③Cd 的大部分是壓力阻力和分離泡阻力，加上模型的阻力校正 0.0325，摩擦只是一小部分。所以就算溝槽達到文獻最好的 8%，也只動到 Cd 的萬分之幾。<span class="tag">SIM</span><span class="tag">AI likely</span></li>
+      <li><b>天花板：</b>就算不合物理地把所有摩擦都打 8 折，懸停同推力功率也只 −1.0%、噪音 −0.02 dB(A)。<span class="tag">SIM</span></li>
+      <li><b>對成功標準：</b>推力損失 &lt; 5%：過（沒有損失）；同推力 −2 dB：沒有幫助。<span class="tag">SIM</span></li>
+      <li><b>真正可能有影響的是模型沒算的部分：</b>溝槽可能讓轉捩提早或延後、改變分離泡大小（Han 等在 Re 1.7–3.6 萬量到 −4～−16% 就可能是這個原因）。方向不確定，而且 Sareen 等提醒貼在層流區的溝槽可能提早轉捩、反而增阻。要知道只能實測或做 LES。<span class="tag">OPEN：建議報告寫「BEMT 看不到這個效應」</span></li>
+      <li><b>報告建議寫法：</b>鯊魚皮的原理（紊流摩擦、s⁺ ≈ 15）→ 換算到我們的槳：要 0.1–0.3 mm 的溝槽、只在吸力面後段有紊流 → 模擬結果幾乎為 0 → 結論「鯊魚皮適合大 Re 的飛機、船體，不適合 5 吋小槳；小槳該用的是貓頭鷹鋸齒」。這樣組員的構想有完整交代，也是一個有數字的負面結論。<span class="tag">AI likely</span></li>
+      <li><b>3D 模型：</b>沒有建溝槽槳。理由：效果幾乎為 0，而且需要的溝槽（0.1–0.3 mm）在整支槳上建模會讓網格非常大；如果組員還是要印來實測，再建。<span class="tag">OPEN</span></li>
+    </ul>
+    <h3>附帶查證：翠鳥 500 系新幹線「微氣壓波 −70%、空氣阻力 −30%」</h3>
+    <ul>
+      <li><b>−30%：</b>出處是 500 系設計者仲津英治 2006 年的訪談（<a href="https://www.japanfs.org/ja/projects/biomimicry/biomimicry_id033307.html">JFS</a>）：「従来モデルと比べ空気抵抗が３割も減り、電力消費量も（時速が１割増加したにもかかわらず）15％下回りました」。比較對象只寫「従来モデル」，沒寫哪一型車。<span class="tag">REF（訪談，一手口述）</span></li>
+      <li><b>電力：</b>訪談說 −15%；一篇整理文章轉述仲津 2018 年日本機械學會年會論文說是比 300 系 −13%（論文本身 J-STAGE 擋自動讀取，沒讀到）。<span class="tag">REF（二手）</span></li>
+      <li><b>−70%：找不到出處。</b>讀過的訪談、AskNature、整理文章都沒有任何跟微氣壓波有關的百分比。訪談只說進隧道時的壓力變動小、通過了「世界最嚴格的噪音標準」。<span class="tag">OPEN：建議報告不要用 −70%；改寫「空氣阻力約 −30%、耗電 −15%（仲津 2006 訪談）」</span></li>
+      <li>翠鳥是車頭的靈感來源（訪談有說）；貓頭鷹是集電弓（pantograph）支架的鋸齒，不是車頭。<span class="tag">REF</span></li>
+    </ul>
+    <h3>限制</h3>
+    <ul>
+      <li>紊流、層流 Cf 都是用 NeuralFoil 的邊界層參數套經驗公式估的；層流公式在前緣附近偏大（低攻角時「總摩擦」會超過 Cd），所以「全部摩擦 −8%」那個天花板偏寬鬆。<span class="tag">AI likely</span></li>
+      <li>文獻的 −5～8% 是平板、零或小壓力梯度、高 Re 的數據；用在 Re 2 萬、強逆壓梯度、接近分離的邊界層是外插。<span class="tag">AI likely</span></li>
+      <li>拋物線 DR(s⁺) 的形狀是我們照文獻趨勢定的，歸零點 s⁺ = 30 沒有出處。結果幾乎全由「理想」情況決定上限，所以這個假設不影響結論。<span class="tag">AI possible</span></li>
+    </ul>
+    <p><small>程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/riblets.py"><code>sim/riblets.py</code></a>（溝槽模型與文獻）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/riblet_compare.py"><code>sim/riblet_compare.py</code></a>（4 核心約 3 分鐘）。</small></p>
+  </details>
+
   <details>
-    <summary>步驟 14　解讀、限制、下一步<span class="tag">AI</span><span class="tag">OPEN</span></summary>
+    <summary>步驟 15　解讀、限制、下一步<span class="tag">AI</span><span class="tag">OPEN</span></summary>
     <ul>
       <li><b>目前的最終模型：</b>BEMT + NeuralFoil（n_crit 3）+ Snel 旋轉失速延遲 + ΔCd 0.0325。<span class="tag">SIM</span></li>
       <li><b>能拿來做什麼：</b>比較「仿生槳 vs 基準槳」的相對差異；推力和功率的絕對值誤差大約在 ±7% 以內（懸停功率除外）。<span class="tag">SIM</span><span class="tag">AI possible</span></li>
@@ -749,6 +813,7 @@ uv run python sim/export_site_data.py</pre>
       <li>把基準槳和 L18 鋸齒槳交給組員用 SLA 列印，量推力和噪音（3,000–7,000 RPM，總聲壓級和高頻段），看能不能達到「同推力 −2 dB」。<span class="tag">OPEN，建議下一步做這個</span></li>
       <li>噪音預測、同推力比較、組合槳、尾緣厚度已做（步驟 13）：模型裡沒有一組到 −2 dB；組合槳的瘤突最多做到 r/R 0.35；尾緣不要加厚到 1 mm。<span class="tag">SIM</span></li>
       <li>A2λ7.5 瘤突槳也可以一起印，量看看有沒有降噪。<span class="tag">OPEN</span></li>
+      <li>鯊魚皮溝槽已做（步驟 14）：在我們的 Re 幾乎沒效（功率、推力變化 &lt; 0.02%，噪音 0 dB）；不建議列印。<span class="tag">SIM</span></li>
     </ol>
   </details>
 
@@ -1301,6 +1366,36 @@ showModel('base');
     const wrap = document.createElement('div'); wrap.className = 'tbl'; det.appendChild(wrap); host.appendChild(det);
     table(wrap, rows.map((r) => [r.name, fmt(r.v, 2), r.lo != null ? `${fmt(r.lo, 2)} 到 ${fmt(r.hi, 2)}` : '—']), ['設定', cfg.xLabel, '敏感度範圍']);
   }
+
+  draw.rib = function () {
+    const R = D.riblets; const S = R.summary;
+    const NM = { 'ideal-5': '理想 −5%（每處都最佳 s⁺）', 'ideal-8': '理想 −8%（每處都最佳 s⁺）', 'allfric-8': '全部摩擦 −8%（天花板，非物理）' };
+    Object.keys(S).forEach((k) => { const m = k.match(/fixed-8\/(\d+)um/); if (m) NM[k.split('/').slice(1).join('/')] = `固定 s = ${(m[1] / 1000).toFixed(m[1] > 999 ? 1 : 2)} mm`; });
+    const f = (v, d = 2) => (v > 0 ? '+' : '') + v.toFixed(d);
+    const rows = [];
+    ['current', 'uncorrected'].forEach((m) => {
+      const mn = m === 'current' ? '目前模型' : '原始模型';
+      Object.keys(S).filter((k) => k.startsWith(m + '/')).forEach((k) => {
+        const s = S[k]; const c = k.slice(m.length + 1);
+        rows.push([`${mn}　${NM[c] || c}`, f(s.thrust_pct_rpm0, 3), f(s.power_pct_rpm0, 3), f(s.power_pct_equal_thrust, 3), f(s.dA_45below, 2) + (s.dA_45below_wps != null ? `（壁壓推測 ${f(s.dA_45below_wps, 2)}）` : ''), f(s.cruise_power_pct, 3), f(s.cruise_eta_pts, 2)]);
+      });
+    });
+    table(document.getElementById('t-rib'), rows, ['情況', '懸停推力 %', '懸停功率 %', '同推力功率 %', '同推力噪音 dB(A) 45°', '前飛功率 %', '前飛效率（百分點）']);
+    const b = R.span.baseline;
+    const sh = (cf, cd) => cf.map((v, i) => (v / cd[i]) * 100);
+    lineChart(document.getElementById('c-rib-share'), { title: '紊流摩擦佔每段 Cd 的比例（溝槽唯一能作用的部分）', sub: '基準槳，目前模型（Cd 含 ΔCd 0.0325）', xLabel: 'r/R', yLabel: '%', series: [
+      { name: '懸停 5,000 RPM', color: '--s1', kind: 'line', x: b.r, y: sh(b.cf_turb, b.cd) },
+      { name: '前飛 6,045 RPM J 0.57', color: '--s2', kind: 'line', x: b.r, y: sh(b.cruise_cf_turb, b.cruise_cd) }], digits: 2, yZero: true });
+    const ds = R.design_span.filter((d) => d.l_visc_um_median != null && d.l_visc_um_median < 2000);
+    lineChart(document.getElementById('c-rib-lv'), { title: '要達到 s⁺ = 15 的溝槽間距（mm）', sub: '吸力面紊流區的中位數，懸停 5,000 RPM；只畫 < 30 mm 的位置', xLabel: 'r/R', yLabel: 's (mm)', series: [
+      { name: '需要的 s', color: '--s1', kind: 'dots', x: ds.map((d) => d.r_over_R), y: ds.map((d) => (d.l_visc_um_median * R.s_opt) / 1000) }], digits: 2, yZero: true });
+    const de = R.design; const li = document.getElementById('l-rib-size'); li.textContent = '';
+    const add = (h) => { const e = document.createElement('li'); e.innerHTML = h; li.appendChild(e); };
+    add(`<b>懸停（0.75R，Re ${Math.round(de.re).toLocaleString()}，攻角 ${de.alpha.toFixed(1)}°）：</b>吸力面在 ${(de.xtr_upper * 100).toFixed(0)}% 弦長轉捩，但紊流邊界層接近分離、摩擦力很小，要 s⁺ = 15 得做到 s ≈ ${(de.s_um / 1000).toFixed(1)} mm（範圍 ${(de.s_um_range[0] / 1000).toFixed(1)}–${(de.s_um_range[1] / 1000).toFixed(1)} mm），已經跟弦長（${de.chord_mm.toFixed(1)} mm）同一個量級——這種情況溝槽理論本身就不適用。<span class="tag">SIM</span><span class="tag">AI likely</span>`);
+    add(`<b>前飛（6,045 RPM、J 0.57，0.75R Re ${Math.round(de.cruise.re).toLocaleString()}，攻角 ${de.cruise.alpha.toFixed(1)}°）：</b>邊界層比較健康，s ≈ ${(de.cruise.s_um / 1000).toFixed(2)} mm；V 形溝槽 h = s、刀片形 h ≈ s/2，深 0.13–0.27 mm。<span class="tag">SIM</span>`);
+    add('<b>列印：</b>Formlabs Form 3/4（Grey 樹脂、50 μm 層厚）建議最小凹槽寬、深各 0.15 mm，「更小可能會跟模型黏在一起」（<a href="https://formlabs.com/white-papers/form-4-design-guide/">Form 4 Design Guide</a>）。所以 0.27 mm 的溝槽 SLA 勉強印得出來，但齒尖會被圓化；FDM（0.4 mm 噴嘴）印不出來。溝槽深 0.13–0.27 mm 也已經是槳葉厚度（約 0.9 mm）的 15–30%。<span class="tag">REF</span><span class="tag">AI likely</span>');
+    add('<b>比例：</b>飛機上溝槽 30–70 μm（García-Mayoral &amp; Jiménez）；我們的槳因為速度低、邊界層薄而黏，反而要做到 0.27 mm 以上——但這也代表摩擦力本來就小、溝槽能省的有限。<span class="tag">REF</span><span class="tag">AI likely</span>');
+  };
 
   draw.noise = function () {
     const N = D.noise; const S = N.summary; const main = N.main;

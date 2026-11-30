@@ -28,6 +28,8 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
 | 尾緣壁厚（0.4 / 1 / 1.5 mm）、鈍尾緣噪音、實測要公平比較 | BIO-20261130-1903, BIO-20261130-1404, BIO-20261128-1720 |
 | 噪音模型文獻、Ning 2017、Lyu、Howe | BIO-20261130-1403, BIO-20261128-1712 |
+| 鯊魚皮溝槽、riblet、s+、層流、摩擦阻力、溝槽列印 | BIO-20261130-1936, BIO-20261130-1935 |
+| 翠鳥 500 系新幹線、−70% / −30% 出處 | BIO-20261130-1937 |
 
 ## Cards
 
@@ -68,3 +70,6 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261130-1845 | 2026-11-30 | structure | valid | Handoff note: noise model state and approved next step — conclusions, Li 2018 Fig. 8 targets, PR #3 state, open items for the Amiet + wall-pressure + NeuralFoil work | handoff, noise, amiet, wall-pressure, neuralfoil, li-2018, validation, next-step |
 | BIO-20261130-1854 | 2026-11-30 | result | valid | Amiet TE + Rozenberg wall pressure + NeuralFoil BL matches Li 2018 Fig. 8 at 5000-7000 RPM — mean error -0.1 dB, rms 0.6 dB (BPM 1.2); still misses 3-6 dB at 3000-4000 RPM; Goody gives 12 dB less TE noise; TNO-Blake port dropped | noise, amiet, wall-pressure, rozenberg, goody, neuralfoil, boundary-layer, validation, li-2018, tno-blake |
 | BIO-20261130-1903 | 2026-11-30 | result | valid | Amiet model equal-thrust results — no variant reaches -2 dB(A) at 45 deg (L18 -0.55, STE1 -1.36, STE1 axis -2.26); printed 0.4 mm TE bluntness dominates (+7.9 dB) but only -0.2 dB vs a baseline with the same TE | noise, amiet, equal-thrust, serrations, te-thickness, bluntness, combo, criterion, sensitivity, report |
+| BIO-20261130-1935 | 2026-11-30 | research | valid | Shark-skin riblet literature for a small low-Re rotor — DR 5-8 % is turbulent only, optimum s+ ~15, no isolated rotor data; SLA groove limit 0.15 mm | riblets, shark-skin, literature, low-reynolds, laminar, transition, splus, printing, sla |
+| BIO-20261130-1936 | 2026-11-30 | result | valid | Riblets on the DA4002 change hover power by under 0.02 % and noise by 0.00 dB(A) — turbulent friction is 0-0.6 % of section Cd; even an unphysical all-friction -8 % gives -1 % power | riblets, shark-skin, bemt, noise, amiet, equal-thrust, splus, criterion, negative-result |
+| BIO-20261130-1937 | 2026-11-30 | correction | valid | Kingfisher 500-series numbers checked — "-30 % air resistance, -15 % power" traces to Nakatsu's 2006 interview; "-70 % micro-pressure wave" has no source found | kingfisher, shinkansen, 500-series, source-check, six-ideas, report |
