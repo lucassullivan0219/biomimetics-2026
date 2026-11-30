@@ -154,8 +154,11 @@ def serration_data(p3) -> dict:
 
 
 def noise_data() -> dict:
-    """Step 13 of the page: noise prediction, equal-thrust comparison, combined rotor, TE thickness, sensitivity."""
-    ns = json.loads((HERE / "out" / "noise_study.json").read_text())
+    """Step 13 of the page: noise prediction, equal-thrust comparison, combined rotor, TE thickness, sensitivity.
+    Main model: Amiet + Rozenberg (noise_study_amiet.json, BIO-20261130-1854); BPM results kept as a comparison."""
+    ns = json.loads((HERE / "out" / "noise_study_amiet.json").read_text())
+    nb = json.loads((HERE / "out" / "noise_study.json").read_text())
+    av = json.loads((HERE / "out" / "noise_amiet_valid.json").read_text())
     r2 = lambda a: [round(float(x), 2) for x in a]
     spectra = {}
     for row in ns["variants"]:
@@ -173,7 +176,14 @@ def noise_data() -> dict:
             for s in ns["sensitivity"]]
     return {"run_date": ns["run_date"], "freq": ns["freq"], "observers": ns["observers"], "main": ns["main_observer"],
             "targets_T": ns["targets_T"], "summary": ns["summary"], "error_bars": ns["error_bars"],
-            "sensitivity": sens, "validation": valid, "spectra": spectra}
+            "sensitivity": sens, "validation": valid, "spectra": spectra, "te_model": ns.get("te_model", "bpm"),
+            "bpm_summary": {k: {kk: round(v[kk], 2) for kk in ("dA_45below", "dA_plane", "dA_axis")}
+                            for k, v in nb["summary"].items() if k.startswith("current/")},
+            "bpm_run_date": nb["run_date"],
+            "amiet_valid": {"run_date": av["run_date"], "st": av["st"], "summary": av["summary"],
+                            "rows": [{k: r[k] for k in ("rpm", "case", "re75", "reduction_at_st", "measured", "d_oaspl_a")}
+                                     for r in av["rows"]],
+                            "naca0012": {k: av["naca0012_check"][k] for k in ("oaspl_bpm", "oaspl_amiet")}}}
 
 
 if __name__ == "__main__":
