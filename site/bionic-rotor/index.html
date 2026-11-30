@@ -659,18 +659,18 @@ uv run python sim/export_site_data.py</pre>
     </ul>
     <h3>為什麼對不上：診斷（2026-11-30）</h3>
     <ul>
-      <li><b>1. 比較方式不對等：</b>查了 Li 2018 原文，7.5 dB 是「基準減鋸齒」窄頻頻譜差（0.1 Hz 解析度）的最大值，不是總音壓；論文沒有給 OASPL 降幅。窄頻峰值本來就比 1/3 倍頻帶和 dB(A) 大很多，所以先前說的「低估 6 dB」高估了差距。<span class="tag">REF Li 2018 全文</span><span class="tag">AI likely</span></li>
-      <li><b>2. BPM 的邊界層厚度外插錯誤：</b>懸停時槳葉內側攻角 13–20°，BPM 的經驗式給出邊界層位移厚度 1–6 倍弦長；NeuralFoil 算同一截面只有 0.04–0.37 倍。太厚的邊界層讓「分離噪音」灌滿整個頻譜，鋸齒管不到。改用 NeuralFoil 邊界層後，Li 代理槳的鋸齒效果變成 −1.0 到 −1.6 dB(A)，跟 Ning 2017（二手引用）同推力 0.9–1.6 dB 同量級。<span class="tag">SIM</span></li>
-      <li><b>3. 鋸齒散射理論本身只管高頻：</b>Li 的 St 用弦長和切向速度定義，St ≈ 2 在 3,000 RPM 約 3 kHz，理論在這裡只給 −1 到 −1.5 dB；要降 7 dB 得到約 72 kHz。<span class="tag">REF</span><span class="tag">SIM</span></li>
-      <li><b>4. 低雷諾數層流脫落（降級）：</b>BPM 的層流脫落項在 Re 0.3–7 萬確實等於不存在，但 Li 原文把高頻描述成寬頻、沒有窄頻峰，也沒提層流機制，所以這不太可能是主因。懸停「轉速越高降越少」用第 3 點就能解釋。<span class="tag">SIM</span><span class="tag">AI unlikely</span></li>
+      <li><b>先看 Li 2018 量到什麼：</b>懸停時的降噪是平滑的寬頻降幅。3,000 RPM 在 St 1–8.6 都降 5–8 dB，4,000 RPM 降 2.5–5.5 dB，5,000 RPM 降 1–4 dB，6,000–7,000 RPM 只降約 1 dB。St 用弦長和 0.75R 的切向速度定義。<span class="tag">REF Li 2018 圖 8，眼讀 ±1 dB</span></li>
+      <li><b>鋸齒散射理論（Lyu 型，Li 的齒）：</b>在 St 1、2、3、4、6 分別降 0.3、1.1、2.3、3.6、5.3 dB，任何轉速都一樣。在 5,000–7,000 RPM 和量測差 1–2 dB 以內；在 3,000–4,000 RPM，St ≤ 3 量測多出 3–6 dB。<span class="tag">SIM</span></li>
+      <li><b>1. BPM 的邊界層厚度外插錯誤：</b>理論本身在 5,000 RPM 以上接近量測，但完整模型只降 0–1 dB。原因是懸停時槳葉內側攻角 13–20°，BPM 的經驗式給出邊界層位移厚度 1–6 倍弦長，NeuralFoil 算同一截面只有 0.04–0.37 倍。太厚的邊界層讓「分離噪音」佔滿頻譜，鋸齒管不到。改用 NeuralFoil 邊界層後，Li 代理槳的鋸齒效果變成 −1.0 到 −1.6 dB(A)。這是模型可以修的部分。<span class="tag">SIM</span></li>
+      <li><b>2. 低雷諾數的額外機制：</b>3,000–4,000 RPM（Re 2.7–3.6 萬）多出的 3–6 dB，尾緣散射理論給不出來。可能是鋸齒改變了層流或轉捩中的邊界層，也可能是低轉速時量測受馬達或背景噪音影響。BPM 的層流脫落項在這個 Re 等於不存在，所以模型沒有這一項。我們的 DA4002 在 5,000 RPM 時 Re 約 3.2 萬，剛好落在這個範圍。<span class="tag">SIM</span><span class="tag">AI possible</span></li>
       <li>次要：鋸齒修正的簡化、對流速度、Corcos 常數（各 ±0.1 dB）；代理槳形狀；沒有馬達和非定常負載（只影響絕對值）。<span class="tag">SIM</span></li>
       <li>只改「分離判斷」（強制附著流）沒有用；改「邊界層來源」才有用。<span class="tag">SIM noise_diagnose.py</span></li>
     </ul>
     <h3>其他模擬方式</h3>
     <div class="tbl"><table>
       <tr><th>方法</th><th>能補什麼</th><th>12/16 前做得完嗎</th></tr>
-      <tr><td>BEMT + Amiet 尾緣理論 + 壁壓頻譜模型（TNO-Blake、Lee），邊界層用 NeuralFoil</td><td>取代 BPM 的經驗分離項（上面第 2 點）；鋸齒用完整 Lyu 模型</td><td>可以，約 1 天<span class="tag">AI likely</span></td></tr>
-      <tr><td>低 Re 層流脫落的半經驗模型</td><td>上面第 4 點（已降級）；要先找到 Re 1–7 萬的翼型或小槳數據</td><td>看文獻找不找得到<span class="tag">OPEN</span></td></tr>
+      <tr><td>BEMT + Amiet 尾緣理論 + 壁壓頻譜模型（TNO-Blake、Lee），邊界層用 NeuralFoil</td><td>取代 BPM 的經驗分離項（上面第 1 點）；鋸齒用完整 Lyu 模型</td><td>可以，約 1 天<span class="tag">AI likely</span></td></tr>
+      <tr><td>低 Re 層流脫落的半經驗模型</td><td>上面第 2 點；要先找到 Re 1–7 萬的翼型或小槳數據</td><td>看文獻找不找得到<span class="tag">OPEN</span></td></tr>
       <tr><td>FW-H 聲學類比 + BEMT 負載（PSU-WOPWOP、OpenFAST 類工具）</td><td>調性噪音更完整（厚度噪音）；非定常負載仍要另外給</td><td>可以，但對鋸齒幫助小<span class="tag">AI likely</span></td></tr>
       <tr><td>渦粒子法 + FW-H（FLOWUnsteady、DUST）</td><td>尾跡、槳葉互相干擾；寬頻仍靠 BPM</td><td>1 週以上<span class="tag">AI likely</span></td></tr>
       <tr><td>格子波茲曼法（FluidX3D，筆電 RTX 3060）</td><td>看鋸齒尾緣的渦流和脫落（2D 截面或短翼段），當報告的流場圖；直接算遠場噪音很難</td><td>翼段可以，約 2–3 天<span class="tag">AI possible</span></td></tr>
