@@ -24,7 +24,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 貓頭鷹尾緣鋸齒：文獻參數、BEMT 結果、推力損失、CAD、尾緣加厚、列印 | BIO-20261128-1718, BIO-20261128-1712, BIO-20261128-1720 |
 | 3D 模型、CAD、列印、建模 skill、組合槳模型 | BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
 | 噪音預測、BPM、Gutin、同推力比較、−2 dB 判定、誤差棒、報告寫法 | BIO-20261130-1404, BIO-20261130-1403 |
-| 噪音模型為什麼對不上 Li 2018、模擬假設與限制、其他模擬方法 | BIO-20261130-1444, BIO-20261130-1429, BIO-20261130-1404 |
+| 噪音模型為什麼對不上 Li 2018、模擬假設與限制、其他模擬方法 | BIO-20261130-1845, BIO-20261130-1444, BIO-20261130-1429, BIO-20261130-1404 |
 | 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
 | 尾緣壁厚（0.4 / 1 / 1.5 mm）、鈍尾緣噪音 | BIO-20261130-1404, BIO-20261128-1720 |
 | 噪音模型文獻、Ning 2017、Lyu、Howe | BIO-20261130-1403, BIO-20261128-1712 |
@@ -65,3 +65,4 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261130-1429 | 2026-11-30 | result | superseded-by BIO-20261130-1436 | Why the noise model misses Li 2018 — no low-Re laminar shedding source in BPM, BPM separated-flow BL 5-60x thicker than NeuralFoil, TE theory only -1 dB at St 2; with NeuralFoil BL serrations give -1.0 to -1.6 dB(A) | noise, bpm, validation, mismatch, serrations, low-reynolds, laminar, boundary-layer, assumptions, methods |
 | BIO-20261130-1436 | 2026-11-30 | correction | superseded-by BIO-20261130-1444 | Li 2018 full text: St on chord and tangential speed, 7.5 dB is a narrowband peak, broadband high-frequency noise — comparison mismatch explains part of the gap; laminar-shedding cause downgraded to AI unlikely | noise, validation, mismatch, serrations, strouhal, li-2018, low-reynolds, laminar |
 | BIO-20261130-1444 | 2026-11-30 | correction | valid | Li 2018 Fig. 8 read by eye — hover reduction is a broadband plateau; TE theory matches 5000-7000 RPM within 1-2 dB but misses 3-6 dB at 3000-4000 RPM, so a low-Re extra mechanism is possible | noise, validation, mismatch, serrations, strouhal, li-2018, low-reynolds, laminar, digitized |
+| BIO-20261130-1845 | 2026-11-30 | structure | valid | Handoff note: noise model state and approved next step — conclusions, Li 2018 Fig. 8 targets, PR #3 state, open items for the Amiet + wall-pressure + NeuralFoil work | handoff, noise, amiet, wall-pressure, neuralfoil, li-2018, validation, next-step |
