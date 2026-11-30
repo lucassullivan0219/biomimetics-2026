@@ -595,8 +595,9 @@ uv run python sim/export_site_data.py</pre>
   </details>
 
   <details data-charts="noise">
-    <summary>步驟 13　噪音預測：同推力比較、組合槳、尾緣厚度——沒有一組在模型裡達到 −2 dB，而且模型沒通過文獻驗證<span class="tag">SIM 2026-11-30</span></summary>
-    <p><b>一句話：</b>在 BEMT 後面接上翼型噪音模型（BPM）、鋸齒修正和槳葉通過頻率的調性噪音（Gutin），把每一組調到跟基準槳同推力再比噪音：最好的是 L18 尾緣 1 mm（−0.8 dB(A)，但這個「好」來自很可疑的推力增加，而且在槳盤面反而 +2.2 dB），一般列印版 L18（0.4 mm）−0.3 dB，組合槳 −0.25 dB，都離 −2 dB 很遠。同一個模型套在 Li 2018 的條件上，只預測出最多 1.2 dB 的降噪，論文量到 7.5 dB，所以這個噪音模型目前<b>不能當主要證據</b>。<span class="tag">SIM</span><span class="tag">AI likely</span></p>
+    <summary>步驟 13　噪音預測：同推力比較、組合槳、尾緣厚度——換成 Amiet 模型後通過 Li 2018 驗證，但仍沒有一組在 45° 達到 −2 dB<span class="tag">SIM 2026-11-30</span></summary>
+    <p><b>更新（11/30 晚）：</b>尾緣紊流噪音改用 <b>Amiet 尾緣理論 + Rozenberg 壁壓頻譜</b>，邊界層改用 NeuralFoil。這個模型在 Li 2018 的 5,000–7,000 RPM 驗證通過（平均誤差 −0.1 dB，均方根 0.6 dB；舊的 BPM 是 1.2 dB）。新模型下，同推力、1 m、45°：L18（理想薄尾緣）−0.55 dB(A)、STE1 −1.36 dB(A)、STE1 在正下方 −2.3 dB(A)；<b>45° 仍沒有一組到 −2 dB</b>。另一個新發現：基準槳的寬頻噪音變得很小（22 dB(A)），所以<b>尾緣加厚造成的鈍尾緣噪音反而變成主角</b>：L18 0.4 mm 比理想基準槳吵 +7.9 dB，但跟「一樣 0.4 mm 尾緣的基準槳」比只差 −0.2 dB。也就是說，實測時基準槳和鋸齒槳要用同樣的尾緣厚度列印，比較才公平。下面的表和圖都已換成新模型；舊 BPM 結果留在表裡一欄當對照。<span class="tag">SIM</span><span class="tag">AI likely</span></p>
+    <p><b>原本的一句話（BPM 版，保留做紀錄）：</b>在 BEMT 後面接上翼型噪音模型（BPM）、鋸齒修正和槳葉通過頻率的調性噪音（Gutin），把每一組調到跟基準槳同推力再比噪音：最好的是 L18 尾緣 1 mm（−0.8 dB(A)，但這個「好」來自很可疑的推力增加，而且在槳盤面反而 +2.2 dB），一般列印版 L18（0.4 mm）−0.3 dB，組合槳 −0.25 dB，都離 −2 dB 很遠。同一個模型套在 Li 2018 的條件上，只預測出最多 1.2 dB 的降噪，論文量到 7.5 dB，所以這個噪音模型目前<b>不能當主要證據</b>。<span class="tag">SIM</span><span class="tag">AI likely</span></p>
     <h3>為什麼這樣做</h3>
     <ul>
       <li>成功標準是「同推力下 −2 dB」，之前的 BEMT 只能算推力和功率。這一步補上噪音，並且把轉速調到同推力再比（鋸齒槳推力少一點，就要轉快一點，轉快就會吵一點）。<span class="tag">AGREED 2026-11-25</span></li>
@@ -605,7 +606,8 @@ uv run python sim/export_site_data.py</pre>
     <h3>模型怎麼組成</h3>
     <div class="tbl"><table>
       <tr><th>部分</th><th>做什麼</th><th>來源與讀到的程度</th></tr>
-      <tr><td>寬頻：BPM 翼型自身噪音</td><td>每一小段槳葉當成一小段機翼，算尾緣紊流噪音（壓力面、吸力面、失速分離）、層流渦流脫落、鈍尾緣渦流脫落、葉尖渦流；用 BEMT 算出的當地速度、攻角；沿圓周 24 個位置平均、兩片葉相加</td><td>Brooks, Pope &amp; Marcolini 1989，<a href="https://ntrs.nasa.gov/citations/19890016302">NASA RP-1218</a>。邊界層厚度公式（第 3 節）讀過原文；預測公式（第 5 節）PDF 讀不到，常數改用 <a href="https://github.com/OpenFAST/openfast/blob/main/modules/aerodyn/src/AeroAcoustics.f90">OpenFAST 的開源實作</a>（註解有標原文式號）<span class="tag">REF（二手實作）</span></td></tr>
+      <tr><td><b>尾緣紊流噪音（11/30 起的主模型）：Amiet</b></td><td>每一段槳葉當成一片平板，尾緣附近紊流的壁面壓力被尾緣「散射」成聲音（Amiet 理論）；壁面壓力頻譜用 Rozenberg 模型，它會隨逆壓梯度變大；邊界層厚度、形狀因子、邊緣速度、轉捩位置都從 NeuralFoil 取；轉捩在 98% 弦長以後的那一面當作層流，不產生紊流尾緣噪音</td><td>Amiet 遠場式照 Rottmayer 等 2023（<a href="https://arxiv.org/abs/2301.13047">arXiv</a>）式 10、12 的寫法；Goody、Rozenberg 壁壓模型照 Hu 2017（<a href="https://elib.dlr.de/116503/">AIAA 2017-3203</a>）式 1–2 的轉述；散射積分 I 依 Roger &amp; Moreau 2005，原文沒讀，憑記憶寫<span class="tag">REF（二手）</span><span class="tag">AI likely</span>。檢查：NACA 0012 高 Re 案例跟 BPM 總量差 0.6 dB。先試過 OpenFAST 的 TNO-Blake 移植版，比 BPM 低約 30 dB，沒查出原因，所以不用</td></tr>
+      <tr><td>寬頻：BPM 翼型自身噪音（其他來源，以及舊版的尾緣紊流）</td><td>每一小段槳葉當成一小段機翼，算尾緣紊流噪音（壓力面、吸力面、失速分離）、層流渦流脫落、鈍尾緣渦流脫落、葉尖渦流；用 BEMT 算出的當地速度、攻角；沿圓周 24 個位置平均、兩片葉相加</td><td>Brooks, Pope &amp; Marcolini 1989，<a href="https://ntrs.nasa.gov/citations/19890016302">NASA RP-1218</a>。邊界層厚度公式（第 3 節）讀過原文；預測公式（第 5 節）PDF 讀不到，常數改用 <a href="https://github.com/OpenFAST/openfast/blob/main/modules/aerodyn/src/AeroAcoustics.f90">OpenFAST 的開源實作</a>（註解有標原文式號）<span class="tag">REF（二手實作）</span></td></tr>
       <tr><td>鋸齒修正</td><td>尾緣紊流噪音乘上一個隨頻率變的比例：低頻 1（沒效果），高頻趨近 10 log₁₀(1 + (2.1σ)²)，σ = 4h/λ；L18 在 DA4002 上最多約 −7.3 dB，但要到 5 kHz 以上才開始有效</td><td>Lyu, Azarpeyvand &amp; Sinayoko 2016（<a href="https://arxiv.org/abs/1508.02276">arXiv</a>，只讀到前半）的模態係數與 Corcos 相關長度；把 Amiet 響應函數對展向波數的依賴拿掉是我們的簡化<span class="tag">REF</span><span class="tag">AI possible</span></td></tr>
       <tr><td>調性：Gutin</td><td>用 BEMT 的推力、扭矩算槳葉通過頻率（5,000 RPM 時 167 Hz）和它的倍頻；有效半徑 0.8R</td><td>0.8R 來自 Garrick &amp; Watkins 1953（NACA TN 3018）；公式用教科書寫法，Gutin 1936 原文沒讀<span class="tag">REF</span><span class="tag">AI likely</span></td></tr>
       <tr><td>沒算的</td><td>馬達噪音、進流紊流和地面造成的非定常負載、厚度噪音、都卜勒效應、反射</td><td>所以絕對音量偏低，調性尤其偏低<span class="tag">AI likely</span></td></tr>
@@ -613,6 +615,8 @@ uv run python sim/export_site_data.py</pre>
     </table></div>
     <h3>基準槳本身的噪音長什麼樣</h3>
     <ul>
+      <li><b>新模型（Amiet）：</b>5,000 RPM 懸停、1 m、45°：約 22 dB(A)，比 BPM 版低 23 dB。尾緣紊流 19 dB(A)、鈍尾緣 17 dB(A)、Gutin 調性 16 dB(A)，三者差不多大。NeuralFoil 說壓力面到尾緣都還是層流，所以只有吸力面貢獻紊流尾緣噪音。絕對值沒有馬達和非定常負載，比實測低很多，只能看差值。<span class="tag">SIM</span><span class="tag">AI likely</span></li>
+      <li>以下三點是 BPM 版的說明，保留做紀錄：</li>
       <li>5,000 RPM 懸停、1 m、45°：約 45 dB(A)；寬頻集中在 0.3–5 kHz，幾乎全部來自 BPM 的「失速分離」項；鈍尾緣約 9 dB(A)、Gutin 調性約 16 dB(A)，都小很多。<span class="tag">SIM</span></li>
       <li>原因：懸停時 BEMT 算出的攻角在 7–20°，超過 BPM 判斷「附著流」的上限（約 7°，跟馬赫數有關），所以每一段都被當成分離流。BPM 是用 NACA 0012、Re 4 萬以上的風洞數據擬合的，我們的槳葉 Re 只有 0.2–2.2 萬，這是外插。<span class="tag">SIM</span><span class="tag">AI likely</span></li>
       <li>這直接決定鋸齒有沒有用：鋸齒理論是針對附著的紊流邊界層；分離流的噪音在低中頻，鋸齒只管得到 5 kHz 以上。<span class="tag">AI likely</span></li>
@@ -640,6 +644,9 @@ uv run python sim/export_site_data.py</pre>
     </div>
     <h3>尾緣壁厚：0.13（理想）、0.4、1.0、1.5 mm</h3>
     <ul>
+      <li><b>新模型（Amiet）結果：</b>基準槳的尾緣紊流噪音很小，鈍尾緣噪音就變成主角。L18 0.4 mm 比理想基準槳 +7.9 dB(A)、1.0 mm +19 dB(A)。但如果基準槳也做成同樣厚的尾緣（只改鈍尾緣項），L18 0.4 mm 只差 −0.2 dB、1.0 mm 差 −0.2 dB。<span class="tag">SIM</span></li>
+      <li>所以：①尾緣越薄越好的結論更強了；②實測時基準槳一定要用同樣的尾緣厚度列印，否則量到的差別主要是尾緣厚度，不是鋸齒。鈍尾緣項是 BPM 的經驗式，在我們的 Re 是外插，大小只能參考。<span class="tag">AI likely</span></li>
+      <li>以下是 BPM 版的結果，保留做紀錄：</li>
       <li>壁厚還沒定，四種都算。加厚只在鋸齒段，翼型用 NeuralFoil 重算，鈍尾緣噪音用實際厚度。<span class="tag">SIM</span></li>
       <li><b>1.0 mm 以上鈍尾緣噪音變大很多：</b>L18 1.0 mm 的鈍尾緣項從 9 升到 35 dB(A)，在 4 kHz 出現一個峰；槳盤面方向總噪音 +2.2 dB（1.5 mm：+4.7 dB）。<span class="tag">SIM</span></li>
       <li>45° 方向反而安靜 0.8 dB，是因為 NeuralFoil 說加厚後推力 +11%（1.5 mm：+19%），同推力時轉速降 5%。這個推力增加很可能是假的（XFOIL 系的工具對鈍尾緣後方的低壓區算不準），所以不能拿來說「加厚更安靜」；而且邊界層改用 NeuralFoil 算時，1.0 mm 變成 +5.5 dB。<span class="tag">SIM</span><span class="tag">AI likely</span></li>
@@ -647,6 +654,16 @@ uv run python sim/export_site_data.py</pre>
     </ul>
     <h3>驗證：拿同一個模型去算文獻的條件</h3>
     <p>沒有 Li、Candeloro 槳的幾何，所以用 DA4002 的形狀放大到他們的半徑和弦長（代理槳），同轉速比較鋸齒前後的寬頻變化。<span class="tag">AI possible</span></p>
+    <h3>Amiet 模型對 Li 2018 圖 8 的驗證（11/30 晚）</h3>
+    <p>同一個代理槳（R 0.103 m、0.75R 弦長 16.3 mm、L18 齒），同轉速，1 m、45°，鋸齒前後的降幅（正值 = 鋸齒比較安靜）在 St 1、2、3、4、6 的值，跟論文圖 8 的眼讀值比。<span class="tag">SIM noise_amiet_valid.py</span><span class="tag">REF Li 2018 圖 8，眼讀 ±1 dB</span></p>
+    <div class="tbl" id="t-noise-amiet"></div>
+    <ul>
+      <li><b>5,000–7,000 RPM（主要目標）：</b>Amiet + Rozenberg 平均誤差 −0.1 dB、均方根 0.6 dB，在眼讀誤差 ±1 dB 內，算通過；BPM 平均 −1.0、均方根 1.2 dB；Amiet + Goody（不考慮壓力梯度）−1.0、1.3 dB。<span class="tag">SIM</span></li>
+      <li>形狀還有差：模型各 St 都降 1.0–1.6 dB，很平；論文在 5,000 RPM 隨 St 變大（1 → 3 dB）。原因之一是鋸齒只做到 r/R 0.95，最快的葉尖段沒有鋸齒，整槳的降幅大約只有 0.75R 截面理論值的一半（dB）。<span class="tag">SIM</span><span class="tag">AI possible</span></li>
+      <li><b>3,000–4,000 RPM：</b>論文多出 3–6 dB，三種模型都給不出來，維持原來的判斷：這是模型沒有的低 Re 效應。<span class="tag">SIM</span><span class="tag">AI possible</span></li>
+      <li>壁壓模型選哪個影響很大：Goody 給的尾緣噪音比 Rozenberg 低約 12 dB，因為我們的槳吸力面尾緣逆壓梯度很強（Clauser β 約 5）。Li 的驗證支持用 Rozenberg。<span class="tag">SIM</span><span class="tag">AI likely</span></li>
+    </ul>
+    <h3>舊的 BPM 版驗證（保留做紀錄；下表與圖已換成 Amiet 模型的代理槳結果）</h3>
     <div class="tbl" id="t-noise-valid"></div>
     <div class="charts">
       <div class="chart" id="c-noise-valid"></div>
@@ -669,7 +686,7 @@ uv run python sim/export_site_data.py</pre>
     <h3>其他模擬方式</h3>
     <div class="tbl"><table>
       <tr><th>方法</th><th>能補什麼</th><th>12/16 前做得完嗎</th></tr>
-      <tr><td>BEMT + Amiet 尾緣理論 + 壁壓頻譜模型（TNO-Blake、Lee），邊界層用 NeuralFoil</td><td>取代 BPM 的經驗分離項（上面第 1 點）；鋸齒用完整 Lyu 模型</td><td>可以，約 1 天<span class="tag">AI likely</span></td></tr>
+      <tr><td>BEMT + Amiet 尾緣理論 + 壁壓頻譜模型，邊界層用 NeuralFoil</td><td>取代 BPM 的經驗分離項（上面第 1 點）</td><td><b>11/30 已完成</b>（Rozenberg 壁壓；Lee 2018 原文讀不到；TNO-Blake 移植失敗）<span class="tag">SIM</span></td></tr>
       <tr><td>低 Re 層流脫落的半經驗模型</td><td>上面第 2 點；要先找到 Re 1–7 萬的翼型或小槳數據</td><td>看文獻找不找得到<span class="tag">OPEN</span></td></tr>
       <tr><td>FW-H 聲學類比 + BEMT 負載（PSU-WOPWOP、OpenFAST 類工具）</td><td>調性噪音更完整（厚度噪音）；非定常負載仍要另外給</td><td>可以，但對鋸齒幫助小<span class="tag">AI likely</span></td></tr>
       <tr><td>渦粒子法 + FW-H（FLOWUnsteady、DUST）</td><td>尾跡、槳葉互相干擾；寬頻仍靠 BPM</td><td>1 週以上<span class="tag">AI likely</span></td></tr>
@@ -679,7 +696,18 @@ uv run python sim/export_site_data.py</pre>
     </table></div>
     <h3>敏感度（每次只改一個假設，同推力、45°，dB(A) 相對基準）</h3>
     <div class="tbl" id="t-noise-sens"></div>
-    <h3>判定</h3>
+    <h3>判定（Amiet 模型，11/30 晚）</h3>
+    <div class="tbl"><table>
+      <tr><th>設定</th><th>推力損失 &lt; 5%（5,000 RPM）</th><th>同推力 −2 dB（1 m、45°）</th></tr>
+      <tr><td>L18（理想尾緣 0.13 mm）</td><td>過（−2.7% / −4.7%）</td><td>沒過（−0.55 dB，範圍 −0.9 到 +0.2）</td></tr>
+      <tr><td>L18 列印版 0.4 mm</td><td>過（+2.0% / +2.4%）</td><td>沒過（比理想基準槳 +7.9 dB；比同樣 0.4 mm 的基準槳 −0.2 dB）</td></tr>
+      <tr><td>L18 1.0 mm</td><td>過（+11% / +17%，可疑）</td><td>沒過（+19 dB；比同樣 1.0 mm 的基準槳 −0.2 dB）</td></tr>
+      <tr><td>STE1</td><td>過（−3.1% / −4.5%）</td><td>沒過（−1.36 dB，範圍 −2.3 到 +0.2；正下方 −2.3 dB）</td></tr>
+      <tr><td>STE2</td><td>沒過（−12% / −20%）</td><td>沒過（−0.95 dB）</td></tr>
+      <tr><td>組合槳（瘤突到 0.35 + L18 0.4 mm）</td><td>過（+1.8% / +1.9%）</td><td>沒過（跟 L18 0.4 mm 一樣）</td></tr>
+    </table></div>
+    <p><small>範圍：每次只改一個假設的最小到最大（下面「敏感度」）。<span class="tag">SIM noise_study.py --te amiet 2026-11-30</span></small></p>
+    <h3>判定（舊 BPM 版，保留做紀錄）</h3>
     <div class="tbl"><table>
       <tr><th>設定</th><th>推力損失 &lt; 5%（5,000 RPM）</th><th>同推力 −2 dB（1 m、45°）</th></tr>
       <tr><td>L18（理想尾緣 0.13 mm）</td><td>過（−2.7% / −4.7%）</td><td>沒過（+0.3 dB，範圍 −0.7 到 +0.5）</td></tr>
@@ -693,16 +721,17 @@ uv run python sim/export_site_data.py</pre>
     <h3>報告怎麼寫：兩種版本都準備好</h3>
     <div class="flow">
       <div class="panel"><b>A. 噪音預測當主要證據</b><small>要寫成「模型預測 L18 同推力降 X dB」。<b>目前不建議</b>：模型連 Li 2018 的 7.5 dB 都只預測出 1 dB，自己驗證沒過；若要用，必須同時寫出驗證失敗和誤差範圍（−0.7 到 +0.5 dB），結論只能是「模型預測不到 −2 dB」。</small></div>
-      <div class="panel"><b>B. 噪音預測只當佐證（建議）</b><small>主要證據是「推力損失 &lt; 5% 的 BEMT 結果 + 文獻在類似小槳上量到的降噪（Li 2018 高頻 −7.5 dB、Ning 2017 同推力 −0.9 到 −1.6 dB）」；噪音模型只用來說明三件事：降噪主要在 5 kHz 以上、尾緣不要加厚到 1 mm、瘤突只放槳根。−2 dB 能不能達到，交給組員實測。</small></div>
+      <div class="panel"><b>B. 噪音預測只當佐證（建議，Amiet 版後仍建議）</b><small>Amiet 版通過了 Li 2018 高轉速的驗證，可以比較有信心地說「模型預測 L18 同推力約 −0.5 dB、STE1 約 −1.4 dB，到不了 −2 dB」，以及「尾緣厚度比鋸齒更重要」。以下是原本的說明：主要證據是「推力損失 &lt; 5% 的 BEMT 結果 + 文獻在類似小槳上量到的降噪（Li 2018 高頻 −7.5 dB、Ning 2017 同推力 −0.9 到 −1.6 dB）」；噪音模型只用來說明三件事：降噪主要在 5 kHz 以上、尾緣不要加厚到 1 mm、瘤突只放槳根。−2 dB 能不能達到，交給組員實測。</small></div>
     </div>
     <h3>限制</h3>
     <ul>
+      <li>Amiet 版：Amiet 散射積分是憑記憶寫的（Roger &amp; Moreau 2005 原文沒讀）；Rozenberg 模型是高 Re 平板數據擬合的，用在 Re 3 萬的翼型是外插；鈍尾緣仍是 BPM 的經驗式。<span class="tag">AI likely</span></li>
       <li>BPM 在 Re 0.2–2.2 萬是外插；第 5 節公式來自 OpenFAST 的實作，還沒跟原文逐式對照。<span class="tag">OPEN：建議 Lucas 從學校網路下載 RP-1218 原文，我再逐式核對</span></li>
       <li>鋸齒修正是 Lyu 模型的簡化版，只會降噪不會增噪；實測常見高頻反而變吵。<span class="tag">AI possible</span></li>
       <li>沒有馬達、非定常負載、地面反射，所以絕對 dB 不能跟實測比，只能看差值。<span class="tag">AI likely</span></li>
       <li>代理槳只是把 DA4002 放大，跟 Li、Candeloro 的真實槳形不同。<span class="tag">AI possible</span></li>
     </ul>
-    <p><small>程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py"><code>sim/noise.py</code></a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_study.py"><code>sim/noise_study.py</code></a>（4 核心約 8.5 分鐘）。</small></p>
+    <p><small>程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py"><code>sim/noise.py</code></a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_study.py"><code>sim/noise_study.py</code></a>（4 核心約 8.5 分鐘；<code>--te amiet</code> 約 7 分鐘）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py"><code>sim/noise_amiet_valid.py</code></a>（Li 2018 驗證）。</small></p>
   </details>
 
   <details>
@@ -1281,18 +1310,24 @@ showModel('base');
     const VS = Object.keys(NM);
     const f1 = (v) => (v > 0 ? '+' : '') + v.toFixed(1); const f2 = (v) => (v > 0 ? '+' : '') + v.toFixed(2);
     table(document.getElementById('t-noise'), VS.map((k) => { const c = S['current/' + k], u = S['uncorrected/' + k];
-      return [NM[k], `${f1(c.thrust_pct_rpm0)} / ${f1(u.thrust_pct_rpm0)}`, Math.round(c.rpm_equal_thrust).toString(), f1(c.power_pct_equal_thrust), f2(c.dA_45below), f2(c.dA_plane), f2(c.dA_axis), f2(u.dA_45below), c.pass_thrust && c.pass_noise ? '過' : (c.pass_thrust ? '只過推力' : '都沒過')]; }),
-      ['設定', '推力 % @5000 RPM（目前/原始）', '同推力轉速 RPM', '同推力功率 %', 'dB(A) 45°', 'dB(A) 槳盤面', 'dB(A) 正下方', 'dB(A) 45°（原始模型）', '判定（目前模型）']);
+      return [NM[k], `${f1(c.thrust_pct_rpm0)} / ${f1(u.thrust_pct_rpm0)}`, Math.round(c.rpm_equal_thrust).toString(), f1(c.power_pct_equal_thrust), f2(c.dA_45below), f2(c.dA_plane), f2(c.dA_axis), f2(u.dA_45below), N.bpm_summary['current/' + k] ? f2(N.bpm_summary['current/' + k].dA_45below) : '', c.pass_thrust && c.pass_noise ? '過' : (c.pass_thrust ? '只過推力' : '都沒過')]; }),
+      ['設定', '推力 % @5000 RPM（目前/原始）', '同推力轉速 RPM', '同推力功率 %', 'dB(A) 45°', 'dB(A) 槳盤面', 'dB(A) 正下方', 'dB(A) 45°（原始模型）', 'dB(A) 45°（舊 BPM 版）', '判定（目前模型）']);
+    const AV = N.amiet_valid; const AC = { bpm: 'BPM（舊）', amiet_rozenberg: 'Amiet + Rozenberg（採用）', amiet_goody: 'Amiet + Goody' };
+    const pv = (x) => (x == null ? '—' : x.toFixed(1));
+    table(document.getElementById('t-noise-amiet'), [3000, 4000, 5000, 6000, 7000].flatMap((rpm) => {
+      const rows = AV.rows.filter((r) => r.rpm === rpm);
+      return [[`${rpm} RPM 論文（Re ${Math.round(rows[0].re75 / 1000)} 千）`, ...rows[0].measured.map(pv)], ...rows.map((r) => [`　${AC[r.case]}`, ...r.reduction_at_st.map(pv)])]; }),
+      ['降幅 dB（正 = 安靜）', ...AV.st.map((x) => 'St ' + x)]);
     const E = N.error_bars;
     const BV = ['L18/thin', 'L18/0.4mm', 'L18/1.0mm', 'L18/1.5mm', 'STE1/thin', 'STE2/thin', 'combo/L18-0.4mm/0.35', 'combo/STE1-thin/0.35'];
-    barChart(document.getElementById('c-noise-bar'), { title: '同推力下的噪音變化（1 m、槳盤面下 45°）', sub: '目前模型；黑線 = 敏感度範圍（只有 5 組有算）；虛線 = 目標 −2 dB', xLabel: 'dB(A) 相對基準槳', ref: -2, refLabel: '目標 −2 dB',
+    barChart(document.getElementById('c-noise-bar'), { title: '同推力下的噪音變化（1 m、槳盤面下 45°）', sub: 'Amiet 模型；黑線 = 敏感度範圍（只有 5 組有算）；虛線 = 目標 −2 dB', xLabel: 'dB(A) 相對基準槳', ref: -2, refLabel: '目標 −2 dB',
       rows: BV.map((k) => ({ name: NM[k], v: S['current/' + k].dA_45below, lo: E[k] ? E[k].lo : null, hi: E[k] ? E[k].hi : null, color: S['current/' + k].dA_45below <= 0 ? '--s1' : '--s2' })) });
     const lf = N.freq.map((f) => Math.log10(f)); const XT = [2, 2.5, 3, 3.5, 4, 4.3];
     const hz = (v) => { const f = Math.pow(10, v); return f >= 1000 ? (Math.round(f / 100) / 10) + 'k' : Math.round(f).toString(); };
     const SPV = [['baseline', '基準槳', '--ink2', '5 4'], ['L18/0.4mm', 'L18 0.4 mm', '--s1', ''], ['L18/1.0mm', 'L18 1.0 mm', '--s2', ''], ['STE1/thin', 'STE1', '--s3', '']];
     lineChart(document.getElementById('c-noise-spec'), { title: '1/3 倍頻程頻譜（同推力、1 m、45°）', sub: '目前模型；未加 A 加權', xLabel: '頻率 Hz', yLabel: 'SPL dB', xFmt: hz, xTicks: XT,
       series: SPV.map(([k, n, c, d]) => ({ name: `${n}（${N.spectra[k].rpm.toFixed(0)} RPM）`, color: c, kind: 'line', x: lf, y: N.spectra[k].total, dash: d })), digits: 1 });
-    const SRC = { tbl_a: '尾緣紊流（失速分離項）', tbl_s: '尾緣紊流（吸力面）', tbl_p: '尾緣紊流（壓力面）', lblvs: '層流渦流脫落', blunt: '鈍尾緣', tip: '葉尖渦流', tonal: 'Gutin 調性' };
+    const SRC = { tbl_amiet: '尾緣紊流（Amiet，現用）', tbl_a: '尾緣紊流（失速分離項）', tbl_s: '尾緣紊流（吸力面）', tbl_p: '尾緣紊流（壓力面）', lblvs: '層流渦流脫落', blunt: '鈍尾緣', tip: '葉尖渦流', tonal: 'Gutin 調性' };
     const sv = (x) => (x < -20 ? '< −20' : x.toFixed(1));
     table(document.getElementById('t-noise-src'), Object.keys(SRC).map((s) => [SRC[s], ...['baseline', 'L18/0.4mm', 'L18/1.0mm', 'STE1/thin'].map((k) => sv(N.spectra[k].src[s]))]).concat([['合計', ...['baseline', 'L18/0.4mm', 'L18/1.0mm', 'STE1/thin'].map((k) => N.spectra[k].oaspl_a.toFixed(1))]]),
       ['各來源 dB(A)，同推力、1 m、45°', '基準槳', 'L18 0.4 mm', 'L18 1.0 mm', 'STE1']);
@@ -1312,7 +1347,7 @@ showModel('base');
     lineChart(document.getElementById('c-noise-valid'), { title: '代理槳：鋸齒前後寬頻差（45°）', sub: '同轉速；負值 = 鋸齒比較安靜', xLabel: '頻率 Hz', yLabel: 'ΔSPL dB', xFmt: hz, xTicks: XT,
       series: N.validation.map((v, i) => ({ name: `${VN[v.source]} ${v.setting} ${v.rpm}`, color: VC[i], kind: 'line', x: lf, y: v.d_band_45 })), digits: 2 });
     const SV = [...new Set(N.sensitivity.map((s) => s.variant))]; const SC = [...new Set(N.sensitivity.map((s) => s.case))];
-    const CN = { 'bl=bpm_tripped': '邊界層：BPM 絆線公式', 'bl=neuralfoil': '邊界層：NeuralFoil', 'alpha*=geometric': '攻角不扣零升力角', 'Uc=0.6U': '對流速度 0.6U', 'Uc=0.8U': '對流速度 0.8U', 'Corcos b=1.4': 'Corcos 常數 1.4', 'no serration effect on separated part': '鋸齒不作用在分離流', 'LBL-VS removed on serrated span': '鋸齒段沒有層流脫落', 'mapping=area': '鋸齒對應：只算面積', 'observer in plane': '觀測點：槳盤面', 'observer on axis': '觀測點：正下方', 'BEMT uncorrected': 'BEMT 原始模型' };
+    const CN = { 'bl=bpm_tripped': '邊界層：BPM 絆線公式', 'bl=neuralfoil': '邊界層：NeuralFoil', 'alpha*=geometric': '攻角不扣零升力角', 'Uc=0.6U': '對流速度 0.6U', 'Uc=0.8U': '對流速度 0.8U', 'Corcos b=1.4': 'Corcos 常數 1.4', 'no serration effect on separated part': '鋸齒不作用在分離流', 'LBL-VS removed on serrated span': '鋸齒段沒有層流脫落', 'mapping=area': '鋸齒對應：只算面積', 'observer in plane': '觀測點：槳盤面', 'observer on axis': '觀測點：正下方', 'BEMT uncorrected': 'BEMT 原始模型', 'wps=goody (no pressure gradient)': '壁壓模型：Goody（不含壓力梯度）' };
     const get = (v, c) => { const r = N.sensitivity.find((s) => s.variant === v && s.case === c); return r ? f2(r.dA) : ''; };
     table(document.getElementById('t-noise-sens'), [['基準假設', ...SV.map((v) => f2(E[v].base))], ...SC.map((c) => [CN[c] || c, ...SV.map((v) => get(v, c))])], ['改的假設', ...SV.map((v) => NM[v])]);
   };

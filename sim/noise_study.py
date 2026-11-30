@@ -11,8 +11,10 @@ Sensitivity (one at a time, current model, equal thrust, 45 deg): BL source, alp
 serration correction on separated TBL part, LBL-VS on serrated span, serration polar mapping, observer angle, BEMT model.
 Validation (noise only, proxy rotors: DA4002 geometry scaled to the source's radius and chord): Li 2018, Candeloro 2026.
 
-Run:  uv run python sim/noise_study.py      (~5-10 min on 4 cores)
-Writes sim/out/noise_study.json and noise_study.png.
+Run:  uv run python sim/noise_study.py               (~5-10 min on 4 cores) BPM TBL-TE (original model)
+      uv run python sim/noise_study.py --te amiet    Amiet TE + Rozenberg wall pressure + NeuralFoil TE boundary
+                                                     layers (validated in noise_amiet_valid.py; BIO-20261130-1854)
+Writes sim/out/noise_study.json|png (BPM) or noise_study_amiet.json|png (Amiet).
 """
 from __future__ import annotations
 
@@ -160,7 +162,7 @@ def trim(rot, target_T, lo=2500.0, hi=9000.0):
 
 
 def noises(sol, rot, st, opt=None):
-    opt = opt or noise.NoiseOptions()
+    opt = opt or noise.NoiseOptions(**BASE_KW)
     return {k: noise.rotor_noise(sol, rot, st, noise.observer(1.0, b), opt, a0fn) for k, b in OBS.items()}
 
 
@@ -169,8 +171,21 @@ def slim(nz: dict) -> dict:
                                           "source_oaspl_a", "bpf_tones")} for k in nz}
 
 
-def init_worker():
-    global P_BASE, SHARES
+TE = "bpm"
+BASE_KW: dict = {}
+
+
+def base_kw(te: str) -> dict:
+    if te != "amiet":
+        return {}
+    return {"te_model": "amiet", "wps": "rozenberg", "bl": "neuralfoil",
+            "bl_fn": noise.neuralfoil_bl(coords(), OUT / f"bl_sda1075_ncrit{NCRIT:g}.npz", NCRIT),
+            "te_fn": noise.neuralfoil_te_table(coords(), OUT / f"te_bl_sda1075_ncrit{NCRIT:g}.npz", NCRIT)}
+
+
+def init_worker(te: str = "bpm"):
+    global P_BASE, SHARES, TE, BASE_KW
+    TE, BASE_KW = te, base_kw(te)
     P_BASE = base_polar()
     SHARES = shares()
 
@@ -192,6 +207,21 @@ SENS_VARIANTS = ["L18/thin", "L18/0.4mm", "L18/1.0mm", "STE1/thin", "combo/L18-0
 
 def sens_cases():
     nf = noise.neuralfoil_bl(coords(), OUT / f"bl_sda1075_ncrit{NCRIT:g}.npz", NCRIT)
+    if TE == "amiet":
+        o = lambda **k: noise.NoiseOptions(**(BASE_KW | k))
+        return {
+            "base": (o(), {}),
+            "wps=goody (no pressure gradient)": (o(wps="goody"), {}),
+            "alpha*=geometric": (o(alpha_ref="geo"), {}),
+            "Uc=0.6U": (o(uc_frac=0.6), {}),
+            "Uc=0.8U": (o(uc_frac=0.8), {}),
+            "Corcos b=1.4": (o(b_c=1.4), {}),
+            "LBL-VS removed on serrated span": (o(), {"no_lblvs": True}),
+            "mapping=area": (o(), {"mapping": "area"}),
+            "observer in plane": (o(), {"obs": "plane"}),
+            "observer on axis": (o(), {"obs": "axis"}),
+            "BEMT uncorrected": (o(), {"model": "uncorrected"}),
+        }
     o = noise.NoiseOptions
     return {
         "base": (o(), {}),
@@ -317,13 +347,16 @@ def plot(data, path):
     ax[1, 1].legend(fontsize=8)
     for a in ax.flat:
         a.grid(alpha=0.3)
-    fig.suptitle(f"BPM + serration + Gutin noise on DA4002 variants [SIM {data['run_date']}]")
+    fig.suptitle(f"{'Amiet+Rozenberg' if data.get('te_model') == 'amiet' else 'BPM'} + serration + Gutin noise on DA4002 variants [SIM {data['run_date']}]")
     fig.tight_layout()
     fig.savefig(path, dpi=110)
 
 
 def main():
-    init_worker()
+    import sys
+
+    te = "amiet" if "--te" in sys.argv and sys.argv[sys.argv.index("--te") + 1] == "amiet" else "bpm"
+    init_worker(te)
     for s in ("L18", "STE1"):
         for t in TE_CASES.values():
             if t is not None:
@@ -336,7 +369,7 @@ def main():
     jobs = [(var, m, targets[m]) for var in VARIANTS for m in MODELS]
     sjobs = [(var, c, targets) for var in SENS_VARIANTS for c in sens_cases() if c != "base"]
     vjobs = [("Li2018", "L18", n) for n in VALID["Li2018"]["rpms"]] + [("Candeloro2026", s, 5000) for s in ("STE1", "STE2")]
-    with ProcessPoolExecutor(max_workers=4, initializer=init_worker) as ex:
+    with ProcessPoolExecutor(max_workers=4, initializer=init_worker, initargs=(te,)) as ex:
         rows = list(ex.map(run_variant, jobs))
         sens = list(ex.map(run_sens, sjobs))
         valid = list(ex.map(run_valid, vjobs))
@@ -369,8 +402,10 @@ def main():
             "observers": OBS, "main_observer": MAIN_OBS, "freq": noise.FREQ.tolist(), "summary": summary,
             "error_bars": err, "sensitivity": sens, "validation": valid, "variants": rows}
     OUT.mkdir(exist_ok=True)
-    (OUT / "noise_study.json").write_text(json.dumps(data, indent=1))
-    plot(data, OUT / "noise_study.png")
+    data["te_model"] = te
+    sfx = "_amiet" if te == "amiet" else ""
+    (OUT / f"noise_study{sfx}.json").write_text(json.dumps(data, indent=1))
+    plot(data, OUT / f"noise_study{sfx}.png")
     b = cur["baseline"]
     print("baseline current: T", round(b["rpm0"]["T"], 4), {k: round(b["rpm0"]["noise"][k]["oaspl_a"], 1) for k in OBS})
     for k, s in summary.items():

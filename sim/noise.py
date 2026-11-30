@@ -29,6 +29,22 @@ Tonal (thrust and torque, steady loading only): Gutin 1936 far-field harmonic fo
   Re = 0.8 R, theta from the forward rotor axis (thrust direction). Unsteady loading (inflow turbulence, ground,
   motor) and thickness noise are NOT modelled, so tones are a lower bound (AI likely).
 
+Alternative TBL-TE model (NoiseOptions(te_model="amiet"), card BIO-20261130-1854):
+  Amiet 1976 trailing-edge theory, main scattering term of Roger & Moreau 2005 (JSV 286), far-field form as written in
+  Rottmayer et al. 2023 (arXiv:2301.13047, Eqs. 10, 12; read 2026-11-30):
+    S_pp = (w b x3 / (2 pi c0 S0^2))^2 (L/2) |I|^2 l_y Phi_pp, band p^2 = S_pp dw, S0^2 = x1^2 + beta^2 (x2^2 + x3^2).
+  The radiation integral I (B, C, K, mu, kappa, E*) is written from memory of Roger & Moreau 2005 (original NOT read,
+  k2 = 0, no back-scattering correction): AI likely. l_y = b_c U_c / w (Corcos), b_c 2.1, U_c 0.7 U (as above).
+  Wall-pressure spectra Phi_pp from Rozenberg et al. 2012 (default, includes the pressure gradient) or Goody 2004, both
+  as restated in Hu 2017 (AIAA 2017-3203, Eqs. 1-2, read via the DLR eLib PDF) and Rottmayer 2023 Eq. 11 (Rozenberg);
+  Hu's tau_w scaling is used, not Rozenberg's tau_max. Clauser beta clipped to [-0.49, 20] (our choice).
+  Boundary layer at the TE (x/c 0.984) from NeuralFoil (theta, H, ue/V, transition x/c; d(ue)/dx from a linear fit of
+  the last four BL stations), Cf from Ludwieg & Tillmann 1949, delta from Green's correlation as in XFOIL. A side with
+  transition at x/c >= 0.98 is laminar at the TE and gives no TBL-TE noise (our rule; LBL-VS still from BPM).
+  Check (noise_amiet_valid.py): NACA 0012, Re 1.45e6, tripped, 0 deg: Amiet + Goody OASPL 72.8 dB vs BPM 73.4 dB, bands
+  within -6/+10 dB (Amiet flatter at high frequency). A port of OpenFAST's TNO-Blake model was tried first and gave
+  levels ~30 dB below BPM on the same case, so it was dropped (bug in our port or in the inputs, not traced).
+
 Simplifications: hover or axial flight only; no Doppler shift between rotating source and observer; elements
 compact; incoherent sum; free field; air at 15 C (c0 343 m/s).
 """
@@ -281,6 +297,9 @@ class NoiseOptions:
     tip: bool = True
     allow_sep: bool = True  # False: never use BPM's separated-flow branch (diagnostic, BIO card on the mismatch)
     bl_fn: object = field(default=None, repr=False)  # (alpha_deg, re) -> (delta_p/c, dstar_s/c, dstar_p/c)
+    te_model: str = "bpm"  # "bpm": BPM TBL-TE; "amiet": Amiet TE theory + wall-pressure model + NeuralFoil TE BL
+    wps: str = "rozenberg"  # wall-pressure model for te_model="amiet": "rozenberg" (with pressure gradient) or "goody"
+    te_fn: object = field(default=None, repr=False)  # neuralfoil_te_table(...) result, needed for te_model="amiet"
 
 
 def observer(dist: float, below_deg: float) -> np.ndarray:
@@ -299,7 +318,8 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
     edges = np.concatenate([[rotor.hub_r_over_R * R if rotor.hub_r_over_R else r[0]], (r[1:] + r[:-1]) / 2, [R]])
     dr = np.diff(edges)
     psi_az = np.linspace(0, 2 * np.pi, opt.n_az, endpoint=False)
-    p2 = {k: np.zeros_like(f) for k in ("tbl_p", "tbl_s", "tbl_a", "lblvs", "blunt", "tip")}
+    p2 = {k: np.zeros_like(f) for k in ("tbl_p", "tbl_s", "tbl_a", "tbl_amiet", "lblvs", "blunt", "tip")}
+    te_info = []
     for i, e in enumerate(els):
         st = stations[i]
         c = rotor.c_over_R[i] * R * st.chord_factor
@@ -311,7 +331,14 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
             dp, dss, dsp = (x * c for x in opt.bl_fn(e["alpha_deg"], re))
         else:
             dp, dss, dsp = bl_thickness_bpm(c, re, a_bpm, tripped=(opt.bl == "bpm_tripped"))
-        sp, ss, sa, sep = tblte(f, a_bpm, c, U, dr[i], dp, dss, dsp, opt.allow_sep)
+        amiet = opt.te_model == "amiet"
+        if amiet:
+            src = amiet_te_sources(f, U, c, opt.te_fn(e["alpha_deg"], re), opt.wps, opt.uc_frac, opt.b_c)
+            te_info.append(src["info"])
+            sp = ss = sa = np.full_like(f, -100.0)
+            sep = False
+        else:
+            sp, ss, sa, sep = tblte(f, a_bpm, c, U, dr[i], dp, dss, dsp, opt.allow_sep)
         lv = lblvs(f, a_bpm, c, U, dr[i], dp) if st.lblvs else np.full_like(f, -100.0)
         bl = blunt(f, c, U, dr[i], st.h_te, st.psi, dss, dsp)
         ratio = serration_ratio(f, U, st.serr_h, st.serr_lam, opt.uc_frac, opt.b_c) if st.serr_h > 0 else 1.0
@@ -335,6 +362,8 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
             acc["tbl_p"] += 10 ** ((sp + g_te) / 10) * ratio
             acc["tbl_s"] += 10 ** ((ss + g_te) / 10) * ratio
             acc["tbl_a"] += 10 ** ((sa + g_te) / 10) * ratio
+            if amiet:
+                acc["tbl_amiet"] += amiet_band_p2(src, U, c, dr[i], dx, dy, dz) / P_REF**2 * ratio
             acc["lblvs"] += 10 ** ((lv + g_h) / 10)
             acc["blunt"] += 10 ** ((bl + g_h) / 10)
             if opt.tip and i == len(els) - 1:
@@ -362,6 +391,7 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
         "oaspl_broadband_a": float(dbsum(broadband + aw)), "oaspl_tonal_a": float(dbsum(spl["tonal"] + aw)),
         "bpf_tones": [{"f": fm, "spl": float(20 * np.log10(max(p, 1e-30) / P_REF))} for fm, p in tones],
         "source_oaspl_a": {k: float(dbsum(np.asarray(v) + aw)) for k, v in spl.items()},
+        "te_info": te_info,
     }
 
 
@@ -425,3 +455,153 @@ def neuralfoil_bl(coords: np.ndarray, cache, n_crit: float = 3.0):
         return dsp * dp_b / dsp_b, dss, dsp
 
     return fn
+
+
+# ---------- Amiet trailing-edge noise with NeuralFoil boundary layers (te_model="amiet") ----------
+
+def neuralfoil_te_table(coords: np.ndarray, cache, n_crit: float = 3.0):
+    """NeuralFoil boundary layer at the TE on both sides, tabulated over (alpha, log10 Re).
+
+    Returns a function (alpha_deg, re) -> dict(side -> dict(theta, H, ue, due_dx, xtr)), all per unit chord and
+    per unit freestream: theta/c, shape factor H, ue/V at the last BL station (x/c 0.984), d(ue/V)/d(x/c) from a
+    linear fit over the last four stations (x/c 0.891-0.984), transition x/c. Upper = suction side, lower = pressure side.
+    """
+    from pathlib import Path
+    from scipy.interpolate import RegularGridInterpolator
+    import neuralfoil as nf
+
+    cache = Path(cache)
+    alpha = np.arange(-6.0, 25.01, 1.0)
+    lre = np.log10(np.geomspace(3e3, 2e5, 12))
+    keys = ("theta", "H", "ue", "due_dx", "xtr")
+    if cache.exists():
+        d = dict(np.load(cache))
+    else:
+        A, L = np.meshgrid(alpha, lre, indexing="ij")
+        o = nf.get_aero_from_coordinates(coordinates=coords, alpha=A.ravel(), Re=10 ** L.ravel(), n_crit=n_crit,
+                                         model_size="large")
+        xs = np.asarray(nf.bl_x_points)[28:32]
+        d = {}
+        for side, xt in (("upper", "Top_Xtr"), ("lower", "Bot_Xtr")):
+            ue = np.abs(np.stack([np.asarray(o[f"{side}_bl_ue/vinf_{i}"]) for i in range(28, 32)], axis=1))
+            slope = np.polyfit(xs, ue.T, 1)[0]
+            d[f"{side}_theta"] = np.asarray(o[f"{side}_bl_theta_31"]).reshape(A.shape)
+            d[f"{side}_H"] = np.asarray(o[f"{side}_bl_H_31"]).reshape(A.shape)
+            d[f"{side}_ue"] = ue[:, -1].reshape(A.shape)
+            d[f"{side}_due_dx"] = slope.reshape(A.shape)
+            d[f"{side}_xtr"] = np.asarray(o[xt]).reshape(A.shape)
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(cache, **d)
+    kw = dict(bounds_error=False, fill_value=None)
+    interp = {k: RegularGridInterpolator((alpha, lre), v, **kw) for k, v in d.items()}
+
+    def fn(a: float, re: float):
+        q = np.array([[np.clip(a, alpha[0], alpha[-1]), np.clip(np.log10(re), lre[0], lre[-1])]])
+        return {s: {k: float(interp[f"{s}_{k}"](q)[0]) for k in keys} for s in ("upper", "lower")}
+
+    return fn
+
+
+RHO = 1.225
+XTR_LAMINAR = 0.98  # transition x/c at or after this -> laminar at the TE: no turbulent wall pressure on that side (our rule)
+
+def fresnel_estar(x):
+    """E*(x) = int_0^x exp(-i t) / sqrt(2 pi t) dt = C2(x) - i S2(x), via scipy's Fresnel integrals."""
+    from scipy.special import fresnel
+
+    s, c = fresnel(np.sqrt(2 * np.maximum(x, 0) / np.pi))
+    return c - 1j * s
+
+
+def amiet_te_radiation(w, U, Uc, c, x1, x3, S0):
+    """|I|^2, Roger & Moreau 2005 main trailing-edge scattering term (k2 = 0), observer (x1 chordwise from the TE,
+    x3 normal), S0 = sqrt(x1^2 + beta^2 (x2^2 + x3^2))."""
+    M = U / C0
+    b2 = 1 - M**2
+    b = c / 2
+    Kb = w * b / U
+    K1b = Kb * U / Uc
+    mub = Kb * M / b2
+    kapb = mub
+    B = K1b + M * mub + kapb
+    C = K1b - mub * (x1 / S0 - M)
+    I = -np.exp(2j * C) / (1j * C) * ((1 + 1j) * np.exp(-2j * C) * np.sqrt(B / (B - C)) * fresnel_estar(2 * (B - C))
+                                     - (1 + 1j) * fresnel_estar(2 * B) + 1)
+    return np.abs(I) ** 2
+
+
+def wps_goody(w, Ue, tau_w, delta, u_tau):
+    """Goody 2004 (AIAA J 42(9)), as restated in Hu 2017 AIAA 2017-3203 Eq. 1: Phi(w) [Pa^2 s/rad]."""
+    rt = (delta / Ue) / (NU / u_tau**2)
+    x = w * delta / Ue
+    return tau_w**2 * delta / Ue * 3.0 * x**2 / ((x**0.75 + 0.5) ** 3.7 + (1.1 * rt**-0.57 * x) ** 7)
+
+
+def wps_rozenberg(w, Ue, tau_w, delta, dstar, theta, dpdx, u_tau):
+    """Rozenberg, Robert & Moreau 2012 (AIAA J 50(10)), as restated in Hu 2017 Eq. 2 (tau_w scaling, as Hu uses):
+    numerator bracket [4.2 Pi / Delta + 1] placed as in the original model form (Hu's PDF text was garbled)."""
+    rt = (delta / Ue) / (NU / u_tau**2)
+    beta = max(theta / tau_w * dpdx, -0.49)
+    D = delta / dstar
+    pi_ = 0.8 * (beta + 0.5) ** 0.75
+    a1 = 3.7 + 1.5 * beta
+    f1 = 4.76 * (1.4 / D) ** 0.75 * (0.375 * a1 - 1)
+    a2 = min(3.0, 19 / np.sqrt(rt)) + 7
+    x = w * dstar / Ue
+    num = 2.82 * D**2 * (6.13 * D**-0.75 + f1) ** a1 * (4.2 * pi_ / D + 1) * x**2
+    den = (4.76 * x**0.75 + f1) ** a1 + (8.8 * rt**-0.57 * x) ** a2
+    return tau_w**2 * dstar / Ue * num / den
+
+
+BETA_MAX = 20.0  # clip of Clauser beta for Rozenberg (our choice; its calibration data are far below this)
+
+
+def amiet_te_sources(f, U, c, te: dict, wps: str = "rozenberg", uc_frac: float = 0.7, b_c: float = 2.1, n_sub: int = 5):
+    """Per-side wall-pressure spectra and spanwise correlation length on a sub-grid of each 1/3-octave band.
+    te: NeuralFoil TE data from neuralfoil_te_table(...)(alpha, re). Returns dict with sub-frequencies w (n_band, n_sub),
+    band weights dw, summed Phi_pp (both sides, Pa^2 s/rad) and l_y."""
+    fb = np.asarray(f, float)
+    edges_lo, edges_hi = fb * 2 ** (-1 / 6), fb * 2 ** (1 / 6)
+    t = (np.arange(n_sub) + 0.5) / n_sub
+    fs = edges_lo[:, None] * (edges_hi / edges_lo)[:, None] ** t[None, :]
+    w = 2 * np.pi * fs
+    dw = 2 * np.pi * (edges_hi - edges_lo)[:, None] / n_sub * np.ones_like(t)[None, :]
+    phi = np.zeros_like(w)
+    info = {}
+    for side, d in te.items():
+        th, H, ue = d["theta"] * c, max(d["H"], 1.05), max(d["ue"], 0.05)
+        info[side] = {"xtr": d["xtr"], "H": H, "dstar_over_c": d["theta"] * H}
+        if d["xtr"] >= XTR_LAMINAR:
+            info[side]["laminar"] = True
+            continue
+        Ue = ue * U
+        re_th = Ue * th / NU
+        cf = 0.246 * 10 ** (-0.678 * H) * max(re_th, 10.0) ** -0.268  # Ludwieg & Tillmann 1949
+        tau = 0.5 * RHO * Ue**2 * cf
+        ut = np.sqrt(tau / RHO)
+        dstar = th * H
+        delta = th * (3.15 + 1.72 / (H - 1)) + dstar  # Green et al. 1977, as in XFOIL
+        dpdx = -RHO * Ue * d["due_dx"] * U / c
+        beta = float(np.clip(th / tau * dpdx, -0.49, BETA_MAX))
+        if wps == "goody":
+            p = wps_goody(w, Ue, tau, delta, ut)
+        else:
+            p = wps_rozenberg(w, Ue, tau, delta, dstar, th, beta * tau / th, ut)
+        phi += p
+        info[side].update({"Cf": cf, "delta_over_c": delta / c, "beta_c": beta, "laminar": False})
+    uc = uc_frac * U
+    return {"w": w, "dw": dw, "phi": phi, "ly": b_c * uc / w, "uc": uc, "info": info}
+
+
+def amiet_band_p2(src: dict, U: float, c: float, L: float, x1: float, x2: float, x3: float) -> np.ndarray:
+    """Band mean-square pressure (Pa^2) per 1/3-octave band at an observer in the airfoil frame (x1 chordwise
+    downstream, x2 spanwise, x3 normal; origin at the TE), from Amiet's TE theory in the form of Roger & Moreau 2005
+    as written in Rottmayer et al. 2023 (arXiv:2301.13047) Eq. 10 and 12:
+      S_pp = (w b x3 / (2 pi c0 S0^2))^2 (L/2) |I|^2 l_y Phi_pp,  band p^2 = 2 pi S_pp * (band width in Hz) = S_pp * dw."""
+    M = U / C0
+    b2 = 1 - M**2
+    S0 = np.sqrt(x1**2 + b2 * (x2**2 + x3**2))
+    w = src["w"]
+    I2 = amiet_te_radiation(w, U, src["uc"], c, x1, x3, S0)
+    spp = (w * (c / 2) * x3 / (2 * np.pi * C0 * S0**2)) ** 2 * (L / 2) * I2 * src["ly"] * src["phi"]
+    return np.sum(spp * src["dw"], axis=1)
