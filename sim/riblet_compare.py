@@ -11,6 +11,12 @@ re-trimmed to the baseline thrust) with power and noise from the main noise mode
 BL, noise_study.py --te amiet). Noise case "wps": the turbulent wall-pressure spectrum is also scaled by
 (1 - DR)^2 (as tau_w^2 in the Rozenberg scaling) -- speculative, an upper bound for a riblet TE-noise effect.
 
+CAD cases (geometry of cad/da4002_prop.py, riblets s 0.30 mm on the suction side, x/c 0.40-0.85, r/R 0.45-0.95):
+  rib-cad       baseline + CAD riblets (fixed mode, DR_MAX 8 %)
+  combo2        tubercles to r/R 0.35 + L18 serrations with 0.4 mm TE (noise_study variant combo/L18-0.4mm/0.35)
+  combo3        combo2 + CAD riblets: the three ideas on one rotor;  combo3-ideal: riblets at 8 % on all turbulent
+                friction in the band (upper bound)
+
 Run:  uv run python sim/riblet_compare.py      (~3-5 min on 4 cores)
 Writes sim/out/riblets_compare.json and riblets_compare.png.
 """
@@ -80,17 +86,30 @@ def design_spacing() -> dict:
             "span": span}
 
 
+CAD_CASES = {"rib-cad": ("baseline", "fixed"), "combo2": ("combo/L18-0.4mm/0.35", None),
+             "combo3": ("combo/L18-0.4mm/0.35", "fixed"), "combo3-ideal": ("combo/L18-0.4mm/0.35", "ideal")}
+
+
 def cases(s_design_um: float) -> dict:
     out = {"baseline": ("none", 0.0, 0.0), "ideal-5": ("ideal", rb.DR_MAX["low"], 0.0),
            "ideal-8": ("ideal", rb.DR_MAX["high"], 0.0), "allfric-8": ("all_friction", rb.DR_MAX["high"], 0.0)}
     out[f"fixed-8/{s_design_um:.0f}um"] = ("fixed", rb.DR_MAX["high"], s_design_um)
     for s in PRINT_S_UM:
         out[f"fixed-8/{s}um"] = ("fixed", rb.DR_MAX["high"], float(s))
+    for k, (var, mode) in CAD_CASES.items():
+        out[k] = (mode or "none", rb.DR_MAX["high"], rb.RIB_CAD["s_um"], var)
     return out
 
 
 def build(case_def, model):
-    mode, dr, s_um = case_def
+    mode, dr, s_um = case_def[:3]
+    if len(case_def) > 3:  # CAD geometry: (mode, dr, s_um, variant) with riblets only on the CAD band
+        rot, st = ns.build(case_def[3], model)
+        c = rb.RIB_CAD
+        if mode != "none":
+            rot.polar = [rb.RibletPolar(p, section(), mode, dr, s_um * 1e-6 / (cr * v.R), c["x0"], c["x1"], c["sides"])
+                         if c["r0"] <= r <= c["r1"] else p for p, cr, r in zip(rot.polar, rot.c_over_R, rot.r_over_R)]
+        return rot, st
     rot, st = ns.build("baseline", model)
     if mode != "none":
         rot.polar = [rb.RibletPolar(p, section(), mode, dr, s_um * 1e-6 / (c * v.R))
@@ -126,7 +145,7 @@ def spanwise(sol, rot):
         p = rot.polar[i] if isinstance(rot.polar, list) else rot.polar
         re = e["W"] * rot.c_over_R[i] * v.R / rb.NU
         if isinstance(p, rb.RibletPolar):
-            d = section().evaluate(e["alpha_deg"], re, p.mode, p.dr_max, p.s_over_c)
+            d = section().evaluate(e["alpha_deg"], re, p.mode, p.dr_max, p.s_over_c, p.x0, p.x1, p.sides)
         else:
             d = section().evaluate(e["alpha_deg"], re, "none", 0.0)
             d["dcd"] = 0.0
@@ -150,7 +169,7 @@ def run(job):
     n = CRUISE[0] / 60
     sc = bemt.solve(rot, CRUISE[1] * n * 2 * v.R, CRUISE[0])
     res["cruise"] = {"T": sc["T"], "P": sc["P"], "eta": sc["eta"], "span": spanwise(sc, rot)}
-    if case_def[0] in ("ideal", "all_friction") and model == "current":
+    if case_def[0] in ("ideal", "all_friction") and model == "current" and len(case_def) == 3:
         with with_wps_scale((1 - case_def[1]) ** 2):
             res["trim"]["noise_wps"] = ns.slim(ns.noises(s1, rot, st))
     return res
@@ -211,8 +230,16 @@ def main():
         if "noise_wps" in r["trim"]:
             s["dA_45below_wps"] = r["trim"]["noise_wps"][ns.MAIN_OBS]["oaspl_a"] - b["trim"]["noise"][ns.MAIN_OBS]["oaspl_a"]
         summary[k] = s
+    for model in ns.MODELS:
+        c2 = rows[f"{model}/combo2"]
+        for k3 in ("combo3", "combo3-ideal"):
+            r3 = rows[f"{model}/{k3}"]
+            summary[f"{model}/{k3}"]["vs_combo2"] = {
+                "thrust_pct_rpm0": (r3["rpm0"]["T"] / c2["rpm0"]["T"] - 1) * 100,
+                "power_pct_equal_thrust": (r3["trim"]["P"] / c2["trim"]["P"] - 1) * 100,
+                "dA_45below": r3["trim"]["noise"][ns.MAIN_OBS]["oaspl_a"] - c2["trim"]["noise"][ns.MAIN_OBS]["oaspl_a"]}
     data = {"run_date": date.today().isoformat(), "n_crit": ns.NCRIT, "dcd": ns.DCD, "rpm0": RPM0, "te_model": "amiet",
-            "dr_max": rb.DR_MAX, "s_opt": rb.S_OPT, "design": des, "cases": {k: list(v_) for k, v_ in cs.items()},
+            "dr_max": rb.DR_MAX, "s_opt": rb.S_OPT, "rib_cad": rb.RIB_CAD, "design": des, "cases": {k: list(v_) for k, v_ in cs.items()},
             "targets_T": targets, "summary": summary, "rows": rows}
     OUT.mkdir(exist_ok=True)
     (OUT / "riblets_compare.json").write_text(json.dumps(data, indent=1))
@@ -223,6 +250,7 @@ def main():
         print(f"{k:24s} T@5000 {s['thrust_pct_rpm0']:+6.2f}%  P@5000 {s['power_pct_rpm0']:+6.2f}%  rpm= {s['rpm_equal_thrust']:6.0f}  "
               f"P@eqT {s['power_pct_equal_thrust']:+6.2f}%  dB(A) 45 {s['dA_45below']:+5.2f} plane {s['dA_plane']:+5.2f}"
               + f"  cruise T {s['cruise_thrust_pct']:+5.2f}% P {s['cruise_power_pct']:+5.2f}% eta {s['cruise_eta_pts']:+5.2f}pt"
+              + (f"  vs combo2 T {s['vs_combo2']['thrust_pct_rpm0']:+5.3f}% P@eqT {s['vs_combo2']['power_pct_equal_thrust']:+5.3f}% dB {s['vs_combo2']['dA_45below']:+5.3f}" if "vs_combo2" in s else "")
               + (f"  wps {s['dA_45below_wps']:+5.2f}" if "dA_45below_wps" in s else ""))
 
 

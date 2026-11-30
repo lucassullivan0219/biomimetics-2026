@@ -83,7 +83,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
   <h1>仿生靜音旋翼</h1>
   <p class="lead">把組內票數最高的六個仿生構想，融合在同一支無人機旋翼上：讓城市裡的無人機飛得更安靜，推力也不打折。</p>
 
-  <p class="oneline"><b>目前進度：</b>加上了噪音預測：把每組仿生槳調到跟基準槳同推力再比，模型裡最好的只降 0.3–0.8 dB(A)，沒有一組到 −2 dB；而且同一個模型只預測出 Li 2018 量到的 7.5 dB 降噪中的約 1 dB，所以噪音預測只能當佐證。推力標準方面，小鋸齒和「槳根瘤突＋外段鋸齒」的組合槳都過。尾緣不要加厚到 1 mm（槳盤面會變吵）。鯊魚皮溝槽也算過了：在我們的低雷諾數幾乎沒效。下一步：組員列印、實測噪音。<span class="tag">SIM 2026-11-30</span></p>
+  <p class="oneline"><b>目前進度：</b>加上了噪音預測：把每組仿生槳調到跟基準槳同推力再比，模型裡最好的只降 0.3–0.8 dB(A)，沒有一組到 −2 dB；而且同一個模型只預測出 Li 2018 量到的 7.5 dB 降噪中的約 1 dB，所以噪音預測只能當佐證。推力標準方面，小鋸齒和「槳根瘤突＋外段鋸齒」的組合槳都過。尾緣不要加厚到 1 mm（槳盤面會變吵）。鯊魚皮溝槽也算過了：在我們的低雷諾數幾乎沒效；溝槽槳和三合一槳（瘤突＋鋸齒＋溝槽）的 3D 模型也建好了。下一步：組員列印、實測噪音。<span class="tag">SIM 2026-11-30</span></p>
 
   <ol class="timeline">
     <li class="done"><span class="d">11/24</span>選方向：無人機仿生旋翼（不做電風扇、不做小船）<span class="tag">AGREED</span></li>
@@ -98,18 +98,21 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
     <li class="done"><span class="d">11/28</span>加入貓頭鷹尾緣鋸齒：小鋸齒推力少 3–5%，過 5% 標準；大鋸齒沒過；3D 鋸齒槳建好（步驟 12）<span class="tag">SIM</span></li>
     <li class="done"><span class="d">11/30</span>噪音預測（BPM＋鋸齒修正＋Gutin）、同推力比較、組合槳、尾緣厚度：模型裡沒有一組到 −2 dB，模型也沒通過文獻驗證（步驟 13）<span class="tag">SIM</span></li>
     <li class="done"><span class="d">11/30</span>鯊魚皮溝槽（組員提案）：文獻 −5～8% 紊流摩擦代進模型，我們的槳大多是層流，推力、功率變化 &lt; 0.02%、噪音 0 dB（步驟 14）<span class="tag">SIM</span></li>
+    <li class="done"><span class="d">11/30</span>溝槽槳、三合一槳（瘤突＋鋸齒＋溝槽）3D 模型和模擬：三合一的表現等於組合槳，溝槽再多的變化都在 0.04% 以內（步驟 14）<span class="tag">SIM</span></li>
     <li class="now"><span class="d">下一步</span>組員 3D 列印基準槳和鋸齒槳，量推力和噪音<span class="tag">OPEN</span></li>
     <li><span class="d">12/16</span>期末報告（三）<span class="tag">AGREED</span></li>
   </ol>
 
-  <h2>3D 模型：基準槳、瘤突槳、鋸齒槳、組合槳</h2>
+  <h2>3D 模型：基準槳、瘤突槳、鋸齒槳、溝槽槳、組合槳、三合一槳</h2>
   <div class="viewer" id="viewer" role="application" aria-label="螺旋槳 3D 模型，可拖曳旋轉、縮放">
     <div class="vload" id="vload">載入模型中…（約 8 MB）</div>
     <div class="vbar">
       <button id="vBase" type="button" aria-pressed="true" data-model="base">基準槳</button>
       <button id="vTub" type="button" aria-pressed="false" data-model="tub">瘤突槳 A2λ7.5</button>
       <button id="vSer" type="button" aria-pressed="false" data-model="ser">鋸齒槳 L18</button>
+      <button id="vRib" type="button" aria-pressed="false" data-model="rib">溝槽槳</button>
       <button id="vCombo" type="button" aria-pressed="false" data-model="combo">組合槳</button>
+      <button id="vCombo3" type="button" aria-pressed="false" data-model="combo3">三合一槳</button>
       <button id="vFull" type="button">全螢幕</button>
       <button id="vReset" type="button">重設視角</button>
       <button id="vSpin" type="button" aria-pressed="false">自動旋轉</button>
@@ -117,7 +120,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
     </div>
     <div class="vhint">拖曳：旋轉 · 滾輪或雙指：縮放 · 右鍵或雙指拖曳：平移</div>
   </div>
-  <p><small><b>基準槳</b>是 UIUC 設計並 3D 列印測試過的 5 吋雙葉槳，用真實翼型和實測的弦長、扭角建出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.step">STEP</a>（CAD 用）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.3mf">3MF</a>（切片軟體用）、<a href="models/da4002_5x3.75.glb">GLB</a>。<br><b>瘤突槳</b>是同一支槳在前緣加上鯨魚瘤突（高度 = 弦長 3%，間距 = 弦長 11%，約 0.34 mm 高、1.24 mm 一個）。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.step">STEP</a>（18 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.3mf">3MF</a>、<a href="models/da4002_5x3.75_tubercles_A2L7.5.glb">GLB</a>。按「網格線」或放大前緣可以看到波浪。<br><b>鋸齒槳</b>是同一支槳在尾緣切出貓頭鷹式鋸齒（深度 = 弦長 10%，間距 = 弦長 20%，約 1.1 mm 深、2.3 mm 一個，r/R 0.30–0.95 共 18 齒），鋸齒段的尾緣加厚到 0.4 mm 讓它印得出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_serrations_L18.glb">GLB</a>。<br><b>組合槳</b>是槳根 r/R 0.15–0.35 加瘤突（A2λ7.5，最後一個波長逐漸變平）、外段 0.35–0.95 加 L18 鋸齒（尾緣 0.4 mm），見步驟 13。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_combo_tub0.35_L18.glb">GLB</a>。</small></p>
+  <p><small><b>基準槳</b>是 UIUC 設計並 3D 列印測試過的 5 吋雙葉槳，用真實翼型和實測的弦長、扭角建出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.step">STEP</a>（CAD 用）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.3mf">3MF</a>（切片軟體用）、<a href="models/da4002_5x3.75.glb">GLB</a>。<br><b>瘤突槳</b>是同一支槳在前緣加上鯨魚瘤突（高度 = 弦長 3%，間距 = 弦長 11%，約 0.34 mm 高、1.24 mm 一個）。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.step">STEP</a>（18 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.3mf">3MF</a>、<a href="models/da4002_5x3.75_tubercles_A2L7.5.glb">GLB</a>。按「網格線」或放大前緣可以看到波浪。<br><b>鋸齒槳</b>是同一支槳在尾緣切出貓頭鷹式鋸齒（深度 = 弦長 10%，間距 = 弦長 20%，約 1.1 mm 深、2.3 mm 一個，r/R 0.30–0.95 共 18 齒），鋸齒段的尾緣加厚到 0.4 mm 讓它印得出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_serrations_L18.glb">GLB</a>。<br><b>組合槳</b>是槳根 r/R 0.15–0.35 加瘤突（A2λ7.5，最後一個波長逐漸變平）、外段 0.35–0.95 加 L18 鋸齒（尾緣 0.4 mm），見步驟 13。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_combo_tub0.35_L18.glb">GLB</a>。<br><b>溝槽槳</b>是同一支槳在吸力面加上鯊魚皮式的順流向 V 形溝槽（間距 0.30 mm、深 0.15 mm，r/R 0.45–0.95、弦長 40–85%，每片約 210 條），見步驟 14。溝槽很細，要放大到槳葉表面才看得到。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_riblets_s0.3_h0.15.step">STEP</a>（16 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_riblets_s0.3_h0.15.3mf">3MF</a>、<a href="models/da4002_5x3.75_riblets_s0.3_h0.15.glb">GLB</a>。<br><b>三合一槳</b>是組合槳再加上同樣的溝槽：槳根瘤突（鯨魚）＋外段尾緣鋸齒（貓頭鷹）＋吸力面溝槽（鯊魚），見步驟 14。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo3_tub0.35_L18_riblets.step">STEP</a>（21 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo3_tub0.35_L18_riblets.3mf">3MF</a>、<a href="models/da4002_5x3.75_combo3_tub0.35_L18_riblets.glb">GLB</a>（14 MB）。</small></p>
   <details>
     <summary>這個模型怎麼做的、做了哪些假設、能不能直接印</summary>
     <h3>工具：text-to-cad 的 cad skill</h3>
@@ -780,7 +783,19 @@ uv run python sim/export_site_data.py</pre>
       <li><b>對成功標準：</b>推力損失 &lt; 5%：過（沒有損失）；同推力 −2 dB：沒有幫助。<span class="tag">SIM</span></li>
       <li><b>真正可能有影響的是模型沒算的部分：</b>溝槽可能讓轉捩提早或延後、改變分離泡大小（Han 等在 Re 1.7–3.6 萬量到 −4～−16% 就可能是這個原因）。方向不確定，而且 Sareen 等提醒貼在層流區的溝槽可能提早轉捩、反而增阻。要知道只能實測或做 LES。<span class="tag">OPEN：建議報告寫「BEMT 看不到這個效應」</span></li>
       <li><b>報告建議寫法：</b>鯊魚皮的原理（紊流摩擦、s⁺ ≈ 15）→ 換算到我們的槳：要 0.1–0.3 mm 的溝槽、只在吸力面後段有紊流 → 模擬結果幾乎為 0 → 結論「鯊魚皮適合大 Re 的飛機、船體，不適合 5 吋小槳；小槳該用的是貓頭鷹鋸齒」。這樣組員的構想有完整交代，也是一個有數字的負面結論。<span class="tag">AI likely</span></li>
-      <li><b>3D 模型：</b>沒有建溝槽槳。理由：效果幾乎為 0，而且需要的溝槽（0.1–0.3 mm）在整支槳上建模會讓網格非常大；如果組員還是要印來實測，再建。<span class="tag">OPEN</span></li>
+    </ul>
+    <h3>3D 溝槽槳和三合一槳（Lucas 11/30 要求：要做 3D，也要三種構想合併的模型和模擬）</h3>
+    <ul>
+      <li><b>溝槽尺寸怎麼定：</b>前飛時 s⁺ = 15 要 s ≈ 0.27 mm；Formlabs 建議凹槽寬、深至少 0.15 mm，所以取 <b>s = 0.30 mm、深 h = 0.15 mm</b>（h/s = 0.5，跟刀片形溝槽的最佳比例一樣）。<span class="tag">SIM</span><span class="tag">REF Formlabs</span><span class="tag">AI possible</span></li>
+      <li><b>放在哪裡：</b>只放吸力面（壓力面整面層流）；展向 r/R 0.45–0.95（紊流摩擦只出現在 0.7 以外，往內多放一些涵蓋前飛）；弦向 40–85%（前後各 5% 緩坡），因為更後面的翼型太薄：溝槽底下要留 0.2 mm 壁厚，SDA1075 在 90% 弦長只有 0.36 mm 厚。<span class="tag">AI possible</span></li>
+      <li><b>做法：</b>跟鋸齒一樣用 ruled loft：每 0.15 mm 交替放一個「溝槽頂（原翼型）」和「溝槽底（上表面往下 0.15 mm）」的截面，連起來就是 V 形溝槽。三合一槳把鋸齒的齒尖／齒谷位置和溝槽位置合在一起排，兩種圖案都是三角波，所以兩者都能精確重現。<span class="tag">AI likely</span></li>
+      <li><b>檢查：</b>溝槽單葉網格封閉，485.3 mm³（同樣做法的光滑槳 498.1，溝槽挖掉 12.8 mm³，跟手算 13 mm³ 相符）；三合一單葉封閉，491.4 mm³（組合槳 505.5）；兩支全槳都是有效實體、網格封閉。沒跑 DFM（雲端沒有 cad CLI）。<span class="tag">OBS build123d 0.13，2026-11-30</span></li>
+    </ul>
+    <div class="tbl" id="t-rib-cad"></div>
+    <ul>
+      <li><b>三合一的結果：</b>跟組合槳（瘤突＋鋸齒）比，加上溝槽後推力、同推力功率的變化都在 ±0.04% 以內，已經是 BEMT 求解容許誤差的大小；噪音 −0.005 dB(A)。所以三合一槳的表現就是組合槳的表現：推力損失過（+1.8%），同推力 −2 dB 沒過。<span class="tag">SIM</span></li>
+      <li><b>注意：</b>上表的噪音是跟「理想薄尾緣基準槳」比，+8 dB 是 0.4 mm 鈍尾緣造成的（步驟 13）；跟同樣 0.4 mm 尾緣的基準槳比約 −0.2 dB。實測時基準槳也要印 0.4 mm 尾緣。<span class="tag">SIM</span><span class="tag">AI likely</span></li>
+      <li><b>列印：</b>溝槽剛好卡在 Formlabs 的下限，V 形底部會比 0.15 mm 窄，可能被樹脂填平；建議組員先印一小片試片確認。FDM 印不出來。<span class="tag">OPEN</span></li>
     </ul>
     <h3>附帶查證：翠鳥 500 系新幹線「微氣壓波 −70%、空氣阻力 −30%」</h3>
     <ul>
@@ -813,7 +828,7 @@ uv run python sim/export_site_data.py</pre>
       <li>把基準槳和 L18 鋸齒槳交給組員用 SLA 列印，量推力和噪音（3,000–7,000 RPM，總聲壓級和高頻段），看能不能達到「同推力 −2 dB」。<span class="tag">OPEN，建議下一步做這個</span></li>
       <li>噪音預測、同推力比較、組合槳、尾緣厚度已做（步驟 13）：模型裡沒有一組到 −2 dB；組合槳的瘤突最多做到 r/R 0.35；尾緣不要加厚到 1 mm。<span class="tag">SIM</span></li>
       <li>A2λ7.5 瘤突槳也可以一起印，量看看有沒有降噪。<span class="tag">OPEN</span></li>
-      <li>鯊魚皮溝槽已做（步驟 14）：在我們的 Re 幾乎沒效（功率、推力變化 &lt; 0.02%，噪音 0 dB）；不建議列印。<span class="tag">SIM</span></li>
+      <li>鯊魚皮溝槽已做（步驟 14）：在我們的 Re 幾乎沒效（功率、推力變化 &lt; 0.02%，噪音 0 dB）。溝槽槳和三合一槳的 3D 模型已建；三合一槳的表現等於組合槳。如果要印，先印溝槽試片確認 0.15 mm 溝槽印得出來。<span class="tag">SIM</span><span class="tag">OPEN</span></li>
     </ol>
   </details>
 
@@ -912,7 +927,7 @@ function resize() {
 }
 new ResizeObserver(resize).observe(box);
 
-const MODELS = { base: { url: 'models/da4002_5x3.75.glb', size: '約 8 MB' }, tub: { url: 'models/da4002_5x3.75_tubercles_A2L7.5.glb', size: '約 5 MB' }, ser: { url: 'models/da4002_5x3.75_serrations_L18.glb', size: '約 3 MB' }, combo: { url: 'models/da4002_5x3.75_combo_tub0.35_L18.glb', size: '約 2.5 MB' } };
+const MODELS = { base: { url: 'models/da4002_5x3.75.glb', size: '約 8 MB' }, tub: { url: 'models/da4002_5x3.75_tubercles_A2L7.5.glb', size: '約 5 MB' }, ser: { url: 'models/da4002_5x3.75_serrations_L18.glb', size: '約 3 MB' }, combo: { url: 'models/da4002_5x3.75_combo_tub0.35_L18.glb', size: '約 2.5 MB' }, rib: { url: 'models/da4002_5x3.75_riblets_s0.3_h0.15.glb', size: '約 9 MB' }, combo3: { url: 'models/da4002_5x3.75_combo3_tub0.35_L18_riblets.glb', size: '約 14 MB' } };
 const cache = {};
 let current = null;
 const loader = new GLTFLoader();
@@ -1369,7 +1384,7 @@ showModel('base');
 
   draw.rib = function () {
     const R = D.riblets; const S = R.summary;
-    const NM = { 'ideal-5': '理想 −5%（每處都最佳 s⁺）', 'ideal-8': '理想 −8%（每處都最佳 s⁺）', 'allfric-8': '全部摩擦 −8%（天花板，非物理）' };
+    const NM = { 'rib-cad': '3D 溝槽槳（s 0.30 mm）', combo2: '組合槳（瘤突＋鋸齒，對照）', combo3: '三合一槳（瘤突＋鋸齒＋溝槽）', 'combo3-ideal': '三合一，溝槽理想 −8%', 'ideal-5': '理想 −5%（每處都最佳 s⁺）', 'ideal-8': '理想 −8%（每處都最佳 s⁺）', 'allfric-8': '全部摩擦 −8%（天花板，非物理）' };
     Object.keys(S).forEach((k) => { const m = k.match(/fixed-8\/(\d+)um/); if (m) NM[k.split('/').slice(1).join('/')] = `固定 s = ${(m[1] / 1000).toFixed(m[1] > 999 ? 1 : 2)} mm`; });
     const f = (v, d = 2) => (v > 0 ? '+' : '') + v.toFixed(d);
     const rows = [];
@@ -1380,7 +1395,16 @@ showModel('base');
         rows.push([`${mn}　${NM[c] || c}`, f(s.thrust_pct_rpm0, 3), f(s.power_pct_rpm0, 3), f(s.power_pct_equal_thrust, 3), f(s.dA_45below, 2) + (s.dA_45below_wps != null ? `（壁壓推測 ${f(s.dA_45below_wps, 2)}）` : ''), f(s.cruise_power_pct, 3), f(s.cruise_eta_pts, 2)]);
       });
     });
-    table(document.getElementById('t-rib'), rows, ['情況', '懸停推力 %', '懸停功率 %', '同推力功率 %', '同推力噪音 dB(A) 45°', '前飛功率 %', '前飛效率（百分點）']);
+    const cadRows = [];
+    ['current', 'uncorrected'].forEach((m) => {
+      const mn = m === 'current' ? '目前模型' : '原始模型';
+      ['rib-cad', 'combo2', 'combo3', 'combo3-ideal'].forEach((c) => {
+        const s = S[`${m}/${c}`]; if (!s) return; const v = s.vs_combo2;
+        cadRows.push([`${mn}　${NM[c]}`, f(s.thrust_pct_rpm0, 2), f(s.power_pct_equal_thrust, 2), f(s.dA_45below, 2), v ? f(v.thrust_pct_rpm0, 3) : '—', v ? f(v.power_pct_equal_thrust, 3) : '—', v ? f(v.dA_45below, 3) : '—']);
+      });
+    });
+    table(document.getElementById('t-rib-cad'), cadRows, ['情況', '懸停推力 %（對基準）', '同推力功率 %', '同推力 dB(A) 45°', '對組合槳：推力 %', '對組合槳：功率 %', '對組合槳：dB(A)']);
+    table(document.getElementById('t-rib'), rows.filter((r) => !/3D 溝槽槳|組合槳|三合一/.test(r[0])), ['情況', '懸停推力 %', '懸停功率 %', '同推力功率 %', '同推力噪音 dB(A) 45°', '前飛功率 %', '前飛效率（百分點）']);
     const b = R.span.baseline;
     const sh = (cf, cd) => cf.map((v, i) => (v / cd[i]) * 100);
     lineChart(document.getElementById('c-rib-share'), { title: '紊流摩擦佔每段 Cd 的比例（溝槽唯一能作用的部分）', sub: '基準槳，目前模型（Cd 含 ΔCd 0.0325）', xLabel: 'r/R', yLabel: '%', series: [

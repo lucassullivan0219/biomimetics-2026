@@ -200,10 +200,11 @@ def riblet_data() -> dict:
                    "cruise_cf_turb": r2(row["cruise"]["span"]["cf_turb"])}
     des = rc["design"]
     return {"run_date": rc["run_date"], "dr_max": rc["dr_max"], "s_opt": rc["s_opt"],
-            "summary": {k: {kk: round(v, 3) for kk, v in s.items()} for k, s in rc["summary"].items()},
+            "summary": {k: {kk: ({a: round(b, 3) for a, b in v.items()} if isinstance(v, dict) else round(v, 3))
+                             for kk, v in s.items()} for k, s in rc["summary"].items()},
             "design": {k: (round(des[k], 4) if isinstance(des[k], float) else des[k]) for k in
                        ("r_over_R", "chord_mm", "re", "alpha", "W", "xtr_upper", "s_um", "s_um_range", "cruise")},
-            "design_span": des["span"], "span": span}
+            "design_span": des["span"], "span": span, "rib_cad": rc.get("rib_cad")}
 
 
 if __name__ == "__main__":

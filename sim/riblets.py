@@ -35,6 +35,9 @@ Mapping (every step is an assumption, AI possible unless noted):
    Re 1.7e4 / 3.6e4 -4 % / -16 %, only as quoted by Sareen et al., who say it may be bubble shrinkage; LES on a flat
    plate, Kushwaha et al. arXiv:2505.12818, abstract only: small riblets delay transition, large ones trigger it)
    are NOT modelled.
+6. CAD riblets (cad/da4002_prop.py, da4002_prop_riblets / _combo3): s 0.30 mm, depth 0.15 mm, suction side only,
+   x/c 0.40-0.85, r/R 0.45-0.95; modelled as "fixed" mode limited to that band (RIB_CAD below). The serration
+   thickening and the tubercles do not change the riblet BL table (base SDA1075 used everywhere).
 5. "all_friction" check (not physical): DR_MAX applied to laminar friction too. Shows the most riblets could ever do
    if they acted on every bit of skin friction.
 """
@@ -49,6 +52,7 @@ import numpy as np
 DR_MAX = {"low": 0.05, "high": 0.08}  # turbulent skin-friction reduction at the optimum (sources above)
 S_OPT = 15.0  # optimum s+ (Walsh & Lindemann via Garcia-Mayoral & Jimenez; Pakatchian et al.)
 NU = 1.5e-5  # m^2/s, as in noise.py
+RIB_CAD = {"s_um": 300.0, "h_um": 150.0, "r0": 0.45, "r1": 0.95, "x0": 0.40, "x1": 0.85, "sides": ("upper",)}
 
 
 def cf_turb_lt(H, re_th):
@@ -118,9 +122,14 @@ class RibletSection:
         fl = (li - lr[j]) / (lr[j + 1] - lr[j])
         return [(i, j, (1 - fa) * (1 - fl)), (i + 1, j, fa * (1 - fl)), (i, j + 1, (1 - fa) * fl), (i + 1, j + 1, fa * fl)]
 
-    def evaluate(self, alpha_deg: float, re: float, mode: str, dr_max: float, s_over_c: float = 0.0) -> dict:
+    def evaluate(self, alpha_deg: float, re: float, mode: str, dr_max: float, s_over_c: float = 0.0,
+                 x0: float = 0.0, x1: float = 1.0, sides: tuple = ("upper", "lower")) -> dict:
         """Returns friction drag (turbulent, laminar), dCd (negative = less drag) and mean s+ on turbulent stations.
-        Each corner of the table is evaluated with the station-wise rule and the results are interpolated."""
+        Each corner of the table is evaluated with the station-wise rule and the results are interpolated.
+        x0..x1 and sides limit where riblets act (CAD grooves: upper side, x/c 0.40-0.85); cf_turb and cf_lam
+        always cover the whole section."""
+        xs = self.t["x"]
+        band = (xs >= x0) & (xs <= x1)
         out = {"cf_turb": 0.0, "cf_lam": 0.0, "dcd": 0.0, "splus_w": 0.0, "turb_w": 0.0}
         for i, j, w in self._w(alpha_deg, re):
             for side in ("upper", "lower"):
@@ -129,6 +138,10 @@ class RibletSection:
                 ft, fl = float(np.sum(tau[turb])), float(np.sum(tau[~turb]))
                 out["cf_turb"] += w * ft
                 out["cf_lam"] += w * fl
+                if side not in sides:
+                    continue
+                turb = turb & band
+                ft, fl = float(np.sum(tau[turb])), float(np.sum(tau[~turb & band]))
                 if mode == "ideal":
                     out["dcd"] -= w * dr_max * ft
                 elif mode == "all_friction":
@@ -166,8 +179,11 @@ class RibletPolar:
     mode: str
     dr_max: float
     s_over_c: float = 0.0
+    x0: float = 0.0
+    x1: float = 1.0
+    sides: tuple = ("upper", "lower")
 
     def __call__(self, alpha_deg: float, re: float) -> tuple[float, float]:
         cl, cd = self.base(alpha_deg, re)
-        d = self.sec.evaluate(alpha_deg, re, self.mode, self.dr_max, self.s_over_c)["dcd"]
+        d = self.sec.evaluate(alpha_deg, re, self.mode, self.dr_max, self.s_over_c, self.x0, self.x1, self.sides)["dcd"]
         return cl, max(cd + d, 1e-4)
