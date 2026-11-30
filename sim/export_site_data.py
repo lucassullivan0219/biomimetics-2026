@@ -79,6 +79,7 @@ def main() -> None:
         "generated": date.today().isoformat(),
         "tubercles": tubercle_data(p3),
         "serrations": serration_data(p3),
+        "noise": noise_data(),
         "chosen_ncrit": CHOSEN,
         "calibrated_key": cal_key,
         "calibration": sweep,
@@ -150,6 +151,29 @@ def serration_data(p3) -> dict:
         }
     return {"run_date": sc["run_date"], "settings": sc["settings"], "compare": sc["compare"], "t_min_mm": sc["t_min_mm"],
             "polar_alpha": r4(alphas), "polars": pol, "thick": thick, "curves": curves}
+
+
+def noise_data() -> dict:
+    """Step 13 of the page: noise prediction, equal-thrust comparison, combined rotor, TE thickness, sensitivity."""
+    ns = json.loads((HERE / "out" / "noise_study.json").read_text())
+    r2 = lambda a: [round(float(x), 2) for x in a]
+    spectra = {}
+    for row in ns["variants"]:
+        if row["model"] != "current":
+            continue
+        tn = row["trim"]["noise"][ns["main_observer"]]
+        spectra[row["variant"]] = {"total": r2(tn["total"]), "rpm": round(row["trim"]["rpm"], 1),
+                                   "src": {k: round(v, 2) for k, v in tn["source_oaspl_a"].items()},
+                                   "oaspl_a": round(tn["oaspl_a"], 2), "oaspl": round(tn["oaspl"], 2)}
+    valid = [{k: vv[k] for k in ("source", "setting", "rpm", "d_oaspl", "d_oaspl_a", "max_band_reduction",
+                                 "f_max_reduction", "dT_pct")} | {"d_band_45": r2(vv["d_broadband_band"]["45below"]),
+                                                                   "d_band_plane": r2(vv["d_broadband_band"]["plane"])}
+             for vv in ns["validation"]]
+    sens = [{"variant": s["variant"], "case": s["case"], "dA": round(s["dA"], 2), "dP_pct": round(s["dP_pct"], 2)}
+            for s in ns["sensitivity"]]
+    return {"run_date": ns["run_date"], "freq": ns["freq"], "observers": ns["observers"], "main": ns["main_observer"],
+            "targets_T": ns["targets_T"], "summary": ns["summary"], "error_bars": ns["error_bars"],
+            "sensitivity": sens, "validation": valid, "spectra": spectra}
 
 
 if __name__ == "__main__":

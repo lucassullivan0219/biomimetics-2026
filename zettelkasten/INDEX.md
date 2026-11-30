@@ -22,7 +22,11 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 仿生特徵（瘤突、鋸齒）計畫、下一步 | BIO-20261128-1116 |
 | 鯨魚瘤突：文獻參數、BEMT 結果、推力損失、CAD | BIO-20261128-1315, BIO-20261128-1314, BIO-20261128-1316 |
 | 貓頭鷹尾緣鋸齒：文獻參數、BEMT 結果、推力損失、CAD、尾緣加厚、列印 | BIO-20261128-1718, BIO-20261128-1712, BIO-20261128-1720 |
-| 3D 模型、CAD、列印、建模 skill | BIO-20261126-2326, BIO-20261126-2325 |
+| 3D 模型、CAD、列印、建模 skill、組合槳模型 | BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
+| 噪音預測、BPM、Gutin、同推力比較、−2 dB 判定、誤差棒、報告寫法 | BIO-20261130-1404, BIO-20261130-1403 |
+| 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
+| 尾緣壁厚（0.4 / 1 / 1.5 mm）、鈍尾緣噪音 | BIO-20261130-1404, BIO-20261128-1720 |
+| 噪音模型文獻、Ning 2017、Lyu、Howe | BIO-20261130-1403, BIO-20261128-1712 |
 
 ## Cards
 
@@ -53,3 +57,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261128-1712 | 2026-11-28 | research | valid | Trailing-edge serration data on small propellers at Re 2.5-4.4e4 — Li et al. 2018 and Candeloro et al. 2024/2026 read in full; settings L18, STE1, STE2 with thrust, power and dB | serrations, owl, trailing-edge, literature, low-reynolds, propeller, noise |
 | BIO-20261128-1718 | 2026-11-28 | result | valid | Serration polars on the DA4002 — L18 and STE1 lose 3-5 % hover thrust and pass the 5 % criterion in both models; STE2 loses 12-20 % and fails; thickened TE +2 % (likely artefact) | serrations, owl, bemt, thrust-loss, success-criterion, da4002 |
 | BIO-20261128-1720 | 2026-11-28 | result | valid | CAD model with L18 TE serrations and a 0.4 mm thickened TE — closed mesh 508.5 mm3 per blade; SLA dfm finished in 7 min and FAILED on the 1 mm unsupported-wall rule | cad, serrations, owl, 3d-model, dfm, printing, volume, trailing-edge |
+| BIO-20261130-1403 | 2026-11-30 | research | valid | Noise-model literature — BPM constants from OpenFAST's open implementation (RP-1218 Sec. 5 unread), Lyu 2016 first half, Gutin Re 0.8R from TN 3018; Ning 2017 still unreachable | noise, bpm, serrations, gutin, literature, ning2017, howe, lyu |
+| BIO-20261130-1404 | 2026-11-30 | result | valid | Noise prediction at equal thrust — no variant reaches -2 dB (best -0.3 to -0.8 dB(A)); model fails Li 2018 validation (about 1 dB vs 7.5 dB); TE >= 1 mm louder in plane; tubercles only to r/R 0.35 | noise, bpm, gutin, serrations, tubercles, equal-thrust, success-criterion, combined-rotor, trailing-edge, uncertainty, validation, da4002 |
+| BIO-20261130-1405 | 2026-11-30 | result | valid | CAD model of the combined rotor (tubercles to r/R 0.35 + L18, TE 0.4 mm) — closed mesh, 505.4 mm3 per blade; plain build123d | cad, 3d-model, combined-rotor, tubercles, serrations, volume, printing |
+| BIO-20261130-1406 | 2026-11-30 | decision | valid | Lucas accepted the whole recommended simulation and literature list — run both cases where a choice is unclear | plan, noise, equal-thrust, combined-rotor, uncertainty, trailing-edge, literature |
