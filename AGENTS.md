@@ -64,8 +64,8 @@ At session start:
 3. If the deadline in section 1 is 3 days away or less, put framework and tool requests in the 停車場 first, unless the user says that they block the main line.
 
 Before you end each turn that changed files:
-1. Append one entry to `zettelkasten/log/YYYY-MM.md` (5.4). A turn that only answers questions needs no entry. A hook blocks the end of a turn that changed files until the entry exists.
-2. Make one card for each new piece of information that is worth keeping (5.2).
+1. The Stop hook appends one line to `zettelkasten/log/YYYY-MM.md` itself (time and the changed file names; it never blocks, since 2026-11-30, framework card PF-20261130-1450). Write a full entry (5.4) only when the user asks or a decision needs the user's words kept.
+2. Cards (5.2) and the commit (below) are done once, when the user says the work is finished or asks for them. Cloud sessions are the exception: the container is deleted, so commit and push before every turn ends, including the hook's log line.
 3. If the project uses git, commit only your own paths: `git commit -m "<summary> [<card ID>]" -- <paths>`. Then push the branch to origin. If the push fails, say so in one line.
 
 Update this file when the structure or a rule changes, and the topic table in `INDEX.md` when a topic gets a new start point.
