@@ -32,6 +32,9 @@ Serrated-TE variant (models da4002_prop_serrations / da4002_blade_serrations; ca
   smoothstep from x/c = 1 - 2A/c to the tooth root and stays constant to the TE, half on each surface (camber kept).
   Same rule as sim/serrations.py thickened_coords(); its polar cost is computed there (NeuralFoil, "thickTE").
 
+Combined variant (model da4002_prop_combo; noise-study card): tubercles A2 lambda 7.5 on r/R 0.15..COMBO_RT and L18
+serrations (TE 0.4 mm) from max(COMBO_RT, 0.30) to 0.95; the tubercle amplitude ramps to 0 over the last wavelength.
+
 Run:  cad server start;  cad run cad/da4002_prop.py
 Check: cad model dfm "$ID" --process printing --technology fdm
 """
@@ -61,6 +64,7 @@ SER_LAM_C = model.param("serration_pitch_over_c", 0.20, min=0.05, max=1.0)  # pi
 SER_R0 = model.param("serration_start_r_over_r", 0.30, min=0.15, max=0.9)
 SER_R1 = model.param("serration_end_r_over_r", 0.95, min=0.3, max=0.98)
 SER_T_MIN = model.param("serration_min_thickness", 0.4, min=0.1, max=1.0, unit="mm")
+COMBO_RT = model.param("combo_tubercle_end_r_over_r", 0.35, min=0.2, max=0.9)  # tubercles inboard, serrations outboard
 SER_C_REF = 0.1804  # c/R at 0.75 R (UIUC geometry)
 TUB_C_REF = 0.178  # c/R used to turn lambda/c into mm (mid-blade chord)
 TUB_PER_WAVE = 8
@@ -185,6 +189,41 @@ def serration_blade() -> bd.Solid:
     return bd.Solid.make_loft(wires, ruled=True)
 
 
+def combo_blade() -> bd.Solid:
+    """Tubercles (A2 lambda 7.5) on r/R TUB_R0..COMBO_RT, L18 serrations (TE SER_T_MIN) on max(COMBO_RT, SER_R0)..SER_R1.
+    The tubercle amplitude ramps to zero over the last wavelength before COMBO_RT, so the two parts meet on a plain
+    section (an assumption; the noise study treats the stations as either fully tubercled or fully serrated)."""
+    foil = read_airfoil(AIRFOIL)
+    g = read_geom(GEOM)
+    rr, cc, bb = [x[0] for x in g], [x[1] for x in g], [x[2] for x in g]
+    lam = TUB_LAM_C * TUB_C_REF * R
+    r0 = max(TUB_R0, rr[0])
+    wires = [section(ROOT_IN * R, cc[0] * R, bb[0], foil)]
+    if r0 > ROOT_IN:
+        wires.append(section(r0 * R, cc[0] * R, bb[0], foil))
+    n = int(math.ceil((COMBO_RT - r0) * R / lam * TUB_PER_WAVE))
+    for k in range(1, n):  # the section at COMBO_RT itself comes from the serrated part (or the plain stations)
+        r = r0 + (COMBO_RT - r0) * k / n
+        c = interp(r, rr, cc) * R
+        ramp = min(1.0, (COMBO_RT - r) * R / lam)
+        dc = 0.5 * TUB_A_C * c * ramp * math.sin(2 * math.pi * (r - r0) * R / lam)
+        wires.append(tubercle_section(r * R, c, interp(r, rr, bb), foil, dc))
+    s0 = max(COMBO_RT, SER_R0)
+    wires += [section(r * R, c * R, b, foil) for r, c, b in blade_stations() if COMBO_RT + 0.005 < r < s0 - 0.005]
+    half = SER_LAM_C * SER_C_REF * R / 2
+    m = 2 * int((SER_R1 - s0) * R / half / 2)
+    for k in range(m + 1):
+        r = s0 + k * half / R
+        c = interp(r, rr, cc) * R
+        f = thickened(foil, c, SER_A_C, SER_T_MIN)
+        if k % 2:
+            f = truncated(f, 1 - SER_A_C)
+        wires.append(section(r * R, c, interp(r, rr, bb), f))
+    r_end = s0 + m * half / R
+    wires += [section(r * R, c * R, b, foil) for r, c, b in blade_stations() if r > r_end + 0.005]
+    return bd.Solid.make_loft(wires, ruled=True)
+
+
 def blade_stations() -> list[tuple[float, float, float]]:
     g = read_geom(GEOM)
     rr = [row[0] for row in g]
@@ -251,9 +290,21 @@ def da4002_prop_serrations():
     return prop
 
 
+@model
+def da4002_prop_combo():
+    b1 = combo_blade()
+    b2 = bd.Rotation(0, 0, 180) * b1
+    hub = bd.Cylinder(HUB_D / 2, HUB_H) - bd.Cylinder(BORE_D / 2, HUB_H)
+    prop = hub + b1 + b2
+    prop.label = f"da4002_combo_tub_to_{COMBO_RT:g}_L18"
+    prop.color = "#8a5cc7"
+    return prop
+
+
 if __name__ == "__main__":
     da4002_blade()
     da4002_prop()
     da4002_prop_tubercles()
     da4002_blade_serrations()
     da4002_prop_serrations()
+    da4002_prop_combo()

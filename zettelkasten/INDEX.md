@@ -22,7 +22,12 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 仿生特徵（瘤突、鋸齒）計畫、下一步 | BIO-20261128-1116 |
 | 鯨魚瘤突：文獻參數、BEMT 結果、推力損失、CAD | BIO-20261128-1315, BIO-20261128-1314, BIO-20261128-1316 |
 | 貓頭鷹尾緣鋸齒：文獻參數、BEMT 結果、推力損失、CAD、尾緣加厚、列印 | BIO-20261128-1718, BIO-20261128-1712, BIO-20261128-1720 |
-| 3D 模型、CAD、列印、建模 skill | BIO-20261126-2326, BIO-20261126-2325 |
+| 3D 模型、CAD、列印、建模 skill、組合槳模型 | BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
+| 噪音預測、Amiet、壁壓頻譜、同推力比較、−2 dB 判定、誤差棒、報告寫法 | BIO-20261130-1903, BIO-20261130-1854, BIO-20261130-1404, BIO-20261130-1403 |
+| 噪音模型驗證、為什麼對不上 Li 2018、模擬假設與限制、其他模擬方法 | BIO-20261130-1854, BIO-20261130-1845, BIO-20261130-1444, BIO-20261130-1429, BIO-20261130-1404 |
+| 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
+| 尾緣壁厚（0.4 / 1 / 1.5 mm）、鈍尾緣噪音、實測要公平比較 | BIO-20261130-1903, BIO-20261130-1404, BIO-20261128-1720 |
+| 噪音模型文獻、Ning 2017、Lyu、Howe | BIO-20261130-1403, BIO-20261128-1712 |
 
 ## Cards
 
@@ -53,3 +58,13 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261128-1712 | 2026-11-28 | research | valid | Trailing-edge serration data on small propellers at Re 2.5-4.4e4 — Li et al. 2018 and Candeloro et al. 2024/2026 read in full; settings L18, STE1, STE2 with thrust, power and dB | serrations, owl, trailing-edge, literature, low-reynolds, propeller, noise |
 | BIO-20261128-1718 | 2026-11-28 | result | valid | Serration polars on the DA4002 — L18 and STE1 lose 3-5 % hover thrust and pass the 5 % criterion in both models; STE2 loses 12-20 % and fails; thickened TE +2 % (likely artefact) | serrations, owl, bemt, thrust-loss, success-criterion, da4002 |
 | BIO-20261128-1720 | 2026-11-28 | result | valid | CAD model with L18 TE serrations and a 0.4 mm thickened TE — closed mesh 508.5 mm3 per blade; SLA dfm finished in 7 min and FAILED on the 1 mm unsupported-wall rule | cad, serrations, owl, 3d-model, dfm, printing, volume, trailing-edge |
+| BIO-20261130-1403 | 2026-11-30 | research | valid | Noise-model literature — BPM constants from OpenFAST's open implementation (RP-1218 Sec. 5 unread), Lyu 2016 first half, Gutin Re 0.8R from TN 3018; Ning 2017 still unreachable | noise, bpm, serrations, gutin, literature, ning2017, howe, lyu |
+| BIO-20261130-1404 | 2026-11-30 | result | valid | Noise prediction at equal thrust — no variant reaches -2 dB (best -0.3 to -0.8 dB(A)); model fails Li 2018 validation (about 1 dB vs 7.5 dB); TE >= 1 mm louder in plane; tubercles only to r/R 0.35 | noise, bpm, gutin, serrations, tubercles, equal-thrust, success-criterion, combined-rotor, trailing-edge, uncertainty, validation, da4002 |
+| BIO-20261130-1405 | 2026-11-30 | result | valid | CAD model of the combined rotor (tubercles to r/R 0.35 + L18, TE 0.4 mm) — closed mesh, 505.4 mm3 per blade; plain build123d | cad, 3d-model, combined-rotor, tubercles, serrations, volume, printing |
+| BIO-20261130-1406 | 2026-11-30 | decision | valid | Lucas accepted the whole recommended simulation and literature list — run both cases where a choice is unclear | plan, noise, equal-thrust, combined-rotor, uncertainty, trailing-edge, literature |
+| BIO-20261130-1429 | 2026-11-30 | result | superseded-by BIO-20261130-1436 | Why the noise model misses Li 2018 — no low-Re laminar shedding source in BPM, BPM separated-flow BL 5-60x thicker than NeuralFoil, TE theory only -1 dB at St 2; with NeuralFoil BL serrations give -1.0 to -1.6 dB(A) | noise, bpm, validation, mismatch, serrations, low-reynolds, laminar, boundary-layer, assumptions, methods |
+| BIO-20261130-1436 | 2026-11-30 | correction | superseded-by BIO-20261130-1444 | Li 2018 full text: St on chord and tangential speed, 7.5 dB is a narrowband peak, broadband high-frequency noise — comparison mismatch explains part of the gap; laminar-shedding cause downgraded to AI unlikely | noise, validation, mismatch, serrations, strouhal, li-2018, low-reynolds, laminar |
+| BIO-20261130-1444 | 2026-11-30 | correction | valid | Li 2018 Fig. 8 read by eye — hover reduction is a broadband plateau; TE theory matches 5000-7000 RPM within 1-2 dB but misses 3-6 dB at 3000-4000 RPM, so a low-Re extra mechanism is possible | noise, validation, mismatch, serrations, strouhal, li-2018, low-reynolds, laminar, digitized |
+| BIO-20261130-1845 | 2026-11-30 | structure | valid | Handoff note: noise model state and approved next step — conclusions, Li 2018 Fig. 8 targets, PR #3 state, open items for the Amiet + wall-pressure + NeuralFoil work | handoff, noise, amiet, wall-pressure, neuralfoil, li-2018, validation, next-step |
+| BIO-20261130-1854 | 2026-11-30 | result | valid | Amiet TE + Rozenberg wall pressure + NeuralFoil BL matches Li 2018 Fig. 8 at 5000-7000 RPM — mean error -0.1 dB, rms 0.6 dB (BPM 1.2); still misses 3-6 dB at 3000-4000 RPM; Goody gives 12 dB less TE noise; TNO-Blake port dropped | noise, amiet, wall-pressure, rozenberg, goody, neuralfoil, boundary-layer, validation, li-2018, tno-blake |
+| BIO-20261130-1903 | 2026-11-30 | result | valid | Amiet model equal-thrust results — no variant reaches -2 dB(A) at 45 deg (L18 -0.55, STE1 -1.36, STE1 axis -2.26); printed 0.4 mm TE bluntness dominates (+7.9 dB) but only -0.2 dB vs a baseline with the same TE | noise, amiet, equal-thrust, serrations, te-thickness, bluntness, combo, criterion, sensitivity, report |
