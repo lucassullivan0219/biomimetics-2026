@@ -79,6 +79,8 @@ def main() -> None:
         "generated": date.today().isoformat(),
         "tubercles": tubercle_data(p3),
         "serrations": serration_data(p3),
+        "noise": noise_data(),
+        "riblets": riblet_data(),
         "chosen_ncrit": CHOSEN,
         "calibrated_key": cal_key,
         "calibration": sweep,
@@ -150,6 +152,59 @@ def serration_data(p3) -> dict:
         }
     return {"run_date": sc["run_date"], "settings": sc["settings"], "compare": sc["compare"], "t_min_mm": sc["t_min_mm"],
             "polar_alpha": r4(alphas), "polars": pol, "thick": thick, "curves": curves}
+
+
+def noise_data() -> dict:
+    """Step 13 of the page: noise prediction, equal-thrust comparison, combined rotor, TE thickness, sensitivity.
+    Main model: Amiet + Rozenberg (noise_study_amiet.json, BIO-20261130-1854); BPM results kept as a comparison."""
+    ns = json.loads((HERE / "out" / "noise_study_amiet.json").read_text())
+    nb = json.loads((HERE / "out" / "noise_study.json").read_text())
+    av = json.loads((HERE / "out" / "noise_amiet_valid.json").read_text())
+    r2 = lambda a: [round(float(x), 2) for x in a]
+    spectra = {}
+    for row in ns["variants"]:
+        if row["model"] != "current":
+            continue
+        tn = row["trim"]["noise"][ns["main_observer"]]
+        spectra[row["variant"]] = {"total": r2(tn["total"]), "rpm": round(row["trim"]["rpm"], 1),
+                                   "src": {k: round(v, 2) for k, v in tn["source_oaspl_a"].items()},
+                                   "oaspl_a": round(tn["oaspl_a"], 2), "oaspl": round(tn["oaspl"], 2)}
+    valid = [{k: vv[k] for k in ("source", "setting", "rpm", "d_oaspl", "d_oaspl_a", "max_band_reduction",
+                                 "f_max_reduction", "dT_pct")} | {"d_band_45": r2(vv["d_broadband_band"]["45below"]),
+                                                                   "d_band_plane": r2(vv["d_broadband_band"]["plane"])}
+             for vv in ns["validation"]]
+    sens = [{"variant": s["variant"], "case": s["case"], "dA": round(s["dA"], 2), "dP_pct": round(s["dP_pct"], 2)}
+            for s in ns["sensitivity"]]
+    return {"run_date": ns["run_date"], "freq": ns["freq"], "observers": ns["observers"], "main": ns["main_observer"],
+            "targets_T": ns["targets_T"], "summary": ns["summary"], "error_bars": ns["error_bars"],
+            "sensitivity": sens, "validation": valid, "spectra": spectra, "te_model": ns.get("te_model", "bpm"),
+            "bpm_summary": {k: {kk: round(v[kk], 2) for kk in ("dA_45below", "dA_plane", "dA_axis")}
+                            for k, v in nb["summary"].items() if k.startswith("current/")},
+            "bpm_run_date": nb["run_date"],
+            "amiet_valid": {"run_date": av["run_date"], "st": av["st"], "summary": av["summary"],
+                            "rows": [{k: r[k] for k in ("rpm", "case", "re75", "reduction_at_st", "measured", "d_oaspl_a")}
+                                     for r in av["rows"]],
+                            "naca0012": {k: av["naca0012_check"][k] for k in ("oaspl_bpm", "oaspl_amiet")}}}
+
+
+def riblet_data() -> dict:
+    """Step 14 of the page: shark-skin riblets as dCd on turbulent skin friction (riblet_compare.py)."""
+    rc = json.loads((HERE / "out" / "riblets_compare.json").read_text())
+    r2 = lambda a: [None if (x is None or x != x) else round(float(x), 6) for x in a]
+    span = {}
+    for k in ("baseline", "ideal-8", "allfric-8"):
+        row = rc["rows"][f"current/{k}"]
+        span[k] = {"r": r2(row["span"]["r_over_R"]), "cd": r2(row["span"]["cd"]), "dcd": r2(row["span"]["dcd"]),
+                   "cf_turb": r2(row["span"]["cf_turb"]),
+                   "cruise_cd": r2(row["cruise"]["span"]["cd"]), "cruise_dcd": r2(row["cruise"]["span"]["dcd"]),
+                   "cruise_cf_turb": r2(row["cruise"]["span"]["cf_turb"])}
+    des = rc["design"]
+    return {"run_date": rc["run_date"], "dr_max": rc["dr_max"], "s_opt": rc["s_opt"],
+            "summary": {k: {kk: ({a: round(b, 3) for a, b in v.items()} if isinstance(v, dict) else round(v, 3))
+                             for kk, v in s.items()} for k, s in rc["summary"].items()},
+            "design": {k: (round(des[k], 4) if isinstance(des[k], float) else des[k]) for k in
+                       ("r_over_R", "chord_mm", "re", "alpha", "W", "xtr_upper", "s_um", "s_um_range", "cruise")},
+            "design_span": des["span"], "span": span, "rib_cad": rc.get("rib_cad")}
 
 
 if __name__ == "__main__":
