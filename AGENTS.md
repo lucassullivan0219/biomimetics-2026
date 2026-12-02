@@ -3,7 +3,7 @@
 
 Read this file first. It is the only entry point for AI agents in this folder.
 `CLAUDE.md` only imports this file. The project's tile in Claude Hub (section 1) is a status page; write it only when the user asks. `README.md` only points there.
-Explanations for humans are in `C:\Users\User\Desktop\dev\project-framework\guide.html`. Do not copy them here.
+Explanations for humans are in `C:\Users\User\Desktop\dev\project-framework\system-inventory.md`. Do not copy them here.
 
 ## 1. Project
 
@@ -67,7 +67,7 @@ Add a row for every new file or folder that you create.
 At session start:
 1. The SessionStart hook fast-forwards every framework repo to GitHub. If it reports a repo that is behind or has diverged, say so in the first sentence of your first reply.
 2. If `drive-map.md` exists, the hook lists Drive files that changed after the last log entry. Ask the user whether they need a log entry or a card before you start other work.
-3. If the deadline in section 1 is 3 days away or less, put framework and tool requests in the 停車場 first, unless the user says that they block the main line.
+3. Put framework, hook, rule, and tool requests in the 停車場 regardless of deadline; edit rules, hooks, and skills only in a `project-framework` session, and never create new rule files on your own (audit step 7, 2026-12-02).
 
 Before you end each turn that changed files:
 1. The Stop hook appends one line to `zettelkasten/log/YYYY-MM.md` itself (time and the changed file names; it never blocks, since 2026-11-30, framework card PF-20261130-1450). Write a full entry (5.4) only when the user asks or a decision needs the user's words kept.
@@ -80,18 +80,7 @@ Other AI tools do not run the hook. Follow the steps without it.
 
 ## 4. Information reliability (Claim Ledger)
 
-Tag each claim with its source:
-- `REF`: a fact with an authoritative source. Give the link.
-- `OBS`: an observation or a measurement. Give who, when and with what.
-- `SIM`: a simulation result. Give the model or script, its parameters and the run date. A simulation is not a measurement.
-- `MINE`: the user's idea, hypothesis or goal.
-- `AI`: an AI inference, estimate or suggestion. Add a confidence word.
-- `AGREED`: a decision that both sides confirmed. Give the date. Only a new decision can replace it.
-- `OPEN`: an unresolved question. Give a recommended answer.
-
-Confidence words for `AI` and `MINE`: `likely` (66–100 %), `possible` (33–66 %), `unlikely` (0–33 %).
-Never write an inference as a fact. Never overwrite a raw value: add the new value with the date and the reason.
-Change a tag only with evidence. `AI` or `MINE` becomes `REF` only when you have a source.
+Follow the Claim Ledger rule in global `~/.claude/CLAUDE.md` (`REF` link, `OBS` who/when/how, `SIM`, `MINE`, `AI likely/possible/unlikely`, `AGREED` date, `OPEN` with recommendation; audit step 4, 2026-12-02). Never write an inference as a fact, never overwrite raw values, and change a tag only with evidence.
 
 ## 5. Zettelkasten (information box)
 
