@@ -58,6 +58,7 @@ Explanations for humans are in `C:\Users\User\Desktop\dev\project-framework\syst
 | `sim/fetch_uiuc.py` | Downloads the UIUC data files into `sim/data/uiuc/` (ignored by git: licence not stated) | Before the first validation run on a machine; in the cloud container UIUC is blocked: rebuild the files from `site/bionic-rotor/data/results.json` (geometry) and `sim/out/da4002_validation_ncrit3_dcd0.0325_snel.json` (measured CT/CP) | Add files to `FILES` when you need another prop. |
 | `sim/data/sda1075.dat` | SDA1075 airfoil coordinates from AIAA 2014-2151 Table 4 | Never edit | Add other airfoils as new files with a source line. |
 | `sim/out/` | Validation plots and JSON (committed); `*.npz` polar caches (ignored) | When you report a result | Regenerate; do not hand-edit. |
+| `docs/course/` | Course requirements digested from handouts (e.g. `2026-12-02-final-requirements.md`: deliverables, grading, plan-book outline, gaps). The handout PDFs stay out of git (past students' names, teacher's phone); originals are in the claude.ai project files `course/` | When you plan the final briefing, poster or plan book | Add a file per handout; never put teammates' or other students' names here. |
 | `zettelkasten/media/BIO-20261125-0153-six-ideas-transcript.md` | The group's six ideas and the leader's boat example (slides 82–88), names removed | When you need the original idea text | Never edit (frozen). |
 
 Add a row for every new file or folder that you create.
