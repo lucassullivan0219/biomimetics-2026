@@ -31,6 +31,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 鯊魚皮溝槽、riblet、s+、層流、摩擦阻力、溝槽列印 | BIO-20261130-1936, BIO-20261130-1935, BIO-20261130-2003 |
 | 三合一槳（瘤突＋鋸齒＋溝槽）、溝槽 3D 模型 | BIO-20261130-2003, BIO-20261130-1405 |
 | 翠鳥 500 系新幹線、−70% / −30% 出處 | BIO-20261130-1937 |
+| 期末繳交、營運計畫書、宣傳單張、評分、報告長度、課程講義 | BIO-20261203-1806, BIO-20261203-1805, BIO-20261203-1807 |
 
 ## Cards
 
@@ -75,3 +76,6 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261130-1936 | 2026-11-30 | result | valid | Riblets on the DA4002 change hover power by under 0.02 % and noise by 0.00 dB(A) — turbulent friction is 0-0.6 % of section Cd; even an unphysical all-friction -8 % gives -1 % power | riblets, shark-skin, bemt, noise, amiet, equal-thrust, splus, criterion, negative-result |
 | BIO-20261130-1937 | 2026-11-30 | correction | valid | Kingfisher 500-series numbers checked — "-30 % air resistance, -15 % power" traces to Nakatsu's 2006 interview; "-70 % micro-pressure wave" has no source found | kingfisher, shinkansen, 500-series, source-check, six-ideas, report |
 | BIO-20261130-2003 | 2026-11-30 | result | valid | Riblet prop and triple-combination prop (tubercles + serrations + riblets) built in CAD and simulated — riblets add at most 0.04 % thrust/power and -0.005 dB(A) to the combined rotor | cad, 3d-model, riblets, shark-skin, combined-rotor, triple, tubercles, serrations, bemt, noise, printing |
+| BIO-20261203-1805 | 2026-12-03 | source | valid | Course handout 2026-12-02: business plan, poster and final briefing requirements — 80-page handout summary; original kept out of git (names, phone) | course, final, business-plan, handout, grading, presentation, dm, schedule |
+| BIO-20261203-1806 | 2026-12-03 | requirement | valid | Final deliverables: 15+5 min briefing, poster, 20-page plan book due 2027-01-15 — sent by the team leader via LINE; 12/16 is the slot for teams 7-13 | course, final, deadline, deliverables, business-plan, dm, presentation, format |
+| BIO-20261203-1807 | 2026-12-03 | idea | valid | Gaps between the course's final requirements and this project — business items, poster and plan book missing; Lucas owns technical sections | course, final, gap-analysis, business-plan, todo, report |
