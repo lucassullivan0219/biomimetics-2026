@@ -3,7 +3,7 @@
 
 Read this file first. It is the only entry point for AI agents in this folder.
 `CLAUDE.md` only imports this file. The project's tile in Claude Hub (section 1) is a status page; write it only when the user asks. `README.md` only points there.
-Explanations for humans are in `C:\Users\User\Desktop\dev\project-framework\system-inventory.md`. Do not copy them here.
+Explanations for humans are in `C:\Users\User\Desktop\dev\harness\system-inventory.md`. Do not copy them here.
 
 ## 1. Project
 
@@ -14,7 +14,7 @@ Explanations for humans are in `C:\Users\User\Desktop\dev\project-framework\syst
 - Card ID: `BIO-YYYYMMDD-HHMM`, the Asia/Taipei time when you write the card (Linux: `TZ=Asia/Taipei date +%Y%m%d-%H%M`; PowerShell: `[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date),'Taipei Standard Time').ToString('yyyyMMdd-HHmm')`). If that ID exists, use the next minute. Cards made before v0.2 keep their numbers.
 - Access level: `TLP:CLEAR`; the GitHub repo is public so teammates can read it (section 7, BIO-20261126-2259).
 - Hub tile: doc `map/biomimetics-2026` in the Claude Hub artifact https://claude.ai/artifact/XJW55vPwu1v4Q8piqSLrYY (framework PF-0034, PF-20261109-2026). Page: https://claude.ai/artifact/XJW55vPwu1v4Q8piqSLrYY#p-biomimetics-2026
-- Created 2026-11-25 with project-framework v0.3 (`C:\Users\User\Desktop\dev\project-framework`).
+- Created 2026-11-25 with project-framework v0.3 (`C:\Users\User\Desktop\dev\harness`).
 
 ## 2. Folder map
 
@@ -34,7 +34,7 @@ Explanations for humans are in `C:\Users\User\Desktop\dev\project-framework\syst
 | `.cache/` | Drive downloads: `python3 ~/.claude/tools/drive.py fetch <alias>` | Never | Ignored by git. Never commit it. |
 | `site/` | GitHub Pages root (https://lucassullivan0219.github.io/biomimetics-2026/): `index.html` hub, `bionic-rotor/`, `project-ideas/`, `tentacle-lab/`, shared `style.css` and `diagrams.js` (moved from lucassullivan0219.github.io `biomimetics/` on 2026-11-29) | When you change any public page | Keep links relative inside `site/`; link other github.io projects with absolute URLs. |
 | `.github/workflows/pages.yml` | Deploys `site/` to GitHub Pages on push to main (Settings > Pages > Source must be GitHub Actions) | When the deploy breaks | — |
-| `site/bionic-rotor/index.html` | Public page (Traditional Chinese): progress timeline, 3D viewer (three.js 0.160 from jsDelivr), every step with assumptions, parameters and charts (reads `data/results.json`). Published by GitHub Pages at https://lucassullivan0219.github.io/biomimetics-2026/bionic-rotor/ | When you change the public page | Edit here and push main; `.github/workflows/pages.yml` deploys `site/`. The old github.io `biomimetics/` copy is removed (user's choice, 2026-11-29); do not copy there. Preview: `mb-site` in `dev/.claude/launch.json`. Never put teammates' names here. |
+| `site/bionic-rotor/index.html` | Public page (Traditional Chinese): progress timeline, 3D viewer (three.js 0.160 from jsDelivr), every step with assumptions, parameters and charts (reads `data/results.json`). Published by GitHub Pages at https://lucassullivan0219.github.io/biomimetics-2026/bionic-rotor/ | When you change the public page | Edit here and push main; `.github/workflows/pages.yml` deploys `site/`. The old github.io `biomimetics/` copy is removed (user's choice, 2026-11-29); do not copy there. Preview: `py -m http.server 8773 --bind 127.0.0.1 --directory site`. Never put teammates' names here. |
 | `site/bionic-rotor/data/results.json` | Chart data for the page | Never by hand | Regenerate: `uv run python sim/export_site_data.py`. |
 | `site/bionic-rotor/models/` | GLB shown on the page (tolerance 0.02 mm / 5 deg, ~8 MB) | When the CAD model changes | `cad model export <id> site/bionic-rotor/models/<name>.glb --tolerance 0.02 --angle 5`. |
 | `cad/da4002_prop.py` | build123d CAD model of the baseline prop, `da4002_prop_tubercles` (A2 lambda 7.5 by default; cards BIO-20261126-2326, BIO-20261128-1316) and `da4002_prop_serrations` (L18 cut-in sawtooth, TE thickened to 0.4 mm; BIO-20261128-1720) and `da4002_prop_combo` (tubercles to r/R 0.35 + L18; BIO-20261130-1405), `da4002_prop_riblets` and `da4002_prop_combo3` (suction-side riblets s 0.30 / h 0.15 mm; combo + riblets; `patterned_blade()`; BIO-20261130-2003) | When you change the geometry | `cad server start; cad run cad/da4002_prop.py`; without the `cad` CLI (cloud container) run it with plain build123d and a stub `cad.model` (BIO-20261130-1405); check with `cad model dfm` (on the tubercle prop it hits the 1800 s limit; the serrated single blade finishes in ~7 min). Check volumes on a mesh, not with `cad model inspect` (BIO-20261128-1316). The text-to-cad skill is not installed in this repo (BIO-20261126-2325). |
@@ -67,7 +67,7 @@ Add a row for every new file or folder that you create.
 At session start:
 1. The SessionStart hook fast-forwards every framework repo to GitHub. If it reports a repo that is behind or has diverged, say so in the first sentence of your first reply.
 2. If `drive-map.md` exists, the hook lists Drive files that changed after the last log entry. Ask the user whether they need a log entry or a card before you start other work.
-3. Put framework, hook, rule, and tool requests in the 停車場 regardless of deadline; edit rules, hooks, and skills only in a `project-framework` session, and never create new rule files on your own (audit step 7, 2026-12-02).
+3. Put framework, hook, rule, and tool requests in the 停車場 regardless of deadline; edit rules, hooks, and skills only in a `harness` session, and never create new rule files on your own (audit step 7, 2026-12-02).
 
 Before you end each turn that changed files:
 1. The Stop hook appends one line to `zettelkasten/log/YYYY-MM.md` itself (time and the changed file names; it never blocks, since 2026-11-30, framework card PF-20261130-1450). Write a full entry (5.4) only when the user asks or a decision needs the user's words kept.
