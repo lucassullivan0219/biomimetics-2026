@@ -178,9 +178,9 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
     <div class="tag" id="h-tag" data-g="da4002"><span id="h-name">基準 DA4002</span></div>
     <div class="sub" id="h-sub"></div>
     <div class="hshade"><span data-g="shade">葉面上色</span><div class="seg" data-k="shade"><button type="button" data-v="dT" aria-pressed="true">推力差</button><button type="button" data-v="dQ">扭矩差</button><button type="button" data-v="off">關</button></div></div>
-    <div class="hvx" id="h-vx"><span data-g="vortex">渦流示意</span><div class="seg" data-k="vx"><button type="button" data-v="on" aria-pressed="true">開</button><button type="button" data-v="off">關</button></div><button type="button" class="fb" id="h-focus">近看</button></div>
-    <div class="vxl" id="h-vxl" hidden><b data-g="vortex">示意、非模擬：依論文全文</b><ul id="h-vxl-u"></ul><button type="button" class="evl" id="h-ev">看論文截圖（證據）</button></div>
-    <div class="legend"><span data-g="flow">相對葉片的流速</span><i></i><span id="h-vmax"></span></div>
+    <div class="hvx" id="h-vx"><span data-g="vortex">視角</span><div class="seg" data-k="view"><button type="button" data-v="cmp" aria-pressed="true">煙線對照（近看）</button><button type="button" data-v="rotor">整顆旋翼</button></div></div>
+    <div class="vxl" id="h-vxl" hidden><b data-g="vortex">怎麼看：比較上下兩格的煙（示意、非模擬）</b><ul id="h-vxl-u"></ul><button type="button" class="evl" id="h-ev">看論文截圖（證據）</button></div>
+    <div class="legend" id="h-flowl"><span data-g="flow">相對葉片的流速</span><i></i><span id="h-vmax"></span></div>
     <div class="legend l2" id="h-shade"><span id="h-shade-t"></span><i class="dv"></i><span id="h-shade-r"></span></div>
     <div class="hint" id="h-hint">視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow">慢動作 1:80</span>（渦流速度為示意；拉近會更慢）　灰色槳轂：尺寸無來源</div>
   </section>
@@ -211,9 +211,9 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/bemt.js?v=20261209a"></script>
-<script src="js/design.js?v=20261209a"></script>
-<script src="js/noise.js?v=20261209a"></script>
-<script type="module" src="js/app.js?v=20261209a"></script>
+<script src="js/bemt.js?v=20261209c"></script>
+<script src="js/design.js?v=20261209c"></script>
+<script src="js/noise.js?v=20261209c"></script>
+<script type="module" src="js/app.js?v=20261209c"></script>
 </body>
 </html>

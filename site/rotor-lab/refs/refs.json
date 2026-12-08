@@ -606,6 +606,54 @@
      "pub": false
     }
    ]
+  },
+  {
+   "id": "T9",
+   "sec": "T",
+   "text": "凹處正後方放紅煙：下格從 x/c 0.2 起變慢、抬高、散成一團團；峰後方的白煙保持貼著、速度不變；凹處兩側的粉／青煙繞各自的渦核捲（鏡像）",
+   "status": "畫，加註",
+   "note": "Hansen 2016 p.25「Behind the tubercle trough, separation occurs much earlier than behind the peak」；速度與亂度是示意",
+   "files": []
+  },
+  {
+   "id": "S7",
+   "sec": "S",
+   "text": "直尾緣：相干渦沿整個展向均勻分布（煙在尾緣後整排一起捲）",
+   "status": "畫",
+   "note": "Avallone 2018 p.20「Across the straight trailing edge, coherent vortices are uniformly distributed along the entire span」",
+   "files": []
+  },
+  {
+   "id": "S8",
+   "sec": "S",
+   "text": "鋸齒：上下兩面在尾緣的交互減弱（捲的幅度變小、各齒不同步）、齒根附近變慢",
+   "status": "畫",
+   "note": "Avallone 2018 p.20「serrations mitigate the flow interaction between the two sides of the aerofoil」「the flow is decelerated near the root」；不同步＝展向相關長度變短（Avallone 2018 p.3 引 Avallone 2016）",
+   "files": []
+  },
+  {
+   "id": "S1b",
+   "sec": "S",
+   "text": "齒縫：吸力面的煙往下鑽到壓力面（綠）",
+   "status": "畫",
+   "note": "沿用上表 S1b",
+   "files": []
+  },
+  {
+   "id": "S9",
+   "sec": "S",
+   "text": "聲波圈：從尾緣（鋸齒：齒根）發出，大小／亮度 ∝ 10^(ΔdB/20)，ΔdB 來自本頁噪音模型",
+   "status": "畫，加註",
+   "note": "位置：Avallone 2018 Fig.10、p.16（噪音主要來自齒根）；大小：SIM（js/noise.js）",
+   "files": []
+  },
+  {
+   "id": "R7",
+   "sec": "R",
+   "text": "近壁煙（黃）。光滑壁（紊流）：左右擺動、偶爾被拋起再壓下；溝槽上：擺動和上下起伏變小、沿溝走直",
+   "status": "畫，加註",
+   "note": "Choi 1993 摘要「Velocity and vorticity fluctuations … above the riblets are reduced」「riblets mitigate the positive Reynolds-shear-stress-producing events」；擺動幅度是示意；我們的槳邊界層大多是層流（R6）",
+   "files": []
   }
  ]
 }

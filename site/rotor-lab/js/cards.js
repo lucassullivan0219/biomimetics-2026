@@ -1,8 +1,8 @@
 /* Top strip: each design as a blackwall point cloud (crimson-magenta points, additive glow, a little jitter and grain),
    turning slowly. Style after lucassullivan0219.github.io/codrone/js/blackwall.js (Lucas's own effect); 2D canvas. */
-import { buildBlade, bladePoints } from './blade.js?v=20261209a';
+import { buildBlade, bladePoints } from './blade.js?v=20261209c';
 
-const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches, DEBUG = /[?&]debug/.test(location.search);
 const COLS = [[214, 40, 52], [232, 48, 112], [255, 120, 150]]; // crimson, magenta (hue 330-345), hot core
 
 export function createCards(host, lab, designs, onPick) {
@@ -16,15 +16,27 @@ export function createCards(host, lab, designs, onPick) {
     host.appendChild(btn);
     return { d, btn, cv: btn.querySelector('canvas'), pts: [], phase: i * 0.9 };
   });
+  // at most MAXP points per card (every n-th point; highlighted points kept first), drawn in colour/depth buckets:
+  // one fill per bucket instead of one fillStyle string per point (was about 36 ms a frame for the six cards)
+  const MAXP = 1600, NB = 6;
   function setVariant(id, vid) {
     const it = items.find(x => x.d.id === id);
-    if (it) it.pts = bladePoints(buildBlade(lab, vid));
+    if (!it) return;
+    const all = bladePoints(buildBlade(lab, vid)), hot = all.filter(p => p[3] > 1), rest = all.filter(p => p[3] <= 1);
+    const keepHot = hot.length > MAXP / 3 ? hot.filter((_, i) => i % Math.ceil(hot.length / (MAXP / 3)) === 0) : hot;
+    const n = Math.max(1, Math.ceil(rest.length / (MAXP - keepHot.length)));
+    it.pts = rest.filter((_, i) => i % n === 0).concat(keepHot);
+    it.ci = new Uint8Array(it.pts.length).map((_, i) => it.pts[i][3] === 0 ? 3 : it.pts[i][3] > 1 ? 2 : rnd(i) > 0.85 ? 1 : 0);
+    it.sx = new Float32Array(it.pts.length); it.sy = new Float32Array(it.pts.length); it.bk = new Uint8Array(it.pts.length);
   }
   function select(id) { items.forEach(it => it.btn.setAttribute('aria-pressed', String(it.d.id === id))); }
+  const STY = []; // [colour][depth bucket] -> fillStyle, computed once
+  for (let c = 0; c < 3; c++) { STY.push([]); for (let k = 0; k < NB; k++) { const dep = (k + 0.5) / NB, al = (0.18 + 0.5 * dep) * (c === 2 ? 1 : 0.8);
+    STY[c].push(`rgba(${COLS[c][0]},${COLS[c][1]},${COLS[c][2]},${al.toFixed(3)})`); } }
 
   function draw(it, t) {
     const cv = it.cv, w = cv.clientWidth, h = cv.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || !it.pts.length) return;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = cv.getContext('2d');
@@ -34,22 +46,25 @@ export function createCards(host, lab, designs, onPick) {
     const a = it.phase + t * 0.17, ca = Math.cos(a), sa = Math.sin(a);
     const tilt = 0.62, ct = Math.cos(tilt), st = Math.sin(tilt);
     const f = Math.min(w * 0.47, h * 1.05), cx = w / 2, cy = h * 0.47;
-    const q = Math.floor(t * 12);
-    for (let i = 0; i < it.pts.length; i++) {
-      const [x, y, z, kind] = it.pts[i];
+    const q = Math.floor(t * 12), P = it.pts, sx = it.sx, sy = it.sy, bk = it.bk;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], x = p[0], y = p[1], z = p[2];
       const X = x * ca + z * sa, Z = -x * sa + z * ca;     // spin about +y, same sense as the centre rotor (LE first)
       const Y = y * ct - Z * st, D = y * st + Z * ct;      // tilt toward the viewer
       const s = 3 / (3 + D);
-      const jx = (rnd(i * 7 + q) - 0.5) * 0.6, jy = (rnd(i * 3 + q) - 0.5) * 0.6;
-      const px = cx - X * f * s + jx,  // screen right = -x for this view direction (not mirrored)
-      py = cy - Y * f * s * 1.0 + jy;
-      if (kind === 0) { g.fillStyle = 'rgba(160,156,180,0.25)'; g.fillRect(px, py, 1, 1); continue; }
-      const depth = Math.max(0, Math.min(1, 0.55 - D * 0.45));
-      const c = kind > 1 ? COLS[2] : rnd(i) > 0.85 ? COLS[1] : COLS[0];
-      const al = (0.18 + 0.5 * depth) * (kind > 1 ? 1 : 0.8);
-      g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${al.toFixed(3)})`;
-      const sz = 1 + depth * 1.1;
-      g.fillRect(px, py, sz, sz);
+      sx[i] = cx - X * f * s + (rnd(i * 7 + q) - 0.5) * 0.6;  // screen right = -x for this view direction (not mirrored)
+      sy[i] = cy - Y * f * s + (rnd(i * 3 + q) - 0.5) * 0.6;
+      bk[i] = Math.min(NB - 1, Math.floor(Math.max(0, Math.min(1, 0.55 - D * 0.45)) * NB));
+    }
+    const ci = it.ci;
+    g.fillStyle = 'rgba(160,156,180,0.25)'; g.beginPath();
+    for (let i = 0; i < P.length; i++) if (ci[i] === 3) g.rect(sx[i], sy[i], 1, 1);
+    g.fill();
+    for (let c = 0; c < 3; c++) for (let k = 0; k < NB; k++) {
+      const sz = 1 + (k + 0.5) / NB * 1.1; let any = false;
+      g.beginPath();
+      for (let i = 0; i < P.length; i++) if (ci[i] === c && bk[i] === k) { g.rect(sx[i], sy[i], sz, sz); any = true; }
+      if (any) { g.fillStyle = STY[c][k]; g.fill(); }
     }
     g.globalCompositeOperation = 'source-over';
   }
@@ -59,9 +74,11 @@ export function createCards(host, lab, designs, onPick) {
   new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(host);
   function loop(t) {
     requestAnimationFrame(loop);
-    if (!vis || document.hidden || t - last < 40) return;
+    if (!vis || document.hidden || t - last < 50) return; // 20 fps is enough for a slow turn
     last = t;
+    const t0 = performance.now();
     items.forEach(it => draw(it, REDUCE ? 0 : t / 1000));
+    if (DEBUG) window.__cardsMs = performance.now() - t0;
   }
   requestAnimationFrame(loop);
   return { setVariant, select };

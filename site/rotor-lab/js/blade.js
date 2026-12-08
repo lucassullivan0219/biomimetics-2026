@@ -148,7 +148,16 @@ export function buildBlade(lab, vid) {
   }
   const feat = { tub: tub && { ...tub, lam: tub.lam_c * TUB_C_REF, amp: tubAmp }, ser: ser && { ...ser, sHalf, sEnd },
     rib: rib && { ...lab.riblet.cad, ...rib } };
-  return { rings, lines, ringSize: foil.length, kind, feat, place, frame };
+  // allocation-free helpers for the smoke lines (js/smoke.js): section constants at r, surface lookup tables
+  const NT = 128, YU = new Float32Array(NT + 1), YL = new Float32Array(NT + 1);
+  for (let i = 0; i <= NT; i++) { YU[i] = yu(i / NT); YL[i] = yl(i / NT); }
+  const lut = (T, x) => { const u = Math.min(Math.max(x, 0), 1) * NT, i = Math.min(NT - 1, Math.floor(u)); return T[i] + (u - i) * (T[i + 1] - T[i]); };
+  function sect(r) {
+    const c = interp(rr, cc, Math.max(r, rr[0])), beta = interp(rr, bb, Math.max(r, rr[0])) * Math.PI / 180;
+    return { c, c2: c + dcAt(r), cb: Math.cos(beta), sb: Math.sin(beta), zq: (1 - STACK) * c };
+  }
+  const xCut = r => (ser && r >= ser.r0 - 1e-9 && r <= sEnd + 1e-9 ? 1 - ser.A_c * tri(r, ser.r0, sHalf) : 1);
+  return { rings, lines, ringSize: foil.length, kind, feat, place, frame, sect, xCut, yuL: x => lut(YU, x), ylL: x => lut(YL, x) };
 }
 
 /* Triangle mesh of one blade (positions, indices), ruled between rings, flat caps at root and tip. */

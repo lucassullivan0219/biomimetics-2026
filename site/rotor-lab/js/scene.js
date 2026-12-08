@@ -1,26 +1,25 @@
-/* Centre view: the spinning blade (teardown-style studio light) and white airflow particles whose speed comes from
-   the BEMT solution. Flow model (not a measured field): smooth actuator-disk axial velocity
-       v(z) = V + u_a(rho) (1 + z / sqrt(z^2 + R^2))   (z > 0 downstream; u_a = induced velocity at the disk, per radius)
-   so the far wake reaches V + 2 u_a; the streamtube radius follows continuity r(z) = r_d sqrt((V + u_a)/v(z)),
-   and swirl u_t(z) = u_t,d (1 + z / sqrt(z^2 + R^2)) r_d / r(z) (angular momentum kept, none upstream).
-   The view is in the BLADE's rotating frame (the camera turns with the rotor, as asked 2026-12-08): the blade stands
-   still and the air streams past it at Omega r - u_t in the tangential direction, plus the axial speed above.
-   Brightness follows the speed relative to the blade. Everything runs in slow motion: SLOW for the whole rotor,
-   slower as the camera moves in (one factor for every particle, shown on the page), so the small vortex structures
-   can be followed in a close-up.
-   Fusion with the vortex layer (js/vortex.js): part of the swarm is seeded at the leading edge of either blade,
-   handed to a vortex tube, carried along it on the same clock, then released into the wake as an ordinary
-   particle whose colour fades back to white. */
+/* Centre view, two modes:
+   - "compare" (default for a bionic design): a close-up of one span window drawn twice with the same camera,
+     top = the baseline blade, bottom = this design, each with wind-tunnel style smoke lines (js/smoke.js) that show
+     what each feature does to the flow next to the blade. The panel labels are drawn into the canvas.
+   - "rotor": the whole rotor with white airflow particles whose speed comes from the BEMT solution. Flow model (not a
+     measured field): smooth actuator-disk axial velocity v(z) = V + u_a(rho) (1 + z / sqrt(z^2 + R^2)) (z > 0
+     downstream), so the far wake reaches V + 2 u_a; streamtube radius from continuity; swirl only downstream
+     (angular momentum kept). Brightness follows the speed relative to the blade.
+   Both views are in the BLADE's rotating frame (the blade stands still, the air streams past it), in slow motion:
+   SLOW for the whole rotor, slower as the camera moves in (one factor, shown on the page).
+   Performance: no allocation in the per-frame loops; geometry buffers are reused. */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { bladeMesh } from './blade.js?v=20261209a';
-import { createVortexLayer } from './vortex.js?v=20261209a';
+import { bladeMesh } from './blade.js?v=20261209c';
+import { createSmoke, smokeLayout } from './smoke.js?v=20261209c';
 
 export const SLOW = 1 / 80;
 const R_M = 0.0635; // DA4002 radius, m
-const N = 1800, NS = 2400, NT = N + NS, ZMIN = -0.7, ZMAX = 1.8, REL = 3.5; // NS: seeded at the blades; REL: s in the wake before re-seeding
+const N = 2400, ZMIN = -0.7, ZMAX = 1.8;
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HOME_T = new THREE.Vector3(0.56, -0.02, 0), HOME_D = new THREE.Vector3(0.9, 0.75, 1.1).normalize();
 
 export function createScene(canvas, opt = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -31,152 +30,145 @@ export function createScene(canvas, opt = {}) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  // close-up on the +x blade from the suction side, trailing edge toward the viewer
-  // (direction as the 3D viewer on the bionic-rotor page: (0.9, 0.75, 1.1) from the part's centre)
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 50);
-  const TARGET = new THREE.Vector3(0.56, -0.02, 0), DIR = new THREE.Vector3(0.9, 0.75, 1.1).normalize();
-  camera.position.copy(TARGET).addScaledVector(DIR, 1.55);
-  const controls = new OrbitControls(camera, canvas);
-  controls.target.copy(TARGET);
-  controls.enableDamping = true; controls.minDistance = 0.05; controls.maxDistance = 6; controls.enablePan = true;
-  canvas.addEventListener('dblclick', () => { camera.position.copy(TARGET).addScaledVector(DIR, 1.55); controls.target.copy(TARGET); });
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.005, 50);
+  camera.position.copy(HOME_T).addScaledVector(HOME_D, 1.55);
+  let controls = null;
+  function makeControls(up, target) { // OrbitControls keeps camera.up from construction: rebuild when "up" changes
+    if (controls) controls.dispose();
+    camera.up.copy(up);
+    controls = new OrbitControls(camera, canvas);
+    controls.target.copy(target); controls.enableDamping = true; controls.minDistance = 0.03; controls.maxDistance = 6; controls.enablePan = true;
+  }
+  makeControls(new THREE.Vector3(0, 1, 0), HOME_T);
+  canvas.addEventListener('dblclick', () => home());
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 2); scene.add(key);
   const rim = new THREE.DirectionalLight(0xb7acff, 1.4); rim.position.set(-3, 1, -4); scene.add(rim);
   scene.add(new THREE.AmbientLight(0xffffff, 0.12));
 
-  // rotor
-  const rotor = new THREE.Group(); scene.add(rotor);
+  // two rotors at the same place: this design (rotor mode and lower panel) and the baseline (upper panel)
+  const rotor = new THREE.Group(), rotorB = new THREE.Group(); scene.add(rotor, rotorB); rotorB.visible = false;
   const bladeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide });
-  // blade surface colour: grey, or a diverging scale for "this design minus baseline" per blade section (r/R)
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x5a5a66, metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide });
   const C0 = new THREE.Color(0x5a5a66), CP = new THREE.Color(0x7d6bff), CN = new THREE.Color(0xff6a3d), tmp = new THREE.Color();
   let bladeGeo = null, shade = null; // shade: r/R -> value in [-1, 1] (NaN = no colour)
   const hubMat = new THREE.MeshStandardMaterial({ color: 0x77777f, metalness: 0.1, roughness: 0.8 });
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(7 / 63.5, 7 / 63.5, 9 / 63.5, 40), hubMat); rotor.add(hub);
-  let bladeObjs = [];
-  const vortex = createVortexLayer(rotor); // schematic, literature-based (vortex.js)
-  let vxOn = true, curBlade = null;
+  scene.add(new THREE.Mesh(new THREE.CylinderGeometry(7 / 63.5, 7 / 63.5, 9 / 63.5, 40), hubMat));
   const ribMat = new THREE.LineBasicMaterial({ color: 0xb7acff, transparent: true, opacity: 0.55 });
+  const objs = [], objsB = [];
+  let curBlade = null, layout = null, mode = 'rotor', single = true;
+  const smokeD = createSmoke(rotor), smokeB = createSmoke(rotorB);
+  smokeD.group.visible = smokeB.group.visible = false;
+  let alphaD = () => 8, alphaB = () => 8;
 
-  // disk outline
   const ringGeo = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 129 }, (_, i) => {
     const a = i / 128 * Math.PI * 2; return new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
   }));
-  scene.add(new THREE.Line(ringGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08 })));
+  const disk = new THREE.Line(ringGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08 }));
+  scene.add(disk);
 
-  // particles: streaks as line segments (head + tail), brightness = speed / vmax
-  const seg = new Float32Array(NT * 6), col = new Float32Array(NT * 6);
+  // ---- free airflow particles ("rotor" mode): streak (head + tail) and a dot ----
+  const seg = new Float32Array(N * 6), col = new Float32Array(N * 6);
   const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.BufferAttribute(seg, 3));
-  lg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  lg.setAttribute('position', new THREE.BufferAttribute(seg, 3)); lg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const streaks = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  scene.add(streaks);
-  const head = new Float32Array(NT * 3), hcol = new Float32Array(NT * 3);
+  const head = new Float32Array(N * 3), hcol = new Float32Array(N * 3);
   const pg = new THREE.BufferGeometry();
-  pg.setAttribute('position', new THREE.BufferAttribute(head, 3));
-  pg.setAttribute('color', new THREE.BufferAttribute(hcol, 3));
+  pg.setAttribute('position', new THREE.BufferAttribute(head, 3)); pg.setAttribute('color', new THREE.BufferAttribute(hcol, 3));
   const dots = new THREE.Points(pg, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   streaks.frustumCulled = dots.frustumCulled = false;
-  scene.add(dots);
-
-  const P = Array.from({ length: NT }, (_, i) => (i < N ? spawn({}, true) : { seed: true, tb: null, rel: 0, z: 9 }));
-  function spawn(p, anywhere) {
+  const air = new THREE.Group(); air.add(streaks, dots); scene.add(air);
+  const prd = new Float32Array(N), pth = new Float32Array(N), pz = new Float32Array(N);
+  function spawn(i, anywhere) {
     const r0 = 0.16, r1 = 0.99, u = Math.random();
-    p.rd = Math.sqrt(r0 * r0 + u * (r1 * r1 - r0 * r0)); // area-weighted disk radius
-    p.th = Math.random() * Math.PI * 2;
-    p.z = anywhere ? ZMIN + Math.random() * (ZMAX - ZMIN) : ZMIN + Math.random() * 0.15;
-    return p;
+    prd[i] = Math.sqrt(r0 * r0 + u * (r1 * r1 - r0 * r0)); pth[i] = Math.random() * Math.PI * 2; // area-weighted
+    pz[i] = anywhere ? ZMIN + Math.random() * (ZMAX - ZMIN) : ZMIN + Math.random() * 0.15;
   }
+  for (let i = 0; i < N; i++) spawn(i, true);
 
-  let flow = { ua: [0.1], ut: [0], rr: [0.5], V: 0, vmax: 1 }, rpm = 5000;
-  function lookup(arr, rd) { // linear in r/R on the BEMT stations
-    const rr = flow.rr; if (rd <= rr[0]) return arr[0]; if (rd >= rr[rr.length - 1]) return arr[arr.length - 1];
-    let i = 0; while (rr[i + 1] < rd) i++;
-    const f = (rd - rr[i]) / (rr[i + 1] - rr[i]); return arr[i] + f * (arr[i + 1] - arr[i]);
+  const lin = (xs, ys, x) => { if (x <= xs[0]) return ys[0]; if (x >= xs[xs.length - 1]) return ys[ys.length - 1];
+    let i = 0; while (xs[i + 1] < x) i++; return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i]); };
+  let flow = { ua: [0.1], ut: [0], rr: [0.5], V: 0, vmax: 1, W: [10] }, cAt = () => 0.15, rpm = 5000;
+  let qv = 0, qw = 0, qr = 0; // velocity() results (no allocation)
+  function velocity(rd, z) { // m/s, R = 1 length units; qw = swirl of the air (absolute frame)
+    const ua = Math.max(lin(flow.rr, flow.ua, rd), 0.02), ut = lin(flow.rr, flow.ut, rd), V = flow.V;
+    const g = 1 + z / Math.hypot(z, 1);
+    qv = V + ua * g;
+    qr = Math.min(rd * Math.sqrt((V + ua) / Math.max(qv, 0.05 * (V + ua))), 2.4);
+    qw = z > 0 ? ut * g * rd / qr : 0; // no swirl upstream of the disk (momentum theory)
   }
-  function velocity(p) { // m/s, R = 1 length units; w = swirl of the air (absolute frame)
-    const ua = Math.max(lookup(flow.ua, p.rd), 0.02), ut = lookup(flow.ut, p.rd), V = flow.V;
-    const g = 1 + p.z / Math.hypot(p.z, 1);
-    const v = V + ua * g;
-    const r = Math.min(p.rd * Math.sqrt((V + ua) / Math.max(v, 0.05 * (V + ua))), 2.4);
-    const w = p.z > 0 ? ut * g * p.rd / r : 0; // no swirl upstream of the disk (momentum theory)
-    return { v, w, r };
-  }
-
-  const A = new Float32Array(6), Bq = new Float32Array(6);
   let slowF = 1;
-  function freePos(p, out) { const q = velocity(p); out[0] = q.r * Math.cos(p.th); out[1] = -p.z; out[2] = q.r * Math.sin(p.th); return q; }
-  function stepParticles(dt) {
-    const k = dt * SLOW * slowF / R_M; // metres per second -> R per frame, slowed (shared by every particle)
-    const vmax = flow.vmax, om = rpm / 60 * 2 * Math.PI; // rad/s (real)
-    const dimFree = vxOn && vortex.hasTubes() ? 0.35 : 0.7;
-    const tl = 1.6 / 60 / Math.max(dt, 1e-3); // tail = 7 frames at 60 fps, independent of the real frame time
-    for (let i = 0; i < NT; i++) {
-      const p = P[i];
-      let reborn = false, r = 0, g = 0, b = 0;
-      if (p.seed && !p.tb && p.rel <= 0) { // seeded particle waiting: start at a blade's leading edge (or stay hidden)
-        if (!(vxOn && vortex.seed(p))) { seg.fill(0, i * 6, i * 6 + 6); col.fill(0, i * 6, i * 6 + 6); hcol.fill(0, i * 3, i * 3 + 3); head.fill(0, i * 3, i * 3 + 3); continue; }
-        reborn = true;
-      }
-      if (p.tb) { // on a vortex tube
-        vortex.pos(p, A);
-        const still = vortex.advance(p, dt, SLOW * slowF);
-        vortex.pos(p, Bq);
-        if (!still) { // release into the wake as an ordinary particle, keeping its colour for a while
-          p.tint = [Bq[3], Bq[4], Bq[5]]; p.tb = null; p.rel = REL;
-          p.rd = Math.hypot(Bq[0], Bq[2]); p.th = Math.atan2(Bq[2], Bq[0]); p.z = -Bq[1];
-        }
-        r = Bq[3]; g = Bq[4]; b = Bq[5];
-      } else { // free flow (actuator-disk field)
-        let q = freePos(p, A);
-        p.z += q.v * k; p.th += (om * q.r * R_M - q.w) / (Math.max(q.r, 0.05) * R_M) * R_M * k;
-        if (p.seed) { p.rel -= dt; if (p.rel <= 0 || p.z > ZMAX) { p.rel = 0; p.z = 9; seg.fill(0, i * 6, i * 6 + 6); col.fill(0, i * 6, i * 6 + 6); hcol.fill(0, i * 3, i * 3 + 3); continue; } }
-        else if (p.z > ZMAX) { spawn(p, false); reborn = true; }
-        q = freePos(p, Bq);
-        // upstream air (between the camera and the blade's suction side) is drawn dimmer so the blade stays visible
-        const up = p.z < -0.08 ? 0.3 : 1;
-        const sp = Math.hypot(q.v, om * q.r * R_M - q.w) / vmax, w = up * Math.min(1, 0.06 + 0.94 * sp * sp) * dimFree;
-        if (p.seed) { // released: tint fades to white, then the particle fades out before it is re-seeded
-          const f = Math.min(1, (REL - p.rel) / 1.5), fo = Math.min(1, p.rel / 0.8);
-          r = (p.tint[0] * (1 - f) + w * f) * fo; g = (p.tint[1] * (1 - f) + w * f) * fo; b = (p.tint[2] * (1 - f) + w * f) * fo;
-        } else { r = g = b = w; }
-      }
-      const t2 = reborn ? 0 : tl;
-      seg.set([Bq[0] - (Bq[0] - A[0]) * t2, Bq[1] - (Bq[1] - A[1]) * t2, Bq[2] - (Bq[2] - A[2]) * t2, Bq[0], Bq[1], Bq[2]], i * 6);
-      col.set([0, 0, 0, r * 0.9, g * 0.9, b * 0.9], i * 6);
-      head.set([Bq[0], Bq[1], Bq[2]], i * 3); hcol.set([r, g, b], i * 3);
+  function stepAir(dt) {
+    const k = dt * SLOW * slowF / R_M, vmax = flow.vmax, om = rpm / 60 * 2 * Math.PI;
+    const tl = 1.6 / 60 / Math.max(dt, 1e-3); // tail = 1.6 frames at 60 fps whatever the frame time
+    for (let i = 0; i < N; i++) {
+      velocity(prd[i], pz[i]);
+      const ax = qr * Math.cos(pth[i]), ay = -pz[i], az = qr * Math.sin(pth[i]);
+      pz[i] += qv * k; pth[i] += (om * qr * R_M - qw) / Math.max(qr, 0.05) * k;
+      let reborn = false;
+      if (pz[i] > ZMAX) { spawn(i, false); reborn = true; }
+      velocity(prd[i], pz[i]);
+      const bx = qr * Math.cos(pth[i]), by = -pz[i], bz = qr * Math.sin(pth[i]);
+      const up = pz[i] < -0.08 ? 0.3 : 1, sp = Math.hypot(qv, om * qr * R_M - qw) / vmax; // upstream dimmer: blade stays visible
+      const w = up * Math.min(1, 0.06 + 0.94 * sp * sp) * 0.7, t2 = reborn ? 0 : tl, o = 6 * i;
+      seg[o] = bx - (bx - ax) * t2; seg[o + 1] = by - (by - ay) * t2; seg[o + 2] = bz - (bz - az) * t2;
+      seg[o + 3] = bx; seg[o + 4] = by; seg[o + 5] = bz;
+      col[o] = col[o + 1] = col[o + 2] = 0; col[o + 3] = col[o + 4] = col[o + 5] = w * 0.9;
+      head[3 * i] = bx; head[3 * i + 1] = by; head[3 * i + 2] = bz; hcol[3 * i] = hcol[3 * i + 1] = hcol[3 * i + 2] = w;
     }
     lg.attributes.position.needsUpdate = lg.attributes.color.needsUpdate = true;
     pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
   }
 
-  function setBlade(blade) {
-    bladeObjs.forEach(o => { rotor.remove(o); o.geometry.dispose(); });
-    bladeObjs = [];
-    curBlade = blade; vortex.set(blade);
-    const m = bladeMesh(blade);
-    const geo = new THREE.BufferGeometry();
+  // ---- blades ----
+  function meshesFor(blade, group, list, mat, withLines) {
+    list.forEach(o => { group.remove(o); o.geometry.dispose(); }); list.length = 0;
+    const m = bladeMesh(blade), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
     geo.setIndex(m.indices); geo.computeVertexNormals();
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(m.positions.length), 3));
-    bladeGeo = geo; paint();
+    if (mat === bladeMat) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(m.positions.length), 3));
     for (const s of [1, -1]) {
-      const mesh = new THREE.Mesh(geo, bladeMat);
-      if (s < 0) mesh.rotation.y = Math.PI;
-      rotor.add(mesh); bladeObjs.push(mesh);
-      if (blade.lines.length) {
+      const mesh = new THREE.Mesh(geo, mat); if (s < 0) mesh.rotation.y = Math.PI;
+      group.add(mesh); list.push(mesh);
+      if (withLines && blade.lines.length) {
         const pts = []; for (const l of blade.lines) for (let i = 0; i < l.length - 1; i++) pts.push(new THREE.Vector3(...l[i]), new THREE.Vector3(...l[i + 1]));
         const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), ribMat);
         if (s < 0) lines.rotation.y = Math.PI;
-        rotor.add(lines); bladeObjs.push(lines);
+        group.add(lines); list.push(lines);
       }
     }
+    return geo;
   }
-
+  // span window of the close-up: the middle of where the features overlap, kept away from root and tip
+  function focusR(F) {
+    let a = 0.3, b = 0.9;
+    for (const f of [F.tub, F.ser, F.rib]) if (f) { a = Math.max(a, f.r0); b = Math.min(b, f.sEnd || f.r1); }
+    if (b - a < 0.1) { const f = F.ser || F.rib || F.tub; if (f) { a = Math.max(0.3, f.r0); b = Math.min(0.9, f.sEnd || f.r1); } }
+    return Math.min(0.85, Math.max(0.35, (a + b) / 2));
+  }
+  function setBlade(blade, base) {
+    curBlade = blade;
+    bladeGeo = meshesFor(blade, rotor, objs, bladeMat, true); paint();
+    meshesFor(base || blade, rotorB, objsB, baseMat, false);
+    const F = blade.feat || {};
+    single = !(F.tub || F.ser || F.rib);
+    layout = smokeLayout(F, focusR(F));
+    insetModes = [...(F.tub ? ['end'] : []), ...(F.ser ? ['side'] : [])];
+    for (const k in olCache) delete olCache[k];
+    smokeD.set(blade, layout, { alpha: alphaD }); smokeB.set(base || blade, layout, { alpha: alphaB });
+    warm();
+    if (mode === 'compare') cmpView();
+  }
+  let lastSet = 0;
+  function warm() { // fill the window with smoke at once (about 3 chords travelled); less while a slider is dragged
+    const now = performance.now(), n = now - lastSet < 300 ? 12 : 48; lastSet = now;
+    for (let i = 0; i < n; i++) { smokeD.step(0.065); if (!single) smokeB.step(0.065); }
+    smokeD.draw(); smokeB.draw();
+  }
   function paint() {
     if (!bladeGeo) return;
     const P = bladeGeo.attributes.position.array, C = bladeGeo.attributes.color.array;
     for (let i = 0; i < P.length; i += 3) {
-      const v = shade ? shade(P[i]) : NaN;
+      const v = shade && mode === 'rotor' ? shade(P[i]) : NaN;
       if (!isFinite(v)) tmp.copy(C0); else tmp.copy(C0).lerp(v > 0 ? CP : CN, Math.min(1, Math.abs(v)));
       C[i] = tmp.r; C[i + 1] = tmp.g; C[i + 2] = tmp.b;
     }
@@ -184,25 +176,180 @@ export function createScene(canvas, opt = {}) {
   }
   function setShade(f) { shade = f; paint(); }
 
-  function setFlow(sol, rot) {
+  // sol/rot: this design; solB/rotB: the baseline (for the angle of attack of the upper panel)
+  function setFlow(sol, rot, solB, rotB) {
     const rr = sol.els.map(e => e.r / rot.R), ua = sol.els.map(e => e.ua), ut = sol.els.map(e => e.ut);
     const om = sol.rpm / 60 * 2 * Math.PI;
     const vmax = Math.max(0.5, ...ua.map((u, i) => Math.hypot(sol.V + 2 * Math.max(u, 0), om * rr[i] * R_M)));
-    flow = { rr, ua, ut, V: sol.V, vmax };
-    vortex.setAlpha(rr, sol.els.map(e => e.alpha));
-    const W = sol.els.map(e => e.W);
-    vortex.setW(r => { let i = 0; if (r <= rr[0]) return W[0]; if (r >= rr[rr.length - 1]) return W[W.length - 1];
-      while (rr[i + 1] < r) i++; return W[i] + (r - rr[i]) / (rr[i + 1] - rr[i]) * (W[i + 1] - W[i]); });
+    flow = { rr, ua, ut, V: sol.V, vmax, W: sol.els.map(e => e.W) };
+    cAt = r => lin(rot.rr, rot.cr, r);
+    const al = sol.els.map(e => e.alpha); alphaD = r => lin(rr, al, r); smokeD.setAlpha(alphaD);
+    if (solB) { const rb = solB.els.map(e => e.r / rotB.R), ab = solB.els.map(e => e.alpha); alphaB = r => lin(rb, ab, r); smokeB.setAlpha(alphaB); }
     rpm = sol.rpm;
     return vmax;
   }
+  let labNoise = null; // the model's noise result in words, under the design label (ring size alone was misread)
+  function setNoise(dB) {
+    smokeD.setAmp(isFinite(dB) ? Math.min(1.8, Math.max(0.55, Math.pow(10, dB / 20))) : 1); smokeB.setAmp(1); // capped so rings stay in the panel; the label gives the number
+    if (labNoise) { hud.remove(labNoise); labNoise.material.map.dispose(); labNoise.geometry.dispose(); labNoise = null; }
+    if (!isFinite(dB)) return;
+    const t = Math.abs(dB) < 0.05 ? '噪音模型：和基準一樣（橘圈一樣大）'
+      : `噪音模型：比基準${dB > 0 ? '吵' : '安靜'} ${Math.abs(dB).toFixed(1)} dB(A)（橘圈${dB > 0 ? '較大' : '較小'}）`;
+    labNoise = label(t, '#ffb070');
+  }
 
-  function resize() {
+  // ---- labels drawn into the canvas, so a screenshot of the canvas carries them ----
+  const hud = new THREE.Scene(), hudCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+  function label(text, color) {
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), fs = 26;
+    const font = `600 ${fs}px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif`;
+    g.font = font; cv.width = Math.ceil(g.measureText(text).width) + 24; cv.height = fs + 16;
+    g.font = font; g.fillStyle = 'rgba(5,5,7,.78)'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 12, cv.height / 2 + 1);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false }));
+    m.userData.w = cv.width / 2; m.userData.h = cv.height / 2; hud.add(m); return m;
+  }
+  let labTop = label('基準槳（沒有仿生構造）', '#d8d8e2'), labBot = label('這個設計', '#c9bfff');
+  const labAx = label('氣流 → （前緣在左、尾緣在右）', '#9a98a8');
+  // colour key drawn into the canvas (what each dye is: where it was released, not what it means)
+  let legend = null;
+  function setLegend(items) {
+    if (legend) { hud.remove(legend); legend.material.map.dispose(); legend.geometry.dispose(); legend = null; }
+    if (!items || !items.length) return;
+    const fs = 22, lh = fs + 8, cv = document.createElement('canvas'), g = cv.getContext('2d');
+    const font = `500 ${fs}px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif`;
+    g.font = font; const tw = Math.max(...items.map(([, t]) => g.measureText(t).width));
+    cv.width = Math.ceil(tw) + 58; cv.height = items.length * lh + 12;
+    g.font = font; g.fillStyle = 'rgba(5,5,7,.93)'; g.fillRect(0, 0, cv.width, cv.height); g.textBaseline = 'middle';
+    items.forEach(([c, t, ring], k) => {
+      const y = 6 + k * lh + lh / 2; g.strokeStyle = g.fillStyle = c; g.lineWidth = 3;
+      if (ring) { g.beginPath(); g.arc(24, y, 8, 0, 6.283); g.stroke(); } else { g.beginPath(); g.moveTo(10, y); g.lineTo(38, y); g.stroke(); }
+      g.fillStyle = '#e6e4ee'; g.fillText(t, 48, y + 1);
+    });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    legend = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false }));
+    legend.userData.w = cv.width / 2; legend.userData.h = cv.height / 2; legend.userData.right = true; hud.add(legend);
+  }
+  function setLabels(top, bot) {
+    for (const m of [labTop, labBot]) { hud.remove(m); m.material.map.dispose(); m.geometry.dispose(); }
+    labTop = label(top, '#d8d8e2'); labBot = label(bot, '#c9bfff');
+  }
+  function drawHud(ms, w, h) {
+    hudCam.right = w; hudCam.top = h; hudCam.updateProjectionMatrix();
+    for (const m of hud.children) m.visible = false;
+    let y = h - 8;
+    for (const m of ms) { if (!m) continue; m.visible = true; m.scale.set(m.userData.w, m.userData.h, 1);
+      if (m.userData.right) { m.position.set(w - 8 - m.userData.w / 2, h - 8 - m.userData.h / 2, 0); continue; }
+      m.position.set(8 + m.userData.w / 2, y - m.userData.h / 2, 0); y -= m.userData.h + 4; }
+    renderer.autoClear = false; renderer.clearDepth(); renderer.render(hud, hudCam); renderer.autoClear = true;
+  }
+
+  // ---- section insets (2D): what the top view cannot show, rotation about the flow direction and up/down ----
+  const inset = new THREE.Scene(), insetCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1), IP = 6000;
+  const ibg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x0b0b12, toneMapped: false }));
+  ibg.position.set(0.5, 0.5, -0.5); inset.add(ibg);
+  const ipos = new Float32Array(IP * 3), icol = new Float32Array(IP * 3), ig = new THREE.BufferGeometry();
+  ig.setAttribute('position', new THREE.BufferAttribute(ipos, 3)); ig.setAttribute('color', new THREE.BufferAttribute(icol, 3));
+  const ipts = new THREE.Points(ig, new THREE.PointsMaterial({ size: 2.6, sizeAttenuation: false, vertexColors: true, toneMapped: false }));
+  ipts.frustumCulled = false; inset.add(ipts);
+  const iline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x8a8a9a, toneMapped: false }));
+  inset.add(iline);
+  const frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[0.001, 0.001], [0.999, 0.001], [0.999, 0.999], [0.001, 0.999]].map(([a, b]) => new THREE.Vector3(a, b, 0))),
+    new THREE.LineBasicMaterial({ color: 0x3a3a48, toneMapped: false }));
+  inset.add(frame);
+  let insetModes = [];
+  const insetLab = { end: label('截面：從尾緣往前看（▲＝凹處）', '#c9c7d6'), side: label('側面：沿著葉展看（左前緣、右尾跡）', '#c9c7d6') };
+  for (const m of Object.values(insetLab)) m.visible = false;
+  const olCache = {};
+  function drawInset(sm, mode, px0, py0, w, h, key) {
+    const n = sm.section(mode, ipos, icol, IP);
+    ig.setDrawRange(0, n); ig.attributes.position.needsUpdate = ig.attributes.color.needsUpdate = true;
+    const ol = olCache[key + mode] || (olCache[key + mode] = sm.section.outline(mode));
+    if (iline.userData.k !== key + mode) {
+      iline.geometry.dispose(); iline.geometry = new THREE.BufferGeometry();
+      const v = []; for (let i = 0; i < ol.length; i += 2) v.push(ol[i], ol[i + 1], 0);
+      iline.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); iline.userData.k = key + mode;
+    }
+    renderer.setViewport(px0, py0, w, h); renderer.setScissor(px0, py0, w, h);
+    renderer.autoClear = false; renderer.clearDepth(); renderer.render(inset, insetCam);
+    // the inset's title, inside its top-left corner
+    const lb = insetLab[mode]; hudCam.right = w; hudCam.top = h; hudCam.updateProjectionMatrix();
+    for (const m of hud.children) m.visible = false;
+    lb.visible = true; const sc = Math.min(1, (w - 12) / (2 * lb.userData.w)); lb.scale.set(lb.userData.w * sc, lb.userData.h * sc, 1);
+    lb.position.set(6 + lb.userData.w * sc / 2, h - 6 - lb.userData.h * sc / 2, 0);
+    renderer.clearDepth(); renderer.render(hud, hudCam); lb.visible = false; renderer.autoClear = true;
+  }
+  function insets(sm, x, y, w, h2, key) { // bottom-left of a panel, one box per mode
+    if (!insetModes.length) return;
+    const iw = Math.min(Math.round(w * 0.27), 330), ih = Math.min(Math.round(h2 * 0.46), 190);
+    insetModes.forEach((m, k) => drawInset(sm, m, x + 8 + k * (iw + 8), y + 8, iw, ih, key));
+    renderer.setViewport(x, y, w, h2); renderer.setScissor(x, y, w, h2);
+  }
+
+  // ---- camera ----
+  function cmpView() { // above the suction side of the window, tilted toward the root: chord left -> right, span up
+    if (!curBlade || !layout) return;
+    const rf = layout.rf, fr = curBlade.frame(rf), c = fr.c;
+    const n = new THREE.Vector3(...fr.n), s = new THREE.Vector3(1, 0, 0);
+    const tg = new THREE.Vector3(...curBlade.place(rf, 0.8, 0));
+    const th = 0.8, dir = n.clone().multiplyScalar(Math.cos(th)).addScaledVector(s, -Math.sin(th)).normalize();
+    makeControls(s, tg);
+    const w = canvas.clientWidth || 800, h = (canvas.clientHeight || 400) / (single ? 1 : 2);
+    const tv = Math.tan(camera.fov * Math.PI / 360), fitW = 1.2 * c / (tv * w / h), fitH = 0.75 * (layout.rB - layout.rA) / tv;
+    camera.position.copy(tg).addScaledVector(dir, Math.max(fitW, fitH));
+    controls.update();
+  }
+  function home() {
+    if (mode === 'compare') return cmpView();
+    makeControls(new THREE.Vector3(0, 1, 0), HOME_T);
+    camera.position.copy(HOME_T).addScaledVector(HOME_D, 1.55); controls.update();
+  }
+  function setMode(m) {
+    mode = m; air.visible = disk.visible = m === 'rotor';
+    const dark = m === 'compare' ? 0.55 : 1; bladeMat.color.setScalar(dark); baseMat.color.set(0x5a5a66).multiplyScalar(dark); // darker blade: the smoke colours read
+    smokeD.group.visible = smokeB.group.visible = m === 'compare';
+    paint(); home();
+  }
+
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w && h) renderer.setSize(w, h, false); }
+  new ResizeObserver(resize).observe(canvas);
+
+  function render() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    if (mode === 'compare' && !single) {
+      const h2 = Math.floor(h / 2);
+      camera.aspect = w / h2; camera.updateProjectionMatrix();
+      renderer.setScissorTest(true);
+      for (const top of [true, false]) {
+        const y = top ? h - h2 : 0;
+        renderer.setViewport(0, y, w, h2); renderer.setScissor(0, y, w, h2);
+        rotor.visible = !top; rotorB.visible = top;
+        renderer.render(scene, camera);
+        insets(top ? smokeB : smokeD, 0, y, w, h2, top ? 'B' : 'D');
+        drawHud(top ? [labTop, labAx] : [labBot, labNoise, legend], w, h2);
+      }
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+    } else {
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      rotor.visible = true; rotorB.visible = false;
+      renderer.render(scene, camera);
+      if (mode === 'compare') drawHud([labTop, labAx], w, h);
+    }
+    rotor.visible = true; rotorB.visible = false;
   }
-  new ResizeObserver(resize).observe(canvas);
+  function advance(dt) {
+    if (mode === 'rotor') return stepAir(dt);
+    const rf = layout ? layout.rf : 0.65; // chords travelled at the window, slowed like the rest
+    const dT = Math.min(0.05, dt * lin(flow.rr, flow.W, rf) / (cAt(rf) * R_M) * SLOW * slowF);
+    smokeD.step(dT); if (!single) smokeB.step(dT);
+    smokeD.draw(); if (!single) smokeB.draw();
+  }
+  function updSlow() {
+    const dist = camera.position.distanceTo(controls.target), f = Math.min(1, Math.max(0.004, Math.pow(dist / 1.55, 1.6)));
+    if (Math.abs(f / slowF - 1) > 0.02) { slowF = f; if (opt.onSlow) opt.onSlow(Math.round(1 / (SLOW * slowF))); }
+  }
 
   let last = performance.now(), visible = true;
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(canvas);
@@ -210,23 +357,24 @@ export function createScene(canvas, opt = {}) {
     requestAnimationFrame(loop);
     if (!visible || document.hidden) { last = t; return; }
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    const dist = camera.position.distanceTo(controls.target), f = Math.min(1, Math.max(0.006, Math.pow(dist / 1.55, 1.6)));
-    if (Math.abs(f / slowF - 1) > 0.02) { slowF = f; if (opt.onSlow) opt.onSlow(Math.round(1 / (SLOW * slowF))); }
-    if (!REDUCE) { stepParticles(dt); vortex.step(dt); } // the rotor stays still: the camera turns with it
+    updSlow();
+    if (!REDUCE) advance(dt);
     controls.update();
-    renderer.render(scene, camera);
+    render();
   }
   resize();
-  if (REDUCE) { for (let i = 0; i < 40; i++) stepParticles(0.05); vortex.step(0.5); }
+  if (REDUCE) for (let i = 0; i < 40; i++) stepAir(0.05);
   requestAnimationFrame(loop);
-  // vortex layer on/off; close-up on the region where the current design's features sit
-  function setVortex(on) { vxOn = on; vortex.setOn(on); if (!on) P.forEach(p => { if (p.seed) { p.tb = null; p.rel = 0; } }); if (REDUCE) vortex.step(0); }
-  function focus() {
-    if (!curBlade || !curBlade.place) return;
-    const F = curBlade.feat || {};
-    const at = F.rib ? [0.7, 0.62] : F.ser ? [Math.min(0.62, F.ser.sEnd), 0.9] : F.tub ? [Math.min(0.3, F.tub.r1 - 0.03), 0.55] : [0.6, 0.5];
-    const p = new THREE.Vector3(...curBlade.place(at[0], at[1], 0));
-    controls.target.copy(p); camera.position.copy(p).addScaledVector(DIR, F.rib ? 0.09 : F.ser ? 0.24 : 0.16);
-  }
-  return { setBlade, setFlow, setShade, setVortex, focus };
+
+  // test hook (?debug in the URL): render now and return the canvas as PNG; set the camera; step time
+  if (/[?&]debug/.test(location.search)) window.__scene = {
+    THREE, scene, camera, renderer, get controls() { return controls; },
+    capture() { controls.update(); render(); return canvas.toDataURL('image/png'); },
+    view(target, dir, dist) { controls.target.set(...target); camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...dir).normalize(), dist); controls.update(); },
+    step(dt) { updSlow(); advance(dt); },
+    hires(k) { renderer.setPixelRatio(k); resize(); },
+    smoke: [smokeD, smokeB],
+    info: () => ({ mode, single, rf: layout && layout.rf, nD: smokeD.count(), nB: smokeB.count(), slow: Math.round(1 / (SLOW * slowF)) }),
+  };
+  return { setBlade, setFlow, setShade, setNoise, setMode, setLabels, setLegend, home, mode: () => mode };
 }

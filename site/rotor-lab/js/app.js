@@ -1,8 +1,8 @@
 /* Rotor lab: one state object; any input calls schedule() -> recompute() -> centre view and results. */
-import { createScene } from './scene.js?v=20261209a';
-import { createCards } from './cards.js?v=20261209a';
-import { buildBlade } from './blade.js?v=20261209a';
-import { GLOSSARY } from './glossary.js?v=20261209a';
+import { createScene } from './scene.js?v=20261209c';
+import { createCards } from './cards.js?v=20261209c';
+import { buildBlade } from './blade.js?v=20261209c';
+import { GLOSSARY } from './glossary.js?v=20261209c';
 import { spanChart, specChart } from './charts.js';
 
 const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise;
@@ -98,8 +98,8 @@ const OBS_LABEL = { plane: '槳盤面', '45below': '45°', axis: '正下方' };
 
 const S = { design: 'baseline', preset: 'current', nCrit: 3, dcd: lab.defaults.dcd, snel: true, tipLoss: true, stations: 40,
   noise: 'amiet', obs: '45below', mode: 'rpm', rpm: 5000, V: 0, dB: 0,
-  tub: 'A2L7.5', ser: 'L18', te: 'thin', rib: '300', comboSer: 'L18-0.4mm', rt: '0.35', tab: '0', shade: 'dT', vx: 'on',
-  t3: 'cad', d3: T3.cad(), last3: {} };
+  tub: 'A2L7.5', ser: 'L18', te: 'thin', rib: '300', comboSer: 'L18-0.4mm', rt: '0.35', tab: '0', shade: 'dT', view: 'cmp',
+  t3: 'fuse', d3: T3.fuse(), last3: {} };
 
 
 function vid(design = S.design) {
@@ -141,7 +141,8 @@ function fromHash(h) { // '#triple=<design>' sets the adjustable triple; returns
 }
 
 // ---------- views ----------
-const scene = createScene($('scene'), { onSlow: n => { $('h-slow').textContent = '慢動作 1:' + n; } });
+let slowTxt = '慢動作 1:80';
+const scene = createScene($('scene'), { onSlow: n => { slowTxt = '慢動作 1:' + n; $('h-slow').textContent = slowTxt; } });
 const cards = createCards($('cards'), lab, DESIGNS, id => pick(id));
 DESIGNS.forEach(d => cards.setVariant(d.id, vid(d.id)));
 const span = spanChart($('f-span')), spec = specChart($('f-spec'));
@@ -159,26 +160,48 @@ function heroSub() {
   if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h);
 }
 let curFeat = {};
-function setBlade() { const b = buildBlade(lab, vid()); curFeat = b.feat || {}; scene.setBlade(b); cards.setVariant(S.design, vid()); vortexUI(); }
-// schematic vortex legend: only the elements the current design has (see js/vortex.js and the "vortex" glossary entry)
-const VX_ALL = ['linear-gradient(90deg,#fff 30%,#5fd0ff 30%,#5fd0ff 65%,#fff 65%)', '白色氣流粒子流過構造時被染成該構造的顏色、繞著渦轉，離開後約 1.5 秒淡回白色'];
+let baseBlade = null;
+function setBlade() {
+  const b = buildBlade(lab, vid()); curFeat = b.feat || {};
+  if (!baseBlade) baseBlade = buildBlade(lab, 'baseline');
+  scene.setBlade(b, baseBlade); cards.setVariant(S.design, vid());
+  const d = DESIGNS.find(x => x.id === S.design);
+  scene.setLabels('上：基準槳（沒有仿生構造）', '下：' + d.name + (S.design === 'combo3' ? '（' + ({ cad: 'CAD 版', fuse: '全疊加', custom: '自訂' })[S.t3] + '）' : ''));
+  const keys = ['tub', 'ser', 'rib'].filter(k => curFeat[k]);
+  scene.setLegend([...CANVAS_KEY.all, ...keys.flatMap(k => CANVAS_KEY[k]), ...CANVAS_KEY.ring]);
+  viewUI();
+}
+// smoke-line legend: only the elements the current design has (see js/smoke.js and the "vortex" glossary entry)
+const VX_ALL = [['#d2d8eb', '白：從前緣前方連續放出的煙（上下兩格同一位置、同一時間放）'], ['#ff9e33', '橘圈：尾緣發出的聲波，圈越大越亮＝噪音模型算出越吵（dB 差）']];
 const VX_ITEMS = {
-  tub: [['linear-gradient(90deg,#5fd0ff 50%,#ff8fc8 50%)', '瘤突渦對：每個波長一對，青／粉旋轉方向相反，凹處中線往上；越往尾緣越強'], ['#ff6a5a', '凹處後方的分離區（α 10° 的形狀）', 'sq']],
-  ser: [['#d2d2dc', '鋸齒邊緣渦（灰：渦的直徑無來源）'], ['#8fd6a8', '齒縫：平均流從吸力面往下滲；齒縫中的渦約 0.7 U 往下游'], ['#ffe08a', '齒面近壁流：根部向外、半長處向內'], ['#ff9a3d', '表面壓力擾動：齒根最強、往齒尖減半（噪音主要來自齒根）']],
-  rib: [['#b7acff', '近壁流向渦停在溝尖上方（只在紊流邊界層）'], ['#ffd2a0', '溝尖：壁面剪應力最高（谷底最低）', 'sq']],
+  tub: [['#ff4d38', '紅：凹處正後方放的煙。下格從 x/c 0.2 起抬高、散成一團團＝那一條分離；凸處後方的白煙仍貼著葉面'],
+        ['linear-gradient(90deg,#ff73c7 50%,#4dd9ff 50%)', '粉／青：凹處兩側放的煙。下格被一對反向旋轉的渦捲成麻花，左右兩邊互為鏡像']],
+  ser: [['#59ff80', '綠：穿過齒縫、跑到葉片下方的煙'], ['#d2d8eb', '尾跡：直尾緣後整排同步大幅上下捲（相干渦）；鋸齒後捲得小、各齒不同步']],
+  rib: [['#ffe34d', '黃：貼著葉面放的煙。光滑面上左右飄、被往上拋；溝槽上方排直']],
 };
-function vortexUI() {
-  const on = S.vx === 'on', keys = ['tub', 'ser', 'rib'].filter(k => curFeat[k]);
-  scene.setVortex(on);
-  $('h-focus').hidden = !on || !keys.length;
-  $('h-vxl').hidden = !on || !keys.length;
+const CANVAS_KEY = { // the colour key drawn into the canvas: where each dye was released (not what it means)
+  all: [['#d2d8eb', '白：前緣前方放的煙']],
+  tub: [['#ff4d38', '紅：凹處正後方放的煙'], ['#ff73c7', '粉：凹處左側放的煙'], ['#4dd9ff', '青：凹處右側放的煙']],
+  ser: [['#59ff80', '綠：從齒縫穿到葉片下面的煙']],
+  rib: [['#ffe34d', '黃：貼著葉面放的煙']],
+  ring: [['#ff9e33', '橘圈：尾緣發出的聲波（越大＝越吵）', true]],
+};
+function viewUI() {
+  const cmp = S.view === 'cmp', keys = ['tub', 'ser', 'rib'].filter(k => curFeat[k]);
+  scene.setMode(cmp ? 'compare' : 'rotor');
+  $('h-vxl').hidden = !cmp;
+  $('h-flowl').hidden = cmp; $('h-shade').hidden = cmp || S.shade === 'off' || !keys.length;
+  $('h-hint').innerHTML = cmp
+    ? '近看一小段葉片（從吸力面上方看）：上＝基準、下＝這個設計，同一個鏡頭、同一處放煙<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>　煙線為依論文的示意，不是流場模擬'
+    : '視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow"></span>　灰色槳轂：尺寸無來源';
+  $('h-slow').textContent = slowTxt;
   placeVxl();
-  $('h-vxl-u').innerHTML = [VX_ALL, ...keys.flatMap(k => VX_ITEMS[k])].map(([c, t, sq]) => `<li><i class="${sq || ''}" style="background:${c}"></i><span>${t}</span></li>`).join('');
+  $('h-vxl-u').innerHTML = [...VX_ALL.slice(0, 1), ...keys.flatMap(k => VX_ITEMS[k]), VX_ALL[1]].map(([c, t, sq]) => `<li><i class="${sq || ''}" style="background:${c}"></i><span>${t}</span></li>`).join('');
+  $('h-ev').hidden = !keys.length;
 }
 function placeVxl() { const sub = $('h-sub'); $('h-vxl').style.top = (sub.offsetTop + sub.offsetHeight + 8) + 'px'; } // below the (wrapping) subtitle
 new ResizeObserver(placeVxl).observe($('hero'));
 $('h-ev').addEventListener('click', () => openEvidence(['tub', 'ser', 'rib'].filter(k => curFeat[k]).map(k => ({ tub: 'T', ser: 'S', rib: 'R' })[k])));
-$('h-focus').addEventListener('click', () => { S.shade = 'off'; syncSeg(); schedule(); scene.focus(); }); // plain grey blade in the close-up so the vortex colours read
 
 // ---------- controls ----------
 function seg(label, key, opts) {
@@ -253,7 +276,7 @@ document.addEventListener('click', e => {
   else if (k === 'tab') { S.tab = v; ['b-kpi', 'b-span', 'b-spec'].forEach((id, i) => $(id).classList.toggle('show', String(i) === v)); }
   else {
     S[k] = ['snel', 'tipLoss'].includes(k) ? v === '1' : k === 'nCrit' ? +v : v;
-    if (k === 'vx') vortexUI();
+    if (k === 'view') viewUI();
     if (['nCrit', 'snel', 'tipLoss'].includes(k)) S.preset = 'custom';
     if (['tub', 'ser', 'te', 'rib', 'comboSer', 'rt'].includes(k)) { if (k === 'ser') renderDyn(); setBlade(); }
   }
@@ -347,11 +370,12 @@ function recompute() {
     const m = Math.max(...rB.map(r => Math.abs(diff(r))));
     const sc = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1].find(x => x >= m) || 1;
     scene.setShade(r => diff(r) / sc);
-    $('h-shade').hidden = false;
+    $('h-shade').hidden = S.view === 'cmp';
     $('h-shade-t').textContent = `葉面 ${q === 'dT' ? '推力' : '扭矩'}差 −${sc * 100}%`;
     $('h-shade-r').textContent = `+${sc * 100}%（佔基準峰值）`;
   }
-  const vmax = scene.setFlow(sV, rotV);
+  const vmax = scene.setFlow(sV, rotV, sB, rotB);
+  scene.setNoise(nV && nB && !isBase ? nV.dba - nB.dba : 0);
   $('h-vmax').textContent = `0–${vmax.toFixed(1)} m/s`;
   meta.textContent = `BEMT ${ms.toFixed(0)} ms ＋ 噪音 ${msN.toFixed(0)} ms · ${S.preset === 'current' ? '目前模型（n_crit 3、ΔCd 0.0325、Snel）' : S.preset === 'raw' ? '原始模型' : '自訂模型'} · 資料 ${lab.generated}`;
 }
