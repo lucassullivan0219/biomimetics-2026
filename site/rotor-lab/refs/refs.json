@@ -1,0 +1,611 @@
+{
+ "note": "論文原頁截圖：紅框是圖、黃色是原句、上方紅條是本專案加的列號。只有開放授權（CC BY）的截圖放在公開網頁；其他截圖只放在私人頁面，公開頁顯示灰框、圖號與 DOI。",
+ "sections": {
+  "T": "瘤突",
+  "S": "鋸齒尾緣",
+  "R": "鯊魚皮溝槽",
+  "F": "疊加（同一半徑有多種構造）"
+ },
+ "papers": {
+  "hansen2016": {
+   "short": "Hansen et al. 2016",
+   "cite": "Hansen, Rostamzadeh, Kelso & Dally 2016, J. Fluid Mech. 788: 730–766",
+   "doi": "10.1017/jfm.2015.611",
+   "lic": "© Cambridge University Press",
+   "open": false
+  },
+  "hansen2010": {
+   "short": "Hansen et al. 2010",
+   "cite": "Hansen, Kelso & Dally 2010, 17th Australasian Fluid Mechanics Conference, paper 329",
+   "url": "https://people.eng.unimelb.edu.au/imarusic/proceedings/17/329_Paper.pdf",
+   "lic": "授權未標示",
+   "open": false
+  },
+  "hasheminejad2014": {
+   "short": "Hasheminejad et al. 2014",
+   "cite": "Hasheminejad, Mitsudharmadi & Winoto 2014, 19th Australasian Fluid Mechanics Conference",
+   "lic": "授權未標示",
+   "open": false
+  },
+  "rostamzadeh2012": {
+   "short": "Rostamzadeh et al. 2012",
+   "cite": "Rostamzadeh, Kelso, Dally & Hansen 2012, 18th Australasian Fluid Mechanics Conference",
+   "lic": "授權未標示",
+   "open": false
+  },
+  "pereztorro2017": {
+   "short": "Pérez-Torró & Kim 2017",
+   "cite": "Pérez-Torró & Kim 2017, J. Fluid Mech.（作者接受稿）",
+   "lic": "授權未標示",
+   "open": false
+  },
+  "avallone2016": {
+   "short": "Avallone et al. 2016",
+   "cite": "Avallone, Pröbsting & Ragni 2016, Phys. Fluids 28: 117101",
+   "doi": "10.1063/1.4966633",
+   "lic": "© AIP Publishing",
+   "open": false
+  },
+  "avallone2018": {
+   "short": "Avallone et al. 2018",
+   "cite": "Avallone, van der Velden, Ragni & Casalino 2018, J. Fluid Mech. 848: 560–591",
+   "doi": "10.1017/jfm.2018.377",
+   "lic": "CC BY 4.0",
+   "open": true
+  },
+  "choi1993": {
+   "short": "Choi, Moin & Kim 1993",
+   "cite": "Choi, Moin & Kim 1993, J. Fluid Mech. 255: 503–539",
+   "doi": "10.1017/S0022112093002575",
+   "lic": "© Cambridge University Press",
+   "open": false
+  },
+  "endrikat2021": {
+   "short": "Endrikat et al. 2021",
+   "cite": "Endrikat, Modesti, García-Mayoral, Hutchins & Chung 2021, J. Fluid Mech.（作者接受稿）",
+   "lic": "授權未標示",
+   "open": false
+  },
+  "narayanan2024": {
+   "short": "Narayanan et al. 2024",
+   "cite": "Narayanan, Singh, Kant & Narayanmurthy 2024, Int. J. Aeroacoustics（2024 線上先行版，Vol. 0(0) 1–14）",
+   "doi": "10.1177/1475472X241306316",
+   "lic": "© The Author(s)，SAGE",
+   "open": false
+  }
+ },
+ "rows": [
+  {
+   "id": "T1",
+   "sec": "T",
+   "text": "每個波長一對反向旋轉的流向渦，中心在 trough（凹處），兩個渦核各距 trough 約 0.3λ",
+   "status": "畫",
+   "note": "Hansen 2016 摘要、Fig.2、Fig.5、Table 3（自測 PIV）；Hasheminejad 2014 Fig.3（平板）。Pérez-Torró 2017 的 α=20° 深失速 LES 裡，下游只剩一對渦包住整群 LSB，所以這一列只適用於失速前",
+   "files": [
+    {
+     "f": "T1T4_hansen2016_p1_crop.png",
+     "paper": "hansen2016",
+     "loc": "p. 1",
+     "pub": false
+    },
+    {
+     "f": "T1T2_hansen2016_fig2_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 2",
+     "pub": false
+    },
+    {
+     "f": "T1T3T8_hansen2016_fig5_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 5",
+     "pub": false
+    },
+    {
+     "f": "T1T3_hasheminejad2014_fig3_crop.png",
+     "paper": "hasheminejad2014",
+     "loc": "Fig. 3",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "T2",
+   "sec": "T",
+   "text": "渦對的旋轉方向讓 trough 的平面上氣流往上（upwash），兩側靠近峰的地方往下",
+   "status": "畫",
+   "note": "Hansen 2016 p.25、Fig.27–28（owl face）、Fig.2 的箭頭。往上是量到的；靠近峰處往下是從旋轉方向推出來的",
+   "files": [
+    {
+     "f": "T2_hansen2016_fig28_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 28",
+     "pub": false
+    },
+    {
+     "f": "T2T3_hasheminejad2014_fig4_crop.png",
+     "paper": "hasheminejad2014",
+     "loc": "Fig. 4",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "T3",
+   "sec": "T",
+   "text": "渦從前緣兩側開始形成，環量沿弦向一路增加，到尾緣最大；在 x'/c 約 0.6（α 10°）到 0.8（α 5°）處抬離壁面",
+   "status": "畫",
+   "note": "Hansen 2016 Fig.9、p.20、p.33。這一列取代原本依 Hasheminejad 平板資料做的推論",
+   "files": [
+    {
+     "f": "T3T5_hansen2016_fig9_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 9",
+     "pub": false
+    },
+    {
+     "f": "T3_hansen2016_p33_crop.png",
+     "paper": "hansen2016",
+     "loc": "p. 33",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "T4",
+   "sec": "T",
+   "text": "trough 後方較早分離，形成馬蹄形的分離區（canopy），峰後方保持附著",
+   "status": "畫",
+   "note": "Hansen 2016 p.20、Fig.21、Fig.23（自測 CFD 和 PIV）；Pérez-Torró 2017 p.1、p.9、Fig.9 也有，但 LSB 成群出現，不是每個 trough 都有",
+   "files": [
+    {
+     "f": "T4_hansen2016_p20_crop.png",
+     "paper": "hansen2016",
+     "loc": "p. 20",
+     "pub": false
+    },
+    {
+     "f": "T4_hansen2016_fig21_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 21",
+     "pub": false
+    },
+    {
+     "f": "T1T4_hansen2016_fig23_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 23",
+     "pub": false
+    },
+    {
+     "f": "T4_pereztorro2017_fig9_crop.png",
+     "paper": "pereztorro2017",
+     "loc": "Fig. 9",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "T5",
+   "sec": "T",
+   "text": "渦的強度隨局部攻角增加",
+   "status": "畫",
+   "note": "Hansen 2016 Fig.9 量到 10° 比 5° 強；Rostamzadeh 2012 的升力線理論也這樣預測",
+   "files": [
+    {
+     "f": "T3T5_hansen2016_fig9_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 9",
+     "pub": false
+    },
+    {
+     "f": "T5_rostamzadeh2012_fig3_crop.png",
+     "paper": "rostamzadeh2012",
+     "loc": "Fig. 3",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "T6",
+   "sec": "T",
+   "text": "渦的大小和高度：渦核中心離壁面約 0.15λ（x'/c 0.4）到約 0.3–0.5λ（尾緣）；渦核寬約 0.25λ，往下游擴大到 0.3–0.4λ",
+   "status": "畫，加註",
+   "note": "Hansen 2016 Table 3 有中心位置。高度用 Eq.3.1 換算，渦核寬度從 Fig.5 讀出，這兩項是本專案的推算，論文沒有直接寫",
+   "files": [
+    {
+     "f": "T8_hansen2016_table3_page.png",
+     "paper": "hansen2016",
+     "loc": "Table 3",
+     "pub": false
+    },
+    {
+     "f": "T1T3T8_hansen2016_fig5_crop.png",
+     "paper": "hansen2016",
+     "loc": "Fig. 5",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "T7",
+   "sec": "T",
+   "text": "註記：Hansen 2010（低 Re 力量量測）失速前沒有增益；Hansen 2016（α 10°、Re 2230）只有些微增益（L/D 0.994→1.02），阻力變大；純層流 CFD 解析不出這些渦",
+   "status": "文字註記",
+   "note": "Hansen 2010 Fig.2、p.4；Hansen 2016 p.13、p.19；Pérez-Torró 2017 p.1（結果還取決於模擬的展向寬度）",
+   "files": [
+    {
+     "f": "T6T7_hansen2010_fig2_crop.png",
+     "paper": "hansen2010",
+     "loc": "Fig. 2",
+     "pub": false
+    },
+    {
+     "f": "T7_hansen2016_p13_crop.png",
+     "paper": "hansen2016",
+     "loc": "p. 13",
+     "pub": false
+    },
+    {
+     "f": "T7_hansen2016_p19_crop.png",
+     "paper": "hansen2016",
+     "loc": "p. 19",
+     "pub": false
+    },
+    {
+     "f": "T4T7_pereztorro2017_p1_crop.png",
+     "paper": "pereztorro2017",
+     "loc": "p. 1",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "T8",
+   "sec": "T",
+   "text": "註記：Hansen 2016 用的振幅 A/c=0.114（峰到谷），比我們 CAD 預設的 A2λ7.5 大很多；論文也提到渦的大小隨 A 變大",
+   "status": "文字註記",
+   "note": "Hansen 2016 p.4",
+   "files": [
+    {
+     "f": "T6_hansen2016_p4_crop.png",
+     "paper": "hansen2016",
+     "loc": "p. 4",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "S1",
+   "sec": "S",
+   "text": "每顆齒的兩邊各有一個沿邊緣的流向渦，兩者反向旋轉，渦核在吸力面",
+   "status": "畫",
+   "note": "Avallone 2016 Fig.6、p.11；Avallone 2018 Fig.14",
+   "files": [
+    {
+     "f": "S1S2_avallone2016_fig6_crop.png",
+     "paper": "avallone2016",
+     "loc": "Fig. 6",
+     "pub": false
+    },
+    {
+     "f": "S1S2_avallone2016_p11_crop.png",
+     "paper": "avallone2016",
+     "loc": "p. 11",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "S1b",
+   "sec": "S",
+   "text": "齒縫間的平均流從吸力面往下滲到壓力面",
+   "status": "畫",
+   "note": "Avallone 2016 p.11、Fig.7",
+   "files": [
+    {
+     "f": "S1S3_avallone2016_fig7_crop.png",
+     "paper": "avallone2016",
+     "loc": "Fig. 7",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "S2",
+   "sec": "S",
+   "text": "近壁流線在齒根往外偏，大約在齒長一半處往內偏",
+   "status": "畫",
+   "note": "Avallone 2018 Fig.14、Fig.15",
+   "files": [
+    {
+     "f": "S1S2S3_avallone2018_fig14_crop.png",
+     "paper": "avallone2018",
+     "loc": "Fig. 14",
+     "pub": true
+    },
+    {
+     "f": "S2S3_avallone2018_fig15_crop.png",
+     "paper": "avallone2018",
+     "loc": "Fig. 15",
+     "pub": true
+    }
+   ]
+  },
+  {
+   "id": "S3",
+   "sec": "S",
+   "text": "渦以約 0.7 U∞ 的速度往下游移動",
+   "status": "畫，加註",
+   "note": "Avallone 2018 p.20，這個值是從色階讀出來的",
+   "files": [
+    {
+     "f": "S1S2S3_avallone2018_fig14_crop.png",
+     "paper": "avallone2018",
+     "loc": "Fig. 14",
+     "pub": true
+    }
+   ]
+  },
+  {
+   "id": "S4",
+   "sec": "S",
+   "text": "噪音源光暈在齒根最亮，往齒尖遞減",
+   "status": "畫",
+   "note": "Avallone 2018 摘要、Fig.10、p.16、Fig.17；Avallone 2016 Fig.16",
+   "files": [
+    {
+     "f": "S4_avallone2018_p1_crop.png",
+     "paper": "avallone2018",
+     "loc": "p. 1",
+     "pub": true
+    },
+    {
+     "f": "S4_avallone2018_fig10_crop.png",
+     "paper": "avallone2018",
+     "loc": "Fig. 10",
+     "pub": true
+    },
+    {
+     "f": "S4_avallone2018_p16_crop.png",
+     "paper": "avallone2018",
+     "loc": "p. 16",
+     "pub": true
+    },
+    {
+     "f": "S4_avallone2018_fig17_crop.png",
+     "paper": "avallone2018",
+     "loc": "Fig. 17",
+     "pub": true
+    },
+    {
+     "f": "S4_avallone2016_fig16_crop.png",
+     "paper": "avallone2016",
+     "loc": "Fig. 16",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "S5",
+   "sec": "S",
+   "text": "渦的直徑",
+   "status": "灰色：無來源",
+   "note": "兩篇都沒有給",
+   "files": []
+  },
+  {
+   "id": "S6",
+   "sec": "S",
+   "text": "註記：論文條件是 NACA 0018、Re 1.6–2.8×10⁵，邊界層已轉成紊流",
+   "status": "文字註記",
+   "note": "Avallone 2018 Fig.1",
+   "files": [
+    {
+     "f": "S6_avallone2018_fig1_crop.png",
+     "paper": "avallone2018",
+     "loc": "Fig. 1",
+     "pub": true
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "sec": "R",
+   "text": "小溝槽：近壁流向渦停在溝尖上方，只有溝尖被下洗流打到",
+   "status": "畫",
+   "note": "Choi 1993 摘要、Fig.26、§6、Fig.25（自己的 DNS）；Endrikat 2021 Fig.1",
+   "files": [
+    {
+     "f": "R1R2_choi1993_fig26_crop.png",
+     "paper": "choi1993",
+     "loc": "Fig. 26",
+     "pub": false
+    },
+    {
+     "f": "R1_choi1993_p1_crop.png",
+     "paper": "choi1993",
+     "loc": "p. 1",
+     "pub": false
+    },
+    {
+     "f": "R1R2_choi1993_fig25_page.png",
+     "paper": "choi1993",
+     "loc": "Fig. 25",
+     "pub": false
+    },
+    {
+     "f": "R1_endrikat2021_fig1_crop.png",
+     "paper": "endrikat2021",
+     "loc": "Fig. 1",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "R2",
+   "sec": "R",
+   "text": "大溝槽（s+≈40）：渦掉進溝內",
+   "status": "不畫",
+   "note": "Choi 1993 Fig.26(a)、p.34。可以做成對照小圖，但不畫在我們的槳上",
+   "files": []
+  },
+  {
+   "id": "R3",
+   "sec": "R",
+   "text": "不畫展向 K-H 滾渦",
+   "status": "不畫",
+   "note": "Endrikat 2021 摘要、Fig.6、p.13、Fig.11",
+   "files": [
+    {
+     "f": "R3_endrikat2021_p2_crop.png",
+     "paper": "endrikat2021",
+     "loc": "p. 2",
+     "pub": false
+    },
+    {
+     "f": "R2R3_endrikat2021_fig6_crop.png",
+     "paper": "endrikat2021",
+     "loc": "Fig. 6",
+     "pub": false
+    },
+    {
+     "f": "R3_endrikat2021_p13_crop.png",
+     "paper": "endrikat2021",
+     "loc": "p. 13",
+     "pub": false
+    },
+    {
+     "f": "R3_endrikat2021_fig11_crop.png",
+     "paper": "endrikat2021",
+     "loc": "Fig. 11",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "R4",
+   "sec": "R",
+   "text": "溝面剪應力的顏色：溝尖最高，谷底最低",
+   "status": "畫",
+   "note": "Choi 1993 Fig.6、p.10",
+   "files": [
+    {
+     "f": "R3R4_choi1993_fig6_crop.png",
+     "paper": "choi1993",
+     "loc": "Fig. 6",
+     "pub": false
+    },
+    {
+     "f": "R3_choi1993_p10_crop.png",
+     "paper": "choi1993",
+     "loc": "p. 10",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "R5",
+   "sec": "R",
+   "text": "渦的大小：直徑約 30 wall units，中心在 y+≈20；換成我們的溝距，約為直徑 2s、中心高 1.3s",
+   "status": "畫，加註",
+   "note": "Choi 1993 p.34 引用 Kim 1987，p.26 是自己的結果。「2s 與 1.3s」是用 s+≈15 換算的推論",
+   "files": [
+    {
+     "f": "R4_choi1993_p26_crop.png",
+     "paper": "choi1993",
+     "loc": "p. 26",
+     "pub": false
+    },
+    {
+     "f": "R4_choi1993_table1_crop.png",
+     "paper": "choi1993",
+     "loc": "Table 1",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "R6",
+   "sec": "R",
+   "text": "註記：只在紊流邊界層成立；同樣的幾何在層流下無法維持二次流，引用文獻也說層流下溝槽不減阻",
+   "status": "文字註記",
+   "note": "Choi 1993 p.15、p.2（p.2 沒有文字層，無法標記）；Endrikat 2021 Fig.2",
+   "files": [
+    {
+     "f": "R6_choi1993_p15_crop.png",
+     "paper": "choi1993",
+     "loc": "p. 15",
+     "pub": false
+    },
+    {
+     "f": "R5_endrikat2021_fig2_crop.png",
+     "paper": "endrikat2021",
+     "loc": "Fig. 2",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "F1",
+   "sec": "F",
+   "text": "同一片風扇葉、同一段展長同時做波浪前緣（λ10 mm、2h 20 mm）與波浪尾緣鋸齒；比「只有前緣」在約 3/4–10 kHz 多降最大約 2 dB、平均約 1 dB，三個轉速都一樣",
+   "status": "",
+   "note": "疊加說明：「前後緣同時做」在高頻有額外降噪的實驗先例",
+   "files": [
+    {
+     "f": "F1_narayanan2024_p1_crop.png",
+     "paper": "narayanan2024",
+     "loc": "p. 1",
+     "pub": false
+    },
+    {
+     "f": "F1_narayanan2024_fig1_crop.png",
+     "paper": "narayanan2024",
+     "loc": "Fig. 1",
+     "pub": false
+    },
+    {
+     "f": "F1F2_narayanan2024_fig7_crop.png",
+     "paper": "narayanan2024",
+     "loc": "Fig. 7",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "sec": "F",
+   "text": "低頻（<1 kHz）疊加反而比只有前緣大聲：前緣單獨降 5–13 dB，疊加只降 6–8 dB → 效果不是單純相加",
+   "status": "",
+   "note": "疊加規則標 AI possible 的理由之一",
+   "files": [
+    {
+     "f": "F2_narayanan2024_p9_crop.png",
+     "paper": "narayanan2024",
+     "loc": "p. 9",
+     "pub": false
+    },
+    {
+     "f": "F1F2_narayanan2024_fig7_crop.png",
+     "paper": "narayanan2024",
+     "loc": "Fig. 7",
+     "pub": false
+    }
+   ]
+  },
+  {
+   "id": "F3",
+   "sec": "F",
+   "text": "只量噪音（風扇 1300/1600/1900 rpm，交互噪音＋自身噪音；3–8 kHz 以自身噪音為主）；沒有「只有尾緣」對照組、沒量升力阻力 → 無法拿來定 BEMT 的疊加係數",
+   "status": "",
+   "note": "BEMT 疊加仍是「直接相乘／相加」假設",
+   "files": [
+    {
+     "f": "F3_narayanan2024_p3_crop.png",
+     "paper": "narayanan2024",
+     "loc": "p. 3",
+     "pub": false
+    }
+   ]
+  }
+ ]
+}

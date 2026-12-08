@@ -6,3 +6,6 @@ __pycache__/
 .venv/
 sim/data/uiuc/
 sim/out/*.npz
+
+# rotor-lab: non-CC paper crops, uploaded only to the private claude.ai artifact
+site/rotor-lab/refs-private/

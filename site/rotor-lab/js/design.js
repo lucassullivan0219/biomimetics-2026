@@ -1,0 +1,100 @@
+/* Rotor-lab design objects: which bionic features a blade has and where (r/R ranges), shared by the BEMT
+   (station specs), the noise model (acoustic stations) and the geometry (blade.js).
+     design = { tub: {set, r0, r1} | null,              tubercle setting (A2L7.5, A4L15, A4L7.5) on r0 <= r/R <= r1
+                ser: {set, te, r0, r1, k0, k1} | null,  serration (L18, STE1, STE2), TE thickness, range; the serration
+                                                        factors k_l, k_d are computed on k0..k1 (sim/serrations.py)
+                rib: {s, r0, r1} | null }               riblet spacing (um) on the suction side, x/c 0.40-0.85
+   Same rules as design_spec / design_stations in sim/export_lab_data.py (checked by sim/test_lab_bemt.mjs).
+   Features may overlap at the same radius (fusion): tubercle polar on the (thickened) serration airfoil, times the
+   serration factors, plus the riblet dCd. The effects are assumed independent: no measurement of the combination
+   on one section was found (AI possible). On a serrated station the riblet dCd is scaled by the share of the CAD
+   band left in front of the tooth root (AI possible).
+   Works in the browser (window.LabDesign) and in Node (module.exports). */
+(function (root) {
+  'use strict';
+
+  function trapz(y, x) { var s = 0; for (var i = 1; i < x.length; i++) s += 0.5 * (y[i] + y[i - 1]) * (x[i] - x[i - 1]); return s; }
+  function interp(xs, ys, x) {
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[xs.length - 1]) return ys[ys.length - 1];
+    var i = 0; while (xs[i + 1] < x) i++;
+    return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i]);
+  }
+  var g = function (x) { return String(+x); }; // Python's f"{x:g}" for the values used here (0.4, 1, 1.5, 300)
+
+  /* serrations.span_shares + export_lab_data.serr_k: thrust/torque share of k0..k1 on the baseline, factors */
+  function serrK(lab, set, k0, k1) {
+    var sh = lab.noise.shares, rr = sh.r_over_R, dT = sh.dT_dr, dQ = sh.dQ_dr;
+    var x = [k0], t, q;
+    for (var i = 0; i < rr.length; i++) if (rr[i] >= k0 && rr[i] <= k1) x.push(rr[i]);
+    x.push(k1);
+    t = x.map(function (r) { return interp(rr, dT, r); });
+    q = x.map(function (r) { return interp(rr, dQ, r); });
+    var ft = trapz(t, x) / trapz(dT, rr), fp = trapz(q, x) / trapz(dQ, rr);
+    var d = lab.features.serration_dTdP[set];
+    return [1 + d[0] / ft, 1 + d[1] / fp];
+  }
+
+  function ribScale(lab, ser) {
+    if (!ser) return 1;
+    var c = lab.riblet.cad, x1 = Math.min(c.x1, 1 - lab.features.serrations[ser.set].A_c);
+    return Math.max(0, (x1 - c.x0) / (c.x1 - c.x0));
+  }
+
+  function inR(f, r) { return !!f && f.r0 <= r && r <= f.r1; }
+
+  /* per station [table, k_l, k_d, riblet key | null, riblet scale] on the stations rr (r/R) */
+  function stationSpec(lab, d, rr) {
+    var T = d.tub, S = d.ser, Rb = d.rib, k = [1, 1];
+    if (S) k = serrK(lab, S.set, S.k0, S.k1);
+    return rr.map(function (r, i) {
+      var hasT = inR(T, r), hasS = inR(S, r), t = hasS ? lab.features.te_mm[S.te] : null, name;
+      if (hasS && t != null) name = hasT ? 'tubthick/' + T.set + '/' + S.set + '/' + g(t) : 'thick/' + S.set + '/' + g(t);
+      else name = hasT ? 'tub/' + T.set : 'base';
+      var row = [name, hasS ? k[0] : 1, hasS ? k[1] : 1, null, 1];
+      if (inR(Rb, r)) { row[3] = g(Rb.s) + '/' + i; row[4] = ribScale(lab, hasS ? S : null); }
+      return row;
+    });
+  }
+
+  /* acoustic stations (noise.Station): TE thickness h (m), TE angle psi (deg), serration half length and wavelength (m) */
+  function stations(lab, d, rot) {
+    var geo = lab.noise.te_geom, t0 = geo.base[0], psi0 = geo.base[1], R = rot.R, S = d.ser;
+    return rot.rr.map(function (r, i) {
+      var c = rot.cr[i] * R;
+      if (!inR(S, r)) return { h: t0 * c, psi: psi0, serrH: 0, serrLam: 0, cf: 1 };
+      var s = lab.features.serrations[S.set], t = lab.features.te_mm[S.te];
+      var thick = t != null;
+      return { h: thick ? t / 1000 : t0 * c, psi: thick ? geo[S.set + '/' + g(t)][1] : psi0,
+               serrH: s.A_c * c / 2, serrLam: s.lam_c * lab.features.c_ref_mm / 1000 * (R / 0.0635), cf: 1 - s.A_c / 2 };
+    });
+  }
+
+  function preset(lab, vid) { return lab.variants[vid].design; }
+  function clone(d) { return JSON.parse(JSON.stringify(d)); }
+
+  /* URL hash part: t:A2L7.5:0.15:0.35|s:L18:0.4mm:0.35:0.95|r:300:0.45:0.95 ("-" = feature off) */
+  function encode(d) {
+    var f = function (x) { return (+x).toFixed(2).replace(/0$/, ''); };
+    return [d.tub ? 't:' + d.tub.set + ':' + f(d.tub.r0) + ':' + f(d.tub.r1) : 't-',
+            d.ser ? 's:' + d.ser.set + ':' + d.ser.te + ':' + f(d.ser.r0) + ':' + f(d.ser.r1) : 's-',
+            d.rib ? 'r:' + g(d.rib.s) + ':' + f(d.rib.r0) + ':' + f(d.rib.r1) : 'r-'].join('|');
+  }
+  function decode(lab, str) { // custom designs use the serration's own (literature) span for k_l, k_d
+    var d = { tub: null, ser: null, rib: null }, F = lab.features;
+    try {
+      str.split('|').forEach(function (p) {
+        var a = p.split(':');
+        if (a[0] === 't' && F.tubercles[a[1]]) d.tub = { set: a[1], r0: +a[2], r1: +a[3] };
+        if (a[0] === 's' && F.serrations[a[1]] && a[2] in F.te_mm) { var s = F.serrations[a[1]];
+          d.ser = { set: a[1], te: a[2], r0: +a[3], r1: +a[4], k0: s.r0, k1: s.r1 }; }
+        if (a[0] === 'r' && F.riblet_s.indexOf(+a[1]) >= 0) d.rib = { s: +a[1], r0: +a[2], r1: +a[3] };
+      });
+    } catch (e) { return null; }
+    return d;
+  }
+
+  var api = { stationSpec: stationSpec, stations: stations, serrK: serrK, ribScale: ribScale, preset: preset,
+              clone: clone, encode: encode, decode: decode };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabDesign = api;
+})(typeof window !== 'undefined' ? window : this);
