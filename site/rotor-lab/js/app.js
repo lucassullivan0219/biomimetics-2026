@@ -1,8 +1,8 @@
 /* Rotor lab: one state object; any input calls schedule() -> recompute() -> centre view and results. */
-import { createScene } from './scene.js?v=20261209c';
-import { createCards } from './cards.js?v=20261209c';
-import { buildBlade } from './blade.js?v=20261209c';
-import { GLOSSARY } from './glossary.js?v=20261209c';
+import { createScene } from './scene.js?v=20261209d';
+import { createCards } from './cards.js?v=20261209d';
+import { buildBlade } from './blade.js?v=20261209d';
+import { GLOSSARY } from './glossary.js?v=20261209d';
 import { spanChart, specChart } from './charts.js';
 
 const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise;
@@ -201,6 +201,10 @@ function viewUI() {
 }
 function placeVxl() { const sub = $('h-sub'); $('h-vxl').style.top = (sub.offsetTop + sub.offsetHeight + 8) + 'px'; } // below the (wrapping) subtitle
 new ResizeObserver(placeVxl).observe($('hero'));
+$('h-vxt').addEventListener('click', e => { // the list is folded by default: the canvas carries its own colour key, so the view stays clear
+  const u = $('h-vxl-u'), open = u.hidden; u.hidden = !open; e.currentTarget.setAttribute('aria-expanded', open);
+  e.currentTarget.textContent = open ? '收起顏色說明 ▴' : '每種顏色的意思 ▾';
+});
 $('h-ev').addEventListener('click', () => openEvidence(['tub', 'ser', 'rib'].filter(k => curFeat[k]).map(k => ({ tub: 'T', ser: 'S', rib: 'R' })[k])));
 
 // ---------- controls ----------

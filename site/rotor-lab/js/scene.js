@@ -12,8 +12,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { bladeMesh } from './blade.js?v=20261209c';
-import { createSmoke, smokeLayout } from './smoke.js?v=20261209c';
+import { bladeMesh } from './blade.js?v=20261209d';
+import { createSmoke, smokeLayout } from './smoke.js?v=20261209d';
 
 export const SLOW = 1 / 80;
 const R_M = 0.0635; // DA4002 radius, m
@@ -239,9 +239,10 @@ export function createScene(canvas, opt = {}) {
     hudCam.right = w; hudCam.top = h; hudCam.updateProjectionMatrix();
     for (const m of hud.children) m.visible = false;
     let y = h - 8;
-    for (const m of ms) { if (!m) continue; m.visible = true; m.scale.set(m.userData.w, m.userData.h, 1);
-      if (m.userData.right) { m.position.set(w - 8 - m.userData.w / 2, h - 8 - m.userData.h / 2, 0); continue; }
-      m.position.set(8 + m.userData.w / 2, y - m.userData.h / 2, 0); y -= m.userData.h + 4; }
+    const k = Math.min(1, Math.max(0.75, w / 700)); // smaller text on a phone-width canvas, still readable
+    for (const m of ms) { if (!m) continue; m.visible = true; const mw = m.userData.w * k, mh = m.userData.h * k; m.scale.set(mw, mh, 1);
+      if (m.userData.right) { m.position.set(w - 6 - mw / 2, h - 6 - mh / 2, 0); continue; }
+      m.position.set(6 + mw / 2, y - mh / 2, 0); y -= mh + 3; }
     renderer.autoClear = false; renderer.clearDepth(); renderer.render(hud, hudCam); renderer.autoClear = true;
   }
 
@@ -282,7 +283,9 @@ export function createScene(canvas, opt = {}) {
   }
   function insets(sm, x, y, w, h2, key) { // bottom-left of a panel, one box per mode
     if (!insetModes.length) return;
-    const iw = Math.min(Math.round(w * 0.27), 330), ih = Math.min(Math.round(h2 * 0.46), 190);
+    const n = insetModes.length, narrow = w < 600; // fixed aspect (no stretched circles); on a phone the boxes share the full width
+    let iw = narrow ? Math.round((w - 8 * (n + 1)) / n) : Math.min(Math.round(w * 0.27), 330), ih = Math.round(iw / 2.1);
+    const hMax = Math.round(h2 * (narrow ? 0.42 : 0.46)); if (ih > hMax) { ih = hMax; iw = Math.round(ih * 2.1); }
     insetModes.forEach((m, k) => drawInset(sm, m, x + 8 + k * (iw + 8), y + 8, iw, ih, key));
     renderer.setViewport(x, y, w, h2); renderer.setScissor(x, y, w, h2);
   }
