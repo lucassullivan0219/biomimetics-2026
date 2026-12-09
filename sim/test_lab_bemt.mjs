@@ -3,7 +3,8 @@
 //   1. js/design.js stationSpec gives the exported station spec of every preset and custom (fused) design;
 //   2. js/bemt.js thrust and power vs Python BEMT ("ref"), presets and custom designs, three model settings;
 //   3. js/noise.js dB(A) and 1/3-octave spectra vs sim/noise.py ("noise_ref"), Amiet and BPM, three observers;
-//   4. design axes B (blades), dB (pitch offset), spinner: hash round trip, old hashes, BPF = B rpm / 60.
+//   4. design axes B (blades), dB (pitch offset), spinner: hash round trip, old hashes, BPF = B rpm / 60;
+//   5. optional leading-edge turbulence noise vs sim/out/le_noise_study.json (2B baseline, V2 thin), off = unchanged.
 // Designs with 3 or 4 blades, a pitch offset or STE1 with the 0.4 mm TE (products, custom b*) form a
 // group that is reported separately; all cases use BEMT 0.2 %, noise 0.1 dB(A) (bands 0.5 dB).
 // Run: node sim/test_lab_bemt.mjs
@@ -97,5 +98,27 @@ const a = nmodel.audio(B.solve(model.build('product_v2', CASES['current@3']), 0,
 chk(a.freq.length === 24 && a.broadband.length === 24 && a.tones.length === 10 && Math.abs(a.bpf - 200) < 1e-9 &&
     a.broadband.every(Number.isFinite) && a.spl.every(Number.isFinite), 'audio export (24 bands, 10 tones, BPF 3 x 4000 / 60)');
 console.log('design axes: hash, presets, clamps, audio export checked');
+// 5. leading-edge turbulence noise (sensitivity option): JS vs sim/le_noise_study.py at the same RPM
+{
+  const le = JSON.parse(readFileSync(new URL('out/le_noise_study.json', here), 'utf8'));
+  const aw = N.AW, dba = a => 10 * Math.log10(a.reduce((s, v, i) => s + Math.pow(10, (v + aw[i]) / 10), 0));
+  let wLe = 0, wBand = 0;
+  for (const [vid, pid] of [['2B_base', 'baseline'], ['3B_p2_v2', 'product_v2_thin']]) {
+    const row = le.rows[vid], rot = model.build(pid, CASES['current@3']), st = D.stations(lab, designOf(pid), rot);
+    const s = B.solve(rot, 0, row.rpm), obs = N.observer(1, le.observer_deg_below);
+    const off = nmodel.rotorNoise(s, rot, st, obs, 'amiet'), off0 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { tu: 0, lam: 0.005 });
+    chk(off.dba === off0.dba && off.le === null, `${vid}: Tu 0 leaves the noise unchanged`);
+    for (const lm of le.lambda_mm) {
+      const z1 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { tu: 0.01, lam: lm / 1000 });
+      const z2 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { tu: 0.02, lam: lm / 1000 });
+      const py = row.le_spl_tu1pct[String(lm)];
+      const e = Math.abs(z1.leDba - dba(py)); wLe = Math.max(wLe, e);
+      wBand = Math.max(wBand, ...z1.le.map((v, i) => (py[i] > 0 ? Math.abs(v - py[i]) : 0)));
+      chk(Math.abs(z2.leDba - z1.leDba - 20 * Math.log10(2)) < 1e-6, `${vid} L${lm}: LE level scales with Tu^2`);
+      if (e > 0.3) chk(false, `LE noise ${vid} L${lm} mm: JS ${z1.leDba.toFixed(2)} vs python ${dba(py).toFixed(2)} dB(A)`);
+    }
+  }
+  console.log(`LE turbulence noise: worst ${wLe.toFixed(3)} dB(A) (limit 0.3), worst band ${wBand.toFixed(2)} dB, off = unchanged`);
+}
 console.log(fails ? `FAIL (${fails})` : 'OK');
 process.exit(fails ? 1 : 0);

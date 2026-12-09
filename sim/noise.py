@@ -45,6 +45,26 @@ Alternative TBL-TE model (NoiseOptions(te_model="amiet"), card BIO-20261130-1854
   within -6/+10 dB (Amiet flatter at high frequency). A port of OpenFAST's TNO-Blake model was tried first and gave
   levels ~30 dB below BPM on the same case, so it was dropped (bug in our port or in the inputs, not traced).
 
+Leading-edge turbulence-interaction noise (optional, NoiseOptions(le_tu > 0); sensitivity analysis only, card
+  BIO-20261210-0052). Off by default, so every result above is unchanged.
+  Amiet 1975 (J. Sound Vib. 41, 407) far field of an airfoil in homogeneous isotropic turbulence, in the form
+    S_pp(x, w) = (rho w b x3 / (c0 S0^2))^2 pi U d |L|^2 Phi_ww(w/U, k2),  k2 = w x2 / (c0 S0),  d = half span,
+  one-sided band p^2 = 2 * int S_pp dw. |L|^2: Amiet's high-frequency form (1/pi^2) 2 / ((K1b + beta^2 mu_b) Th1)
+  |E*(2 Th1)|^2, Th1 = mu_b (1 - x1/S0), for mu_b = K1b M / beta^2 > pi/4; below it a Sears-type
+  1 / (beta^2 (1 + 2 pi K1b / beta^2)) (written from memory of the standard form: AI likely; Amiet 1975 not read).
+  Phi_ww: von Karman, as written in Lyu & Azarpeyvand 2017 (JFM 826, arXiv:1706.04509, Eqs. 3.1-3.2, read
+  2026-12-10): Phi = 4 u'^2 / (9 pi ke^2) (k1^2 + k2^2)/ke^2 / (1 + (k1^2 + k2^2)/ke^2)^(7/3),
+  ke = sqrt(pi) Gamma(5/6) / (Lambda Gamma(1/3)). u' = le_tu * W (local relative speed), as OpenFAST's InflowNoise
+  uses TI times the element speed; Lambda = le_scale (streamwise integral scale, m), the same at every element.
+  Check against Narayanan et al. 2015 (Phys. Fluids 27, 025109) Fig. 4 Amiet curve (flat plate c 0.15 m, span 0.45 m,
+  U 60 m/s, Tu 2.5 %, Lambda 6 mm, 1.2 m overhead): same peak and dip frequencies, our level 3-4 dB lower (not traced).
+  Sinusoidal leading edge (tubercles) on a station (Station.le_h = amplitude A, le_lam = wavelength): reduction
+  dPWL(f) = 10 log10(St_h) + 10 dB, St_h = f h / U, the upper limit at the optimum wavelength lambda = 4 Lambda_t
+  (Chaitanya et al. 2017, JFM 818, Sec. 4.1, read 2026-12-10), minus a coherence penalty 10 log10(coth(x/2)/coth(2))
+  for x = lambda / Lambda_t < 4, the infinite-span sum of Chaitanya's Eq. 4.6; Lambda_t = Lambda / 2 (isotropic,
+  as in their Sec. 3.5). Never below 0 dB (no increase modelled). The penalty mapping and its use on a rotating
+  blade are our simplifications (AI possible).
+
 Simplifications: hover or axial flight only; no Doppler shift between rotating source and observer; elements
 compact; incoherent sum; free field; air at 15 C (c0 343 m/s).
 """
@@ -284,6 +304,8 @@ class Station:
     serr_lam: float = 0.0  # serration wavelength, m
     lblvs: bool = True  # keep laminar vortex shedding on this station
     chord_factor: float = 1.0  # mean chord / original chord (teeth cut into the chord)
+    le_h: float = 0.0  # leading-edge tubercle amplitude A (half peak-to-peak), m (0 = straight LE)
+    le_lam: float = 0.0  # leading-edge tubercle wavelength, m
 
 
 @dataclass
@@ -300,6 +322,8 @@ class NoiseOptions:
     te_model: str = "bpm"  # "bpm": BPM TBL-TE; "amiet": Amiet TE theory + wall-pressure model + NeuralFoil TE BL
     wps: str = "rozenberg"  # wall-pressure model for te_model="amiet": "rozenberg" (with pressure gradient) or "goody"
     te_fn: object = field(default=None, repr=False)  # neuralfoil_te_table(...) result, needed for te_model="amiet"
+    le_tu: float = 0.0  # inflow turbulence intensity u'/W for LE turbulence-interaction noise (0 = off)
+    le_scale: float = 0.005  # inflow integral length scale Lambda, m
 
 
 def observer(dist: float, below_deg: float) -> np.ndarray:
@@ -318,7 +342,8 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
     edges = np.concatenate([[rotor.hub_r_over_R * R if rotor.hub_r_over_R else r[0]], (r[1:] + r[:-1]) / 2, [R]])
     dr = np.diff(edges)
     psi_az = np.linspace(0, 2 * np.pi, opt.n_az, endpoint=False)
-    p2 = {k: np.zeros_like(f) for k in ("tbl_p", "tbl_s", "tbl_a", "tbl_amiet", "lblvs", "blunt", "tip")}
+    keys = ("tbl_p", "tbl_s", "tbl_a", "tbl_amiet", "lblvs", "blunt", "tip") + (("le",) if opt.le_tu > 0 else ())
+    p2 = {k: np.zeros_like(f) for k in keys}
     te_info = []
     for i, e in enumerate(els):
         st = stations[i]
@@ -342,6 +367,9 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
         lv = lblvs(f, a_bpm, c, U, dr[i], dp) if st.lblvs else np.full_like(f, -100.0)
         bl = blunt(f, c, U, dr[i], st.h_te, st.psi, dss, dsp)
         ratio = serration_ratio(f, U, st.serr_h, st.serr_lam, opt.uc_frac, opt.b_c) if st.serr_h > 0 else 1.0
+        if opt.le_tu > 0:
+            le_src = amiet_le_sources(f, U, opt.le_tu * U, opt.le_scale)
+            le_red = 10 ** (-le_reduction_db(f, U, st.le_h, st.le_lam, opt.le_scale) / 10)
         M = U / C0
         beta = np.radians(rotor.beta_deg[i])
         acc = {k: np.zeros_like(f) for k in p2}
@@ -364,6 +392,8 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
             acc["tbl_a"] += 10 ** ((sa + g_te) / 10) * ratio
             if amiet:
                 acc["tbl_amiet"] += amiet_band_p2(src, U, c, dr[i], dx, dy, dz) / P_REF**2 * ratio
+            if opt.le_tu > 0:
+                acc["le"] += amiet_le_band_p2(le_src, U, c, dr[i], dx, dy, dz) / P_REF**2 * le_red
             acc["lblvs"] += 10 ** ((lv + g_h) / 10)
             acc["blunt"] += 10 ** ((bl + g_h) / 10)
             if opt.tip and i == len(els) - 1:
@@ -605,3 +635,55 @@ def amiet_band_p2(src: dict, U: float, c: float, L: float, x1: float, x2: float,
     I2 = amiet_te_radiation(w, U, src["uc"], c, x1, x3, S0)
     spp = (w * (c / 2) * x3 / (2 * np.pi * C0 * S0**2)) ** 2 * (L / 2) * I2 * src["ly"] * src["phi"]
     return np.sum(spp * src["dw"], axis=1)
+
+
+# ---------- leading-edge turbulence-interaction noise (sensitivity option, see the module docstring) ----------
+
+def von_karman_ke(lam: float) -> float:
+    from scipy.special import gamma
+
+    return np.sqrt(np.pi) * gamma(5 / 6) / (lam * gamma(1 / 3))
+
+
+def amiet_le_sources(f, U: float, urms: float, lam: float, n_sub: int = 5) -> dict:
+    """Sub-band grid for the LE model: w (n_band, n_sub), dw, u', ke."""
+    fb = np.asarray(f, float)
+    lo, hi = fb * 2 ** (-1 / 6), fb * 2 ** (1 / 6)
+    t = (np.arange(n_sub) + 0.5) / n_sub
+    fs = lo[:, None] * (hi / lo)[:, None] ** t[None, :]
+    dw = 2 * np.pi * (hi - lo)[:, None] / n_sub * np.ones_like(t)[None, :]
+    return {"w": 2 * np.pi * fs, "dw": dw, "urms": urms, "ke": von_karman_ke(lam)}
+
+
+def amiet_le_l2(w, U: float, c: float, x1: float, S0: float):
+    """|L|^2 of Amiet 1975 (k2 = 0 response): high-frequency form for mu_b > pi/4, Sears-type form below."""
+    M = U / C0
+    b2 = 1 - M**2
+    Kb = w * (c / 2) / U
+    mub = Kb * M / b2
+    th1 = np.maximum(mub * (1 - x1 / S0), 1e-12)
+    hf = 2 / (np.pi**2 * (Kb + b2 * mub) * th1) * np.abs(fresnel_estar(2 * th1)) ** 2
+    lf = 1 / (b2 * (1 + 2 * np.pi * Kb / b2))
+    return np.where(mub > np.pi / 4, hf, lf)
+
+
+def amiet_le_band_p2(src: dict, U: float, c: float, L: float, x1: float, x2: float, x3: float) -> np.ndarray:
+    """Band mean-square pressure (Pa^2) per 1/3-octave band from Amiet's LE theory; L = element span (d = L/2)."""
+    M = U / C0
+    S0 = np.sqrt(x1**2 + (1 - M**2) * (x2**2 + x3**2))
+    w, ke, u = src["w"], src["ke"], src["urms"]
+    k1, k2 = w / U, w * x2 / (C0 * S0)
+    kk = (k1**2 + k2**2) / ke**2
+    phi = 4 * u**2 / (9 * np.pi * ke**2) * kk / (1 + kk) ** (7 / 3)
+    spp = (RHO * w * (c / 2) * x3 / (C0 * S0**2)) ** 2 * np.pi * U * (L / 2) * amiet_le_l2(w, U, c, x1, S0) * phi
+    return 2 * np.sum(spp * src["dw"], axis=1)
+
+
+def le_reduction_db(f, U: float, h: float, lam_s: float, lam: float) -> np.ndarray:
+    """Tubercle (sinusoidal LE) reduction of LE turbulence-interaction noise, dB >= 0 (Chaitanya et al. 2017)."""
+    f = np.asarray(f, float)
+    if h <= 0 or lam_s <= 0:
+        return np.zeros_like(f)
+    x = lam_s / (lam / 2)
+    pen = 10 * np.log10((1 / np.tanh(x / 2)) / (1 / np.tanh(2.0))) if x < 4 else 0.0
+    return np.maximum(0.0, 10 * np.log10(np.maximum(f * h / U, 1e-12)) + 10 - pen)

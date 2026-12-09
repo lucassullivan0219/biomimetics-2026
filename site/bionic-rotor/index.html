@@ -773,6 +773,7 @@ uv run python sim/export_site_data.py</pre>
       <li>BPM 在 Re 0.2–2.2 萬是外插；第 5 節公式來自 OpenFAST 的實作，還沒跟原文逐式對照。<span class="tag">OPEN：需取得 RP-1218 原文逐式核對</span></li>
       <li>鋸齒修正是 Lyu 模型的簡化版，只會降噪不會增噪；實測常見高頻反而變吵。<span class="tag">AI possible</span></li>
       <li>沒有馬達、非定常負載、地面反射，所以絕對 dB 不能跟實測比，只能看差值。<span class="tag">AI likely</span></li>
+      <li><b>進氣紊流沒算進主模型：</b>主模型假設吸進來的空氣是乾淨的，只算尾緣噪音。另外做了前緣紊流噪音的敏感度分析：Amiet 1975 前緣理論加 von Kármán 紊流頻譜，紊流強度 Tu 0.5–5%、尺度 Λ 1–20 mm，瘤突降噪用 Chaitanya 等 2017 量到的上限。結果：Tu 只要 0.5%，前緣噪音就比乾淨進氣的總噪音高 9–12 dB；這時 V2 葉根瘤突的效果只有 0.00–0.01 dB，3 葉＋2° 的同推力降幅從 6.6 dB 縮到 2.4–3.6 dB，V2 從 6.9 dB 縮到 2.2–3.3 dB。<span class="tag">SIM le_noise_study.py 2026-12-10</span> 懸停小槳實際吸進多少紊流沒有量測資料，所以本頁主數字不改；實測的降噪若明顯小於模擬，進氣紊流是第一個要查的原因。<span class="tag">AI likely：前緣噪音隨 Tu² 增加，0.5% 就成為主要聲源</span> 公式、核對與完整數字在<a href="../rotor-lab/">旋翼實驗室</a>左欄「進氣紊流（敏感度）」的說明。</li>
       <li>代理槳只是把 DA4002 放大，跟 Li、Candeloro 的真實槳形不同。<span class="tag">AI possible</span></li>
     </ul>
     <p><small>程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py"><code>sim/noise.py</code></a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_study.py"><code>sim/noise_study.py</code></a>（4 核心約 8.5 分鐘；<code>--te amiet</code> 約 7 分鐘）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py"><code>sim/noise_amiet_valid.py</code></a>（Li 2018 驗證）。</small></p>

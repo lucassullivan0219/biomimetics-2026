@@ -69,8 +69,18 @@
     return rows;
   }
 
-  /* acoustic stations (noise.Station): TE thickness h (m), TE angle psi (deg), serration half length and wavelength (m) */
+  /* acoustic stations (noise.Station): TE thickness h (m), TE angle psi (deg), serration half length and wavelength (m),
+     tubercle amplitude leH and wavelength leLam (m; A_c and lam_c times the local chord, used only by the optional
+     leading-edge turbulence noise) */
   function stations(lab, d, rot) {
+    var T = d.tub, F = T ? lab.features.tubercles[T.set] : null;
+    return stationsTE(lab, d, rot).map(function (s, i) {
+      var r = rot.rr[i], c = rot.cr[i] * rot.R * s.cf, on = F && r >= T.r0 && r <= T.r1;
+      s.leH = on ? F.A_c * c : 0; s.leLam = on ? F.lam_c * c : 0;
+      return s;
+    });
+  }
+  function stationsTE(lab, d, rot) {
     var geo = lab.noise.te_geom, t0 = geo.base[0], psi0 = geo.base[1], R = rot.R, S = d.ser;
     return rot.rr.map(function (r, i) {
       var c = rot.cr[i] * R;

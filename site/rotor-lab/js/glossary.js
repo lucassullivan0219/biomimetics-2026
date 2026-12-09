@@ -61,6 +61,23 @@ export const GLOSSARY = {
 <p><b>限制</b>：只有懸停或軸向飛行；沒有都卜勒效應；自由場；頻帶非相干相加。Amiet 用的尾緣邊界層表（NeuralFoil）固定在 n<sub>crit</sub> 3；左邊改成 9 時，BEMT 會換，但噪音的邊界層不換〔AI likely：差異小於模型本身的誤差〕。</p>`,
     s: [RP, LI, 'Amiet 1976；Roger &amp; Moreau 2005（未讀原文，依 Rottmayer 2023 重寫：AI likely）'] },
 
+  tu: { t: '進氣紊流（敏感度分析）', b: `
+<p>本頁主要模型只算「葉片自己的邊界層」在尾緣發出的聲音，也就是假設吸進來的空氣是乾淨的。如果進氣本身就亂（房間氣流、旁邊的槳、自己的尾流繞回來），亂流打到<b>前緣</b>會多出另一種寬頻噪音：前緣紊流交互作用噪音。文獻說瘤突能降噪，多半指的是這一種。</p>
+<p><b>怎麼描述紊流</b>：用兩個數字。強度 Tu＝速度擾動的均方根 u′ 除以葉片看到的風速 W；尺度 Λ＝紊流渦旋的平均大小（積分長度尺度）。頻譜假設是均向紊流的 von Kármán 形式〔REF：<a href="https://arxiv.org/abs/1706.04509" target="_blank" rel="noopener">Lyu &amp; Azarpeyvand 2017</a> 式 3.1–3.2〕。這裡 u′＝Tu×每段葉素自己的 W，和 OpenFAST 的做法一樣〔REF：OpenFAST AeroAcoustics.f90 InflowNoise〕。</p>
+<p><b>模型</b>：每段葉素各用 Amiet 1975 前緣理論算一次，再加總所有葉片與方位角。瘤突（波浪前緣）的降噪用 Chaitanya 等 2017 在最佳波長量到的上限 10 log<sub>10</sub>(f h/U)+10 dB（h＝瘤突振幅），波長比 4 倍橫向紊流尺度短時，再扣掉相鄰波谷聲源同相疊加的損失〔REF：<a href="https://doi.org/10.1017/jfm.2017.141" target="_blank" rel="noopener">Chaitanya et al. 2017, JFM 818</a> 第 4.1–4.2 節〕。把平板風洞結果套到旋轉小槳是我們的簡化〔AI possible：葉片很小、轉速低，超出實驗範圍〕。</p>
+<p><b>核對</b>：同一套公式算 Narayanan 等 2015 的平板案例（Tu 2.5%、Λ 6 mm、60 m/s、正上方 1.2 m），峰值與干涉凹谷的頻率對得上，位準比論文圖 4 的 Amiet 曲線低 3–4 dB，原因還沒追出〔SIM：noise.py amiet_le_band_p2，2026-12-10〕。</p>
+<p><b>結果</b>（同推力、45°、1 m，Tu 0.5–5%、Λ 1–20 mm）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/le_noise_study.py" target="_blank" rel="noopener">sim/le_noise_study.py</a>，2026-12-10〕：</p>
+<ul><li>Tu 只要 0.5%，前緣噪音就比乾淨進氣的總噪音高 9–12 dB，變成主要聲源；Tu 5% 時高 29–32 dB。</li>
+<li>V2 的瘤突只在葉根、高度約 0.3 mm：效果 0.00–0.01 dB，等於沒有。葉根風速低，前緣噪音本來就小；瘤突的波長（約 1.1 mm）也比紊流尺度小很多，相鄰聲源會同相疊加。</li>
+<li>瘤突改成全葉展：A2 λ7.5 反而大聲 0.5–0.8 dB（瘤突翼型推力較低，要轉快才同推力）；較大的 A4 λ15 只有在 Λ 1 mm 時安靜 0.24 dB，Λ ≥ 2 mm 時大聲 0.6–1.1 dB。</li>
+<li>3 葉＋2° 槳距相對原槳仍然安靜 2.4–3.6 dB，V2 安靜 2.2–3.3 dB，但比乾淨進氣時的 6.6／6.9 dB 少一半以上。</li></ul>
+<p><b>限制</b>：懸停小槳實際吸進多少紊流，這個專案沒有量測，也沒找到資料，所以這裡只當敏感度分析，不改本頁的主要數字（預設「無」）。</p>`,
+    s: ['Amiet 1975, J. Sound Vib. 41, 407–420（原文未讀；公式依標準寫法：AI likely）',
+        '<a href="https://doi.org/10.1063/1.4907798" target="_blank" rel="noopener">Narayanan et al. 2015, Phys. Fluids 27, 025109</a>',
+        '<a href="https://doi.org/10.1017/jfm.2017.141" target="_blank" rel="noopener">Chaitanya et al. 2017, JFM 818, 435–464</a>',
+        '<a href="https://arxiv.org/abs/1706.04509" target="_blank" rel="noopener">Lyu &amp; Azarpeyvand 2017, arXiv:1706.04509</a>',
+        '程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py" target="_blank" rel="noopener">sim/noise.py</a>（amiet_le_band_p2、le_reduction_db）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/le_noise_study.py" target="_blank" rel="noopener">sim/le_noise_study.py</a>'] },
+
   obs: { t: '麥克風位置（1 m）', b: `
 <p>噪音是在離槳中心 1 m 的一個點算的。<b>槳盤面</b>：和槳葉在同一平面；<b>45°</b>：往下 45°；<b>正下方</b>：在轉軸上、出風那一側。尾緣噪音與旋轉音的指向性不同，所以不同位置的差值不一樣。</p>`,
     s: ['程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py" target="_blank" rel="noopener">sim/noise.py</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/export_lab_data.py" target="_blank" rel="noopener">sim/export_lab_data.py</a>'] },

@@ -2,7 +2,7 @@
 import { createScene } from './scene.js?v=20261209q';
 import { createCards } from './cards.js?v=20261209q';
 import { buildBlade } from './blade.js?v=20261209q';
-import { GLOSSARY } from './glossary.js?v=20261209q';
+import { GLOSSARY } from './glossary.js?v=20261210b';
 import { spanChart, specChart } from './charts.js?v=20261209q';
 
 const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise, LA = window.LabAudio;
@@ -42,7 +42,7 @@ const TIPS = { // one-line hover text for each explained term (the "?" opens the
   bemt: 'BEMT：把葉片切成很多小段，每段用翼型資料算升力和阻力，再加總成推力和功率', preset: 'BEMT 的設定組合：目前模型是對過風洞實測的版本',
   ncrit: 'n_crit：葉面氣流多容易從平順變成紊亂；數字越小越容易', dcd: 'ΔCd：每一段的阻力再加上這個常數，讓模擬功率對上風洞實測',
   snel: 'Snel：旋轉的葉片根部比靜止翼型晚失速，這是那個修正', prandtl: 'Prandtl：葉尖和葉根附近推力會變小，這是那個修正',
-  stations: '葉片切成幾段來算', noise: 'Amiet：尾緣噪音的理論模型（本頁主要模型）；BPM：NASA 的經驗公式（對照用）',
+  stations: '葉片切成幾段來算', tu: '進氣本身有多亂：預設「無」＝乾淨進氣；開了會多算前緣紊流噪音（敏感度分析，真實值沒有實測）', noise: 'Amiet：尾緣噪音的理論模型（本頁主要模型）；BPM：NASA 的經驗公式（對照用）',
   obs: '麥克風離槳 1 m，放在哪個方向', mode: '同轉速：兩支槳轉一樣快再比；同推力：調設計的轉速，讓推力和原槳一樣再比',
   rpm: '每分鐘轉幾圈', vel: '往上飛的速度；0＝懸停', db: '額外槳距偏移：使用者另外加的角度，原槳和設計都加；設計本身的槳距已內建',
   thrust: '推力：槳把機體往上推的力', power: '功率：轉動這支槳要花的電力', fm: 'FM：懸停效率，越接近 1 越省電', eta: 'η：前進飛行時的效率',
@@ -118,7 +118,9 @@ const OBS_LABEL = { plane: '槳盤面', '45below': '45°', axis: '正下方' };
 const S = { design: 'baseline', preset: 'current', nCrit: 3, dcd: lab.defaults.dcd, snel: true, tipLoss: true, stations: 40,
   noise: 'amiet', obs: '45below', mode: 'rpm', rpm: 5000, V: 0, dB: 0,
   tub: 'A2L7.5', ser: 'L18', te: 'thin', rib: '300', comboSer: 'L18-0.4mm', rt: '0.35', tab: '0', shade: 'dT', view: 'cmp',
-  t3: 'fuse', d3: T3.fuse(), last3: {}, v2te: 'thin', snd: 'off' };
+  t3: 'fuse', d3: T3.fuse(), last3: {}, v2te: 'thin', snd: 'off', tu: '0', lam: '5' };
+// optional inflow turbulence for the leading-edge noise (js/noise.js); null = clean inflow (default, main numbers)
+const INF = () => (+S.tu > 0 ? { tu: +S.tu / 100, lam: +S.lam / 1000 } : null);
 
 
 function vid(design = S.design) {
@@ -424,7 +426,7 @@ function recompute() {
 
   // noise: js/noise.js on the same BEMT solutions (Amiet or BPM, 1/3-octave bands, A-weighted)
   const t1 = performance.now(), obs = NZ.observer(lab.noise.distance_m, lab.noise.observers[S.obs]);
-  const nz = (sol, rot, d) => { if (!sol) return null; try { const r = nmodel.rotorNoise(sol, rot, D.stations(lab, d, rot), obs, S.noise); return isFinite(r.dba) ? r : null; } catch (e) { return null; } };
+  const nz = (sol, rot, d) => { if (!sol) return null; try { const r = nmodel.rotorNoise(sol, rot, D.stations(lab, d, rot), obs, S.noise, INF()); return isFinite(r.dba) ? r : null; } catch (e) { return null; } };
   const nB = nz(sB, rotB, dBase), nV0 = isBase ? nB : nz(sV0, rotV, dV), nVT = isBase ? nB : sVT === sV0 ? nV0 : nz(sVT, rotV, dV);
   const nV = S.mode === 'thrust' && sVT ? nVT : nV0, msN = performance.now() - t1;
 
@@ -437,7 +439,7 @@ function recompute() {
   const row = (k, u, b, v, dec, dTxt, dCls, g) => `<tr><td><span data-g="${g}">${k} <small>${u}</small></span></td><td class="b">${fx(b, dec)}</td><td class="v">${isBase ? '' : fx(v, dec)}</td><td class="${isBase ? 'z' : dCls}">${isBase ? '' : dTxt}</td></tr>`;
   const rel = (v, b) => v / b - 1;
   const nd = nV && nB ? nV.dba - nB.dba : NaN;
-  const cond = `${S.mode === 'thrust' ? '同推力（調轉速）' : '同轉速'} · 麥克風 ${OBS_LABEL[S.obs]} · ${S.noise === 'amiet' ? 'Amiet' : 'BPM'}`;
+  const cond = `${S.mode === 'thrust' ? '同推力（調轉速）' : '同轉速'} · 麥克風 ${OBS_LABEL[S.obs]} · ${S.noise === 'amiet' ? 'Amiet' : 'BPM'}${+S.tu > 0 ? ` · 進氣紊流 ${S.tu}%、Λ ${S.lam} mm` : ''}`;
   $('kpi').innerHTML = `<tr><th title="${cond}">${S.mode === 'thrust' ? '同推力' : '同轉速'}</th><th>原槳</th><th title="${dName}">${isBase ? '' : dShort}</th><th>${isBase ? '' : '差'}</th></tr>` +
     (trimmed ? `<tr><td><span data-g="thrust">推力 <small>N</small></span></td><td class="b">${fx(sB.T, 3)}</td><td class="z" colspan="2" title="同推力比較：把 ${dShort} 的轉速調到推力和原槳一樣">相同（已調轉速）</td></tr>`
              : row('推力', 'N', sB.T, sV.T, 3, pct(rel(sV.T, sB.T)), cls(rel(sV.T, sB.T), true), 'thrust')) +
@@ -451,13 +453,13 @@ function recompute() {
   const t2 = performance.now(), te = !isBase && S.noise === 'amiet' ? sameTE(dV) : null;
   let dTE = NaN;
   if (te && nVT) {
-    try { const rT = model.build(te.specs, o), sT = B.trim(rT, S.V, sB.T); const nT = sT && nmodel.rotorNoise(sT, rT, te.stations(rT), obs, S.noise); if (nT && isFinite(nT.dba)) dTE = nVT.dba - nT.dba; }
+    try { const rT = model.build(te.specs, o), sT = B.trim(rT, S.V, sB.T); const nT = sT && nmodel.rotorNoise(sT, rT, te.stations(rT), obs, S.noise, INF()); if (nT && isFinite(nT.dba)) dTE = nVT.dba - nT.dba; }
     catch (e) { dTE = NaN; }
   }
   let pv = null;
   if (S.design === 'v2' && S.v2te === 'thin' && S.noise === 'amiet' && nB) try {
     const dP = designOf('product_v2'), rP = model.build('product_v2', o), sP = B.trim(rP, S.V, sB.T), nP = nz(sP, rP, dP), tP = sameTE(dP);
-    const rT = model.build(tP.specs, o), sT = B.trim(rT, S.V, sB.T), nT = sT && nmodel.rotorNoise(sT, rT, tP.stations(rT), obs, S.noise);
+    const rT = model.build(tP.specs, o), sT = B.trim(rT, S.V, sB.T), nT = sT && nmodel.rotorNoise(sT, rT, tP.stations(rT), obs, S.noise, INF());
     if (nP && nT && isFinite(nT.dba)) pv = { te: tP.te, d0: nP.dba - nB.dba, dTE: nP.dba - nT.dba };
   } catch (e) { pv = null; }
   const msT = performance.now() - t2;
@@ -537,6 +539,7 @@ function headline(isBase, dN, dTE, te, sVT, pv) {
   $('h-name').textContent = h;
   caveat = !isBase && sVT && sVT.rpm < 4950 && S.noise === 'amiet' ? '模擬；轉速低於模型驗證範圍，低轉速時模型可能低估噪音。' : !isBase ? '模擬結果。' : '';
   // V2 thin: the version that can be printed has a 0.4 mm TE; say in one line how it compares (same equal-thrust model)
+  if (+S.tu > 0) caveat = '含前緣紊流噪音（進氣紊流 ' + S.tu + '%、Λ ' + S.lam + ' mm；敏感度分析，真實進氣紊流沒有實測）。' + (caveat ? '<br>' + caveat : '');
   if (pv) caveat += `<br>列印版（${TE_LABEL[pv.te]} 尾緣）比原槳${pv.d0 > 0 ? "吵" : "安靜"} ${Math.abs(pv.d0).toFixed(2)} dB，${pv.dTE < 0 ? '只比同厚度原槳安靜' : '比同厚度原槳也吵'} ${Math.abs(pv.dTE).toFixed(2)}\u00a0dB。`;
   $('h-sub').innerHTML = (caveat ? `<b>${caveat}</b>` : '') + esc(subTxt);
 }

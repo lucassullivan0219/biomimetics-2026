@@ -5,7 +5,10 @@
    - Amiet TE model (main): Amiet 1976 / Roger & Moreau 2005 main term with Rozenberg 2012 wall pressure and the
      NeuralFoil TE boundary layer (tables in data/lab.json, base SDA1075, n_crit 3);
    - serration PSD ratio (Lyu, Azarpeyvand & Sinayoko 2016 form) on serrated stations;
-   - Gutin steady-loading tones from thrust and torque.
+   - Gutin steady-loading tones from thrust and torque;
+   - optional leading-edge turbulence-interaction noise (sensitivity only, off by default): Amiet 1975 with a
+     von Karman spectrum, u' = Tu x local W, integral scale Lambda; sinusoidal-LE (tubercle) reduction after
+     Chaitanya et al. 2017 (upper limit 10 log10(f h / U) + 10 dB, minus a coherence penalty for lambda < 4 Lambda_t).
    Blade count: rot.B (LabBEMT.Model.build: 2, 3 or 4) everywhere: broadband sum over B blades, Gutin harmonics at
    m B rpm / 60 with J_mB; the twist rot.beta (pitch offset included) sets the blade-frame directivity.
    For an audio synth: rotorNoise also returns the unweighted / A-weighted broadband and total band levels and the
@@ -247,6 +250,40 @@
   }
 
   // ---------- tables (data/lab.json noise.*) ----------
+  /* leading-edge turbulence-interaction noise (python: amiet_le_sources / amiet_le_band_p2 / le_reduction_db) */
+  var KE_C = 0.7468342002221866; // sqrt(pi) Gamma(5/6) / Gamma(1/3)
+  function leGrid(ns) {
+    var n = NB * ns, w = new Float64Array(n), dw = new Float64Array(n);
+    for (var b = 0; b < NB; b++) {
+      var lo = FREQ[b] * Math.pow(2, -1 / 6), hi = FREQ[b] * Math.pow(2, 1 / 6);
+      for (var k = 0; k < ns; k++) { var t = (k + 0.5) / ns; w[b * ns + k] = 2 * PI * lo * Math.pow(hi / lo, t); dw[b * ns + k] = 2 * PI * (hi - lo) / ns; }
+    }
+    return { w: w, dw: dw, ns: ns };
+  }
+  function leBand(g, U, urms, lam, c, L, x1, x2, x3) { // band p^2 (Pa^2), one element, one blade
+    var M = U / C0, b2 = 1 - M * M, S0 = Math.sqrt(x1 * x1 + b2 * (x2 * x2 + x3 * x3)), ke = KE_C / lam, out = new Float64Array(NB);
+    for (var i = 0; i < g.w.length; i++) {
+      var w = g.w[i], k1 = w / U, k2 = w * x2 / (C0 * S0), kk = (k1 * k1 + k2 * k2) / (ke * ke);
+      var phi = 4 * urms * urms / (9 * PI * ke * ke) * kk / Math.pow(1 + kk, 7 / 3);
+      var Kb = w * (c / 2) / U, mub = Kb * M / b2, l2;
+      if (mub > PI / 4) {
+        var th1 = Math.max(mub * (1 - x1 / S0), 1e-12), e = estar(2 * th1);
+        l2 = 2 / (PI * PI * (Kb + b2 * mub) * th1) * (e[0] * e[0] + e[1] * e[1]);
+      } else l2 = 1 / (b2 * (1 + 2 * PI * Kb / b2));
+      var a = RHO * w * (c / 2) * x3 / (C0 * S0 * S0);
+      out[(i / g.ns) | 0] += 2 * a * a * PI * U * (L / 2) * l2 * phi * g.dw[i];
+    }
+    return out;
+  }
+  function leReduction(U, h, lamS, lam) { // tubercle reduction, dB >= 0 per band
+    var out = new Float64Array(NB);
+    if (!(h > 0) || !(lamS > 0)) return out;
+    var x = lamS / (lam / 2), coth = function (z) { return 1 / Math.tanh(z); };
+    var pen = x < 4 ? 10 * Math.log10(coth(x / 2) / coth(2)) : 0;
+    for (var b = 0; b < NB; b++) out[b] = Math.max(0, 10 * Math.log10(Math.max(FREQ[b] * h / U, 1e-12)) + 10 - pen);
+    return out;
+  }
+
   function Bilin(A, L, grid) { this.A = A; this.L = L; this.g = grid; }
   Bilin.prototype.at = function (a, re) {
     var A = this.A, L = this.L, g = this.g;
@@ -306,7 +343,8 @@
      Returns {freq, spl (total per 1/3-octave band, dB re 20 uPa, unweighted), splA (A-weighted), dba (OASPL dB(A)),
               broadband, broadbandA (per band, without tones), tones: [{f (Hz), spl (dB), splA (dB(A))}] Gutin
               harmonics m = 1..10, bpf (Hz) = B rpm / 60, B}. */
-  Model.prototype.rotorNoise = function (sol, rot, st, obs, model) {
+  Model.prototype.rotorNoise = function (sol, rot, st, obs, model, inflow) {
+    var le = inflow && inflow.tu > 0 ? inflow : null, leG = le ? leGrid(this.N.opts.n_sub || 5) : null, pLE = new Float64Array(NB);
     var o = this.N.opts, R = rot.R, B = rot.B, els = sol.els, n = els.length, amiet = model === 'amiet';
     var r = els.map(function (e) { return e.r; });
     var edges = [rot.hub ? rot.hub * R : r[0]];
@@ -327,6 +365,7 @@
       var lv = lblvs(ab, c, U, L, dp), bl = blunt(c, U, L, s.h, s.psi, dss, dsp);
       var ratio = s.serrH > 0 ? serrRatio(U, s.serrH, s.serrLam, o.uc_frac, o.b_c) : null;
       var tp = i === n - 1 ? tip(ab, c, U) : null;
+      var leR = le ? leReduction(U, s.leH || 0, s.leLam || 0, le.lam) : null;
       var M = U / C0, beta = rot.beta[i] * PI / 180, cb = Math.cos(beta), sb = Math.sin(beta);
       var acc = new Float64Array(NB);
       for (var k = 0; k < naz; k++) {
@@ -338,6 +377,7 @@
         var ph = Math.acos(clip(dy / Math.max(Math.hypot(dy, dz), 1e-12), -1, 1));
         var gh = 10 * lg(dHigh(th, ph, M) / (dist * dist)), gl = 10 * lg(dLow(th, ph, M) / (dist * dist));
         var am = amiet ? amietBand(src, U, c, L, dx, dy, dz, o.b_c) : null;
+        if (le) { var lb = leBand(leG, U, le.tu * U, le.lam, c, L, dx, dy, dz); for (var jl = 0; jl < NB; jl++) pLE[jl] += B * lb[jl] / (P_REF * P_REF) * Math.pow(10, -leR[jl] / 10) / naz; }
         for (var j = 0; j < NB; j++) {
           var rt = ratio ? ratio[j] : 1, v = 0;
           if (amiet) v += am[j] / (P_REF * P_REF) * rt;
@@ -356,22 +396,23 @@
       var j = 0; while (j < ed.length && ed[j] < t[0]) j++; j -= 1; // numpy searchsorted (left) - 1
       if (j >= 0 && j < NB) tonal[j] += t[1] * t[1] / (P_REF * P_REF);
     });
-    var spl = [], splA = [], bb = [], bbA = [];
+    var spl = [], splA = [], bb = [], bbA = [], leS = le ? [] : null;
     for (var b = 0; b < NB; b++) {
+      if (le) { leS.push(10 * lg(pLE[b])); p2[b] += pLE[b]; }
       spl.push(10 * lg(p2[b] + tonal[b])); splA.push(spl[b] + AW[b]);
       bb.push(10 * lg(p2[b])); bbA.push(bb[b] + AW[b]);
     }
     var tl = tones.map(function (t) { var L = 20 * lg(t[1] / P_REF); return { f: t[0], spl: L, splA: L + aWeight(t[0]) }; });
     return { freq: FREQ, spl: spl, splA: splA, dba: dbsum(splA), broadband: bb, broadbandA: bbA, tones: tl,
-             bpf: B * sol.omega / (2 * PI), B: B };
+             bpf: B * sol.omega / (2 * PI), B: B, le: leS, leDba: le ? dbsum(leS.map(function (v, k) { return v + AW[k]; })) : null };
   };
 
   /* Everything an audio synth needs for the current design, in one object:
      {freq: band centres (Hz, 24 bands 100 Hz-20 kHz, 1/3 octave), aWeight: A-weighting per band (dB),
       broadband / broadbandA: band SPL without tones (dB, dB(A)), spl / splA: total band SPL,
       tones: [{f, spl, splA}] Gutin harmonics (dB re 20 uPa at the observer), bpf (Hz), rpm, B, dba}. */
-  Model.prototype.audio = function (sol, rot, st, obs, model) {
-    var z = this.rotorNoise(sol, rot, st, obs, model);
+  Model.prototype.audio = function (sol, rot, st, obs, model, inflow) {
+    var z = this.rotorNoise(sol, rot, st, obs, model, inflow);
     return { freq: FREQ.slice(), aWeight: AW.slice(), broadband: z.broadband, broadbandA: z.broadbandA, spl: z.spl, splA: z.splA,
              tones: z.tones, bpf: z.bpf, rpm: sol.rpm, B: z.B, dba: z.dba };
   };

@@ -29,6 +29,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
 | 尾緣壁厚（0.4 / 1 / 1.5 mm）、鈍尾緣噪音、實測要公平比較 | BIO-20261130-1903, BIO-20261130-1404, BIO-20261128-1720 |
 | 噪音模型文獻、Ning 2017、Lyu、Howe | BIO-20261130-1403, BIO-20261128-1712 |
+| 進氣紊流、前緣噪音、瘤突為何不降噪（敏感度） | BIO-20261210-0052, BIO-20261210-0036 |
 | 鯊魚皮溝槽、riblet、s+、層流、摩擦阻力、溝槽列印 | BIO-20261130-1936, BIO-20261130-1935, BIO-20261130-2003 |
 | 三合一槳（瘤突＋鋸齒＋溝槽）、溝槽 3D 模型 | BIO-20261130-2003, BIO-20261130-1405 |
 | 翠鳥 500 系新幹線、−70% / −30% 出處 | BIO-20261130-1937 |
@@ -89,3 +90,5 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261209-1511 | 2026-12-09 | source | valid | Blade-count evidence (section B): Li 2024, Candeloro 2022, Zawodny 2016 read in full, with annotated crops — no paper measured 2/3/4 blades on a 5-inch prop at equal thrust | blade-count, evidence, rotor-lab, refs |
 | BIO-20261210-0030 | 2026-12-10 | result | valid | Full-combination sweep (902 designs): blade count and pitch dominate; bionic features add at most ~0.6 dB; V2 ranks 201/601 among thin-TE designs — 4 blades +4 deg is quietest (−10.7 dB(A)) | sweep, blade-count, pitch, tubercles, equal-thrust, noise, product-v2 |
 | BIO-20261210-0045 | 2026-12-10 | decision | valid | Keep V2 as the final product and state its sweep ranking openly — rank 201/601 explained on the page, guide and lab | product-v2, decision, sweep |
+| BIO-20261210-0036 | 2026-12-10 | source | valid | Leading-edge serration (tubercle) noise literature: Narayanan 2015 read in full; reduction needs inflow turbulence and f > U/4h — 9/7 dB in 2.5 % grid turbulence, Λ 6 mm; V2 tubercles f0 about 7-24 kHz | tubercles, leading-edge-serrations, turbulence, interaction-noise |
+| BIO-20261210-0052 | 2026-12-10 | result | valid | LE turbulence-interaction noise sensitivity — Amiet 1975 + von Karman (Tu 0.5-5 %, Lambda 1-20 mm) + Chaitanya 2017 tubercle reduction, off by default: at Tu >= 0.5 % LE noise is 9-12 dB above the clean total, V2 root tubercles 0.00-0.01 dB, 3B+2 deg benefit shrinks from 6.6 to 2.4-3.6 dB | noise, leading-edge, turbulence, tubercles, sensitivity |
