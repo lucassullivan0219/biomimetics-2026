@@ -23,7 +23,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 鯨魚瘤突：文獻參數、BEMT 結果、推力損失、CAD | BIO-20261128-1315, BIO-20261128-1314, BIO-20261128-1316 |
 | 貓頭鷹尾緣鋸齒：文獻參數、BEMT 結果、推力損失、CAD、尾緣加厚、列印 | BIO-20261128-1718, BIO-20261128-1712, BIO-20261128-1720 |
 | 3D 模型、CAD、列印、建模 skill、組合槳模型、V2 模型 | BIO-20261209-1510, BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
-| 最終產品 V2（3 葉、同推力降噪）、葉片數文獻 | BIO-20261209-1403, BIO-20261209-1511 |
+| 最終產品 V2（3 葉、同推力降噪）、葉片數文獻、全組合排行 | BIO-20261210-0030, BIO-20261209-1403, BIO-20261209-1511 |
 | 噪音預測、Amiet、壁壓頻譜、同推力比較、−2 dB 判定、誤差棒、報告寫法 | BIO-20261130-1903, BIO-20261130-1854, BIO-20261130-1404, BIO-20261130-1403 |
 | 噪音模型驗證、為什麼對不上 Li 2018、模擬假設與限制、其他模擬方法 | BIO-20261130-1854, BIO-20261130-1845, BIO-20261130-1444, BIO-20261130-1429, BIO-20261130-1404 |
 | 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
@@ -87,3 +87,5 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261209-1403 | 2026-12-09 | result | valid | Product V2 (3 blades, +2 deg) meets -2 dB(A) at equal thrust in the model; gain comes from blade count and pitch — -6.88 vs thin base, -2.95 vs 0.4 mm base | product-v2, blade-count, noise, amiet, equal-thrust |
 | BIO-20261209-1510 | 2026-12-09 | result | valid | CAD for V2 and two 0.4 mm-TE baselines exported and watertight; known thin spots at tip and root — all meshes closed, V2 125.81 mm, 3295 mm3, root 0.33 mm below hub | cad, product-v2, printing, watertight, dfm |
 | BIO-20261209-1511 | 2026-12-09 | source | valid | Blade-count evidence (section B): Li 2024, Candeloro 2022, Zawodny 2016 read in full, with annotated crops — no paper measured 2/3/4 blades on a 5-inch prop at equal thrust | blade-count, evidence, rotor-lab, refs |
+| BIO-20261210-0030 | 2026-12-10 | result | valid | Full-combination sweep (902 designs): blade count and pitch dominate; bionic features add at most ~0.6 dB; V2 ranks 201/601 among thin-TE designs — 4 blades +4 deg is quietest (−10.7 dB(A)) | sweep, blade-count, pitch, tubercles, equal-thrust, noise, product-v2 |
+| BIO-20261210-0045 | 2026-12-10 | decision | valid | Keep V2 as the final product and state its sweep ranking openly — rank 201/601 explained on the page, guide and lab | product-v2, decision, sweep |

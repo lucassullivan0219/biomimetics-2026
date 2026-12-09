@@ -130,6 +130,14 @@ i[data-g]{font-style:normal}
 .kpi .gq,.blk h3 .gq{width:13px;height:13px;font-size:9px;margin-left:3px;vertical-align:0}.kpi td{line-height:15px}
 dialog.gd{max-width:min(640px,92vw);max-height:84vh;overflow:auto;background:#121218;color:#ECEAF3;border:1px solid rgba(236,234,243,.14);border-radius:12px;padding:18px 22px 16px;font-size:14px;line-height:1.65}
 dialog.gd::backdrop{background:rgba(5,5,7,.7)}
+.top .rk-btn{border:1px solid rgba(183,172,255,.45);background:var(--ctl);color:var(--ink);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;white-space:nowrap;flex:none}.top .rk-btn:hover{border-color:var(--sig)}
+dialog.rk{max-width:min(1060px,95vw);width:1060px}.rk-i{color:var(--ink2);font-size:13px;margin:0 0 10px}.rk-ctl{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:6px}
+.rk-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.rk-seg button{background:var(--ctl);color:var(--ink2);border:0;padding:4px 9px;font-size:12px;cursor:pointer}.rk-seg button[aria-pressed=true]{background:var(--sig-lo);color:#fff}
+.rk-n{font-size:12px;color:var(--ink2);margin:4px 0 6px}.rk-w{overflow:auto;max-height:56vh}.rk-t{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.rk-t th{position:sticky;top:0;background:#121218;color:var(--ink2);font-weight:500;text-align:right;padding:4px 6px;border-bottom:1px solid rgba(236,234,243,.16);white-space:nowrap}
+.rk-t td{text-align:right;padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.rk-t td.f,.rk-t th:nth-child(4){text-align:left;white-space:normal}.rk-t td.k{color:var(--ok);font-weight:600}
+.rk-t td.w{color:#f3c969}.rk-t tr.v2 td{background:rgba(183,172,255,.12)}.rk-t a{color:var(--sig)}
+
 .gd h2{margin:0 36px 8px 0;font-size:18px;font-weight:600}.gd p{margin:0 0 10px}.gd code{font-size:12px;color:#cfc8ff}
 .gd a{color:#b7acff}.gd .src{border-top:1px solid rgba(236,234,243,.1);margin-top:12px;padding-top:8px;font-size:12px;color:#9a97a8}
 .gd .src li{margin:2px 0}.gd .x{all:unset;position:absolute;right:14px;top:12px;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;cursor:pointer;font-size:20px;color:#9a97a8}
@@ -175,6 +183,7 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
     <span class="meta" id="meta">載入模擬資料…</span>
     <button class="drawer-btn" data-open="l" type="button">進階設定</button>
     <button class="drawer-btn" data-open="r" type="button">旋翼參數</button>
+    <button class="rk-btn" id="rk-btn" type="button" title="用本頁同一套模型，把所有組合調到同推力後比噪音">全組合排行</button>
   </header>
 
   <aside class="l" id="left" aria-label="進階：模擬方法">
@@ -236,15 +245,17 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
   </section>
 </div>
 <div class="scrim" id="scrim"></div>
+<dialog class="gd rk" id="rk" aria-labelledby="rk-t"><button class="x" id="rk-x" type="button" aria-label="關閉">×</button><h2 id="rk-t">全組合排行：同推力下誰最安靜</h2><p class="rk-i">每一組都用本頁同一套模型（BEMT＋Amiet 尾緣噪音＋旋轉單音），把轉速調到和 2 葉原槳在 5000 RPM 時推力相同，再比 45° 下方 1 m 的噪音。仿生構造的效果來自文獻數據，疊在一起時假設互不影響；⚠＝同推力轉速低於噪音模型驗證過的 5000–7000 RPM。全部是模擬，還沒有實測。槳距只掃到 +4°（本頁上限），越大越安靜的趨勢還沒停，但大槳距讓葉片更接近失速、轉速更低，模型越不可靠。鯊魚溝槽在模型裡幾乎不影響噪音（小於 0.01 dB），所以常見兩列數字一樣。</p><div id="rk-b"></div></dialog>
 <dialog class="gd" id="gd" aria-labelledby="gd-t"><button class="x" id="gd-x" type="button" aria-label="關閉">×</button><h2 id="gd-t"></h2><div id="gd-b"></div><div class="src" id="gd-s"></div></dialog>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/bemt.js?v=20261209q"></script>
-<script src="js/design.js?v=20261209q"></script>
-<script src="js/noise.js?v=20261209q"></script>
-<script src="js/audio.js?v=20261209q"></script>
-<script type="module" src="js/app.js?v=20261209q"></script>
+<script src="js/bemt.js?v=20261210a"></script>
+<script src="js/design.js?v=20261210a"></script>
+<script src="js/noise.js?v=20261210a"></script>
+<script src="js/audio.js?v=20261210a"></script>
+<script type="module" src="js/app.js?v=20261210a"></script>
+<script src="js/rank.js?v=20261210a" defer></script>
 </body>
 </html>

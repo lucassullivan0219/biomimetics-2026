@@ -270,7 +270,7 @@ function renderDyn() {
     `<ul class="spec"><li><i data-g="blades">葉片數</i><b>3</b></li><li><i data-g="dbd">設計槳距</i><b>+2°</b></li><li><i data-g="spinner">槳轂整流罩</i><b>翠鳥鼻錐</b></li>` +
     `<li><i data-g="tub">鯨魚瘤突</i><b>葉根段</b></li><li><i data-g="ser">貓頭鷹鋸齒</i><b>外段</b></li><li><i data-g="rib">鯊魚溝槽</i><b>上表面外段</b></li></ul>` +
     '<button type="button" class="tg cp" id="v2copy" title="把 V2 的葉片數、槳距、鼻錐和三種仿生構造的範圍帶到「三合一」卡片的自訂模式，之後每一項都能自己改；V2 本身不會被改到">用這組設定進入自訂模式，自己調整</button>' +
-    '<p class="note n3" data-g="product">設計固定，不為達標而調。同推力時轉速約 4200–4300 RPM，低於噪音模型驗證過的 5000–7000 RPM，模型在低轉速可能低估噪音，實際降幅可能較小。</p>';
+    '<p class="note n3" data-g="product">設計固定，不為達標而調。同推力時轉速約 4200–4300 RPM，低於噪音模型驗證過的 5000–7000 RPM，模型在低轉速可能低估噪音，實際降幅可能較小。在「全組合排行」902 組中薄尾緣排第 201／601：降噪主要來自 3 葉和 +2° 槳距，三種仿生構造合計只再多約 0.3 dB。</p>';
   else h = '<p class="note" style="margin:0">原槳（基準）沒有仿生參數。點上方卡片換設計。</p>';
   $('dyn').innerHTML = h;
   glossify($('dyn'));
