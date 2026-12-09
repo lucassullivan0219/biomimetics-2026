@@ -2,11 +2,18 @@
 
 Proxy: DA4002 shape scaled to R 0.103 m, c(0.75R) 16.3 mm, L18 teeth (2h = 0.1c, lambda = 0.2c) on r/R 0.30-0.95,
 hover, observer 1 m, 45 deg below the disk plane. St = f c / U(0.75R), c = 16.3 mm.
-Model cases: BPM (old), Amiet + Rozenberg, Amiet + Goody. Output: serration noise reduction (baseline - serrated, dB,
+Model cases: BPM (old, BPM boundary layers), BPM TBL-TE on NeuralFoil boundary layers ("bpm_nf"), Amiet + Rozenberg with
+the shape-factor cap H <= 2.6 ("amiet_rozenberg" = main candidate), Amiet + Rozenberg without the cap ("amiet_legacy",
+the model before the 2026-12-11 correction), Amiet + Goody (capped). Output: serration noise reduction (baseline - serrated, dB,
 positive = quieter) per 1/3-octave band, interpolated at St 1/2/3/4/6, vs the eye-read Fig. 8 values.
 Also a NACA 0012 check of Amiet + Goody against BPM TBL-TE (Re 1.45e6, tripped, 0 deg) for the absolute level.
 
-Run:  uv run python sim/noise_amiet_valid.py     (~2 min)
+Model gate (correction card BIO-20261210-0428): "amiet_rozenberg" (H cap 2.6) is the main model if its rms error at
+5000-7000 RPM is <= 1.0 dB AND the speed exponent n of the TE source (p^2 ~ W^n, unweighted, 2-blade thin base,
+fixed geometry, 3000 -> 6000 RPM) is in [4.5, 5.8]; otherwise "bpm_nf" is the main model. Both are written to
+the JSON ("gate").
+
+Run:  uv run python sim/noise_amiet_valid.py     (~4 min)
 Writes sim/out/noise_amiet_valid.json.
 """
 from __future__ import annotations
@@ -39,10 +46,37 @@ def bl_fn():
     return noise.neuralfoil_bl(ns.coords(), OUT / f"bl_sda1075_ncrit{ns.NCRIT:g}.npz", ns.NCRIT)
 
 
+CASES = ("bpm", "bpm_nf", "amiet_rozenberg", "amiet_legacy", "amiet_goody")
+
+
 def options():
     o = noise.NoiseOptions
-    return {"bpm": o(), "amiet_rozenberg": o(te_model="amiet", wps="rozenberg", bl="neuralfoil", bl_fn=bl_fn(), te_fn=te_fn()),
-            "amiet_goody": o(te_model="amiet", wps="goody", bl="neuralfoil", bl_fn=bl_fn(), te_fn=te_fn())}
+    am = dict(te_model="amiet", bl="neuralfoil", bl_fn=bl_fn(), te_fn=te_fn())
+    return {"bpm": o(), "bpm_nf": o(te_model="bpm", bl="neuralfoil", bl_fn=bl_fn()),
+            "amiet_rozenberg": o(wps="rozenberg", h_cap=noise.H_CAP, **am),
+            "amiet_legacy": o(wps="rozenberg", h_cap=0.0, **am),
+            "amiet_goody": o(wps="goody", h_cap=noise.H_CAP, **am)}
+
+
+TE_KEYS = {"amiet": ("tbl_amiet",), "bpm": ("tbl_p", "tbl_s", "tbl_a")}
+
+
+def speed_exponent(case):
+    """n in p^2 ~ W^n of the TE source (unweighted OASPL) on the 2-blade thin base, fixed geometry, 3000 -> 6000 RPM,
+    plus a log fit over 2500-7000 RPM."""
+    import product_v2_study as pv
+    pv.init("amiet")
+    opt = options()[case]
+    rot, st = pv.build(pv.design(*pv.VARIANTS["2B_base_thin"]), "current")
+    keys = TE_KEYS["amiet" if opt.te_model == "amiet" else "bpm"]
+    obs = noise.observer(1.0, 45.0)
+    lv = {}
+    for rpm in (2500, 3000, 5000, 6000, 7000):
+        z = noise.rotor_noise(ns.solve(rot, rpm), rot, st, obs, opt, ns.a0fn)
+        lv[rpm] = float(noise.dbsum(np.concatenate([np.asarray(z["spl"][k]) for k in keys])))
+    n = (lv[6000] - lv[3000]) / (10 * np.log10(2))
+    fit = float(np.polyfit(10 * np.log10(np.array(list(lv), float)), list(lv.values()), 1)[0])
+    return {"case": case, "levels_db": {str(k): v for k, v in lv.items()}, "n_3000_6000": float(n), "n_fit": fit}
 
 
 def proxy_scale():
@@ -96,17 +130,28 @@ def naca0012_check():
 def main():
     ns.init_worker()
     te_fn(), bl_fn()
-    jobs = [(r, c) for c in ("bpm", "amiet_rozenberg", "amiet_goody") for r in RPMS]
+    jobs = [(r, c) for c in CASES for r in RPMS]
     with ProcessPoolExecutor(max_workers=4, initializer=ns.init_worker) as ex:
         rows = list(ex.map(run, jobs))
+        nexp = {c: v for c, v in zip(CASES, ex.map(speed_exponent, CASES))}
     chk = naca0012_check()
     summ = {}
-    for c in ("bpm", "amiet_rozenberg", "amiet_goody"):
+    for c in CASES:
         e_hi = [x for r in rows if r["case"] == c and r["rpm"] >= 5000 for x in r["error"] if x is not None]
         e_lo = [x for r in rows if r["case"] == c and r["rpm"] < 5000 for x in r["error"] if x is not None]
         summ[c] = {"mean_err_5000_7000": float(np.mean(e_hi)), "rms_err_5000_7000": float(np.sqrt(np.mean(np.square(e_hi)))),
                    "mean_err_3000_4000": float(np.mean(e_lo)), "rms_err_3000_4000": float(np.sqrt(np.mean(np.square(e_lo))))}
-    data = {"run_date": date.today().isoformat(), "st": ST, "rows": rows, "summary": summ, "naca0012_check": chk}
+    for c in CASES:
+        summ[c]["speed_exponent"] = nexp[c]
+    a = summ["amiet_rozenberg"]
+    ok = a["rms_err_5000_7000"] <= 1.0 and 4.5 <= nexp["amiet_rozenberg"]["n_3000_6000"] <= 5.8
+    gate = {"rule": "amiet_rozenberg (H cap 2.6) main if rms(5000-7000) <= 1.0 dB and n(3000->6000) in [4.5, 5.8]",
+            "amiet_hcap26": {"rms_5000_7000": a["rms_err_5000_7000"], "n": nexp["amiet_rozenberg"]["n_3000_6000"]},
+            "bpm_nf": {"rms_5000_7000": summ["bpm_nf"]["rms_err_5000_7000"], "n": nexp["bpm_nf"]["n_3000_6000"]},
+            "amiet_legacy": {"rms_5000_7000": summ["amiet_legacy"]["rms_err_5000_7000"], "n": nexp["amiet_legacy"]["n_3000_6000"]},
+            "main": "amiet_hcap26" if ok else "bpm_nf", "second": "bpm_nf" if ok else "amiet_hcap26"}
+    data = {"run_date": date.today().isoformat(), "st": ST, "rows": rows, "summary": summ, "naca0012_check": chk,
+            "gate": gate}
     OUT.mkdir(exist_ok=True)
     (OUT / "noise_amiet_valid.json").write_text(json.dumps(data, indent=1, default=float))
     print("NACA0012 Amiet+Goody - BPM per band:", np.round(chk["diff"], 1).tolist(),
@@ -115,7 +160,9 @@ def main():
         print(f"{r['case']:16s} {r['rpm']} Re75 {r['re75']:.0f} red@St {[None if x is None else round(x, 1) for x in r['reduction_at_st']]} "
               f"meas {r['measured']} dA {r['d_oaspl_a']:+.2f} src {({k: round(v, 1) for k, v in r['base_sources_a'].items()})}")
     for c, s in summ.items():
-        print(c, {k: round(v, 2) for k, v in s.items()})
+        print(c, {k: round(v, 2) for k, v in s.items() if not isinstance(v, dict)},
+              "n(3000->6000)", round(s["speed_exponent"]["n_3000_6000"], 2), "n fit", round(s["speed_exponent"]["n_fit"], 2))
+    print("GATE:", json.dumps(gate))
     print("TE BL at 0.75R (5000 RPM, amiet_rozenberg):", next(r for r in rows if r["case"] == "amiet_rozenberg" and r["rpm"] == 5000)["te_info_075R"])
 
 

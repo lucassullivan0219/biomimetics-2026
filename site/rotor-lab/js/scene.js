@@ -12,8 +12,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { bladeMesh, coneProfile, HUB } from './blade.js?v=20261209q';
-import { createSmoke, smokeLayout } from './smoke.js?v=20261209q';
+import { bladeMesh, coneProfile, HUB } from './blade.js?v=20261211a';
+import { createSmoke, smokeLayout } from './smoke.js?v=20261211a';
 
 export const SLOW = 1 / 80;
 const R_M = 0.0635; // DA4002 radius, m

@@ -176,9 +176,14 @@ BASE_KW: dict = {}
 
 
 def base_kw(te: str) -> dict:
+    """NoiseOptions keywords: "amiet" = main model (Amiet + Rozenberg, H cap noise.H_CAP, NeuralFoil BL);
+    "bpm_nf" = second track (BPM TBL-TE on NeuralFoil BL); anything else = plain BPM (old)."""
+    if te == "bpm_nf":
+        return {"te_model": "bpm", "bl": "neuralfoil",
+                "bl_fn": noise.neuralfoil_bl(coords(), OUT / f"bl_sda1075_ncrit{NCRIT:g}.npz", NCRIT)}
     if te != "amiet":
         return {}
-    return {"te_model": "amiet", "wps": "rozenberg", "bl": "neuralfoil",
+    return {"te_model": "amiet", "wps": "rozenberg", "bl": "neuralfoil", "h_cap": noise.H_CAP,
             "bl_fn": noise.neuralfoil_bl(coords(), OUT / f"bl_sda1075_ncrit{NCRIT:g}.npz", NCRIT),
             "te_fn": noise.neuralfoil_te_table(coords(), OUT / f"te_bl_sda1075_ncrit{NCRIT:g}.npz", NCRIT)}
 

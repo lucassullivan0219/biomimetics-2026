@@ -9,7 +9,7 @@
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var sg = function (x, d) { return x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d); };
   var TE = { thin: '薄', '0.4mm': '0.4 mm' };
-  var SORT = { d_thin: ['對薄尾緣原槳', 1], d_same: ['對同厚度原槳', 1], P: ['功率', 1] };
+  var SORT = { d_thin: ['對薄尾緣原槳', 1], d_same: ['對同厚度原槳', 1], d_feat: ['仿生淨效果', 1], P: ['功率', 1] };
 
   function seg(k, opts) {
     return '<span class="rk-seg" data-k="' + k + '">' + opts.map(function (o) {
@@ -31,19 +31,19 @@
       var feat = [r[I.tub] !== '—' ? '瘤突 ' + r[I.tub] : '', r[I.ser] !== '—' ? '鋸齒 ' + r[I.ser] : '', r[I.rib] !== '—' ? '溝槽' : ''].filter(Boolean).join('＋') || '無仿生構造';
       return '<tr' + (r[I.preset] ? ' class="v2"' : '') + '><td>' + (x[1] + 1) + '</td><td>' + r[I.B] + '</td><td>' + (r[I.dB] ? '+' + r[I.dB] + '°' : '0°') + '</td><td class="f">' +
         (r[I.preset] ? '<b>V2</b> ' : '') + esc(feat) + '</td><td>' + TE[r[I.te]] + '</td><td' + warn + '>' + r[I.rpm] + (warn ? ' ⚠' : '') + '</td><td>' + sg(r[I.P], 1) + '%</td><td class="k">' +
-        sg(r[I.d_thin], 2) + '</td><td>' + (r[I.te] === 'thin' ? '同左' : sg(r[I.d_same], 2)) + '</td><td>' + sg(r[I.u_thin], 2) + '</td><td><a href="#' + esc(hashOf(r)) + '" data-h="' + esc(hashOf(r)) + '">看這組</a></td></tr>';
+        sg(r[I.d_thin], 2) + (r[I.b_lo] != null ? '<br><small>' + sg(r[I.b_lo], 1) + '～' + sg(r[I.b_hi], 1) + '</small>' : '') + '</td><td>' + (r[I.te] === 'thin' ? '同左' : sg(r[I.d_same], 2)) + '</td><td>' + sg(r[I.d_feat], 2) + '</td><td>' + sg(r[I.bpm_thin], 2) + '</td><td>' + sg(r[I.u_thin], 2) + '</td><td><a href="#' + esc(hashOf(r)) + '" data-h="' + esc(hashOf(r)) + '">看這組</a></td></tr>';
     };
     document.getElementById('rk-b').innerHTML =
       '<div class="rk-ctl">' + seg('b', [['all', '全部葉數'], ['2', '2 葉'], ['3', '3 葉'], ['4', '4 葉']]) + seg('te', [['all', '全部尾緣'], ['thin', '薄尾緣（量產）'], ['0.4mm', '0.4 mm（列印）']]) +
-      seg('sort', [['d_thin', '依對薄尾緣原槳排序'], ['d_same', '依對同厚度原槳排序'], ['P', '依功率排序']]) + '</div>' +
-      '<p class="rk-n">共 ' + rows.length + ' 組，列出前 ' + Math.min(S.n, rows.length) + ' 名' + (v2.some(function (x) { return x[1] >= S.n; }) ? '，另加 V2 的名次' : '') + '。數字是 dB(A)，負數＝比原槳安靜。</p>' +
-      '<div class="rk-w"><table class="rk-t"><thead><tr><th>名次</th><th>葉數</th><th>槳距</th><th>仿生構造</th><th>尾緣</th><th title="和 2 葉原槳在 5000 RPM 推力相同時的轉速">同推力轉速</th><th>功率</th><th>對薄尾緣原槳</th><th title="和尾緣一樣厚、但沒有仿生構造的 2 葉原槳比">對同厚度原槳</th><th title="BEMT 不做升力與阻力修正的版本">原始模型</th><th></th></tr></thead><tbody>' +
+      seg('sort', [['d_thin', '依對薄尾緣原槳排序'], ['d_same', '依對同厚度原槳排序'], ['d_feat', '依仿生淨效果排序'], ['P', '依功率排序']]) + '</div>' +
+      '<p class="rk-n">共 ' + rows.length + ' 組，列出前 ' + Math.min(S.n, rows.length) + ' 名' + (v2.some(function (x) { return x[1] >= S.n; }) ? '，另加 V2 的名次' : '') + '。數字是 dB(A)，負數＝比原槳安靜；0.4 mm 有鋸齒的列，下方小字是鈍尾緣三情境（−10／0／+2.5 dB）的範圍，未實測。只看相對差值，絕對音量不可信。</p>' +
+      '<div class="rk-w"><table class="rk-t"><thead><tr><th>名次</th><th>葉數</th><th>槳距</th><th>仿生構造</th><th>尾緣</th><th title="和 2 葉原槳在 5000 RPM 推力相同時的轉速">同推力轉速</th><th>功率</th><th>對薄尾緣原槳</th><th title="和尾緣一樣厚、但沒有仿生構造的 2 葉原槳比">對同厚度原槳</th><th title="和同葉數、同槳距、同尾緣厚度、沒有仿生構造的槳比：只看仿生構造本身">仿生淨效果</th><th title="第二條噪音模型（BPM、同一套邊界層），對薄尾緣原槳">BPM 對照</th><th title="BEMT 不做阻力修正（ΔCd 0）的版本，對薄尾緣原槳">原始模型</th><th></th></tr></thead><tbody>' +
       top.map(tr).join('') + '</tbody></table></div>';
   }
   function load() {
     if (data) { render(); return; }
     document.getElementById('rk-b').textContent = '載入中…';
-    fetch('data/sweep.json?v=20261210a').then(function (r) { return r.json(); }).then(function (j) { data = j; render(); })
+    fetch('data/sweep.json?v=20261211a').then(function (r) { return r.json(); }).then(function (j) { data = j; render(); })
       .catch(function () { document.getElementById('rk-b').textContent = '排行資料載入失敗。'; });
   }
   btn.addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); load(); });

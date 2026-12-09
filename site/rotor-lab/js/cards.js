@@ -1,6 +1,6 @@
 /* Top strip: each design as a blackwall point cloud (crimson-magenta points, additive glow, a little jitter and grain),
    turning slowly. Style after lucassullivan0219.github.io/codrone/js/blackwall.js (same author's effect); 2D canvas. */
-import { buildBlade, bladePoints } from './blade.js?v=20261209q';
+import { buildBlade, bladePoints } from './blade.js?v=20261211a';
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches, DEBUG = /[?&]debug/.test(location.search);
 const COLS = [[214, 40, 52], [232, 48, 112], [255, 120, 150]]; // crimson, magenta (hue 330-345), hot core

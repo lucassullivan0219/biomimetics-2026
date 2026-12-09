@@ -102,6 +102,19 @@ class ScaledPolar:
         return cl * self.k_l, cd * self.k_d
 
 
+SER_C_REF = 0.1804  # c/R at 0.75 R, the chord the tooth wavelength is scaled with (cad/da4002_prop.py SER_C_REF)
+
+
+def cad_end(setting: str, r0: float, r1: float) -> float:
+    """r/R where the CAD teeth really end: whole teeth from r0, ending on a tooth tip at or before r1
+    (cad/da4002_prop.py build_custom_prop: s_half = lam_c * SER_C_REF / 2, m = 2 int((r1 - r0) / s_half / 2)).
+    V2 (STE1, 0.35-0.95) -> 0.9252 (11 teeth); STE1 literature span 0.775-0.95 -> 0.9319 (3 teeth).
+    Correction card BIO-20261210-0428: before, the simulation ran the serration to r1 = 0.95."""
+    s_half = SETTINGS[setting]["lam_c"] * SER_C_REF / 2
+    m = 2 * int((r1 - r0) / s_half / 2 + 1e-9)
+    return round(r0 + m * s_half, 4)
+
+
 def span_shares(r_over_R: np.ndarray, dT_dr: np.ndarray, dQ_dr: np.ndarray, r0: float, r1: float) -> tuple[float, float]:
     """Share of thrust and torque (= power at fixed RPM) carried by r0 <= r/R <= r1 (trapezoid on the stations)."""
     m = (r_over_R >= r0) & (r_over_R <= r1)

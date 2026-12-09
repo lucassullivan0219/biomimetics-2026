@@ -195,12 +195,12 @@ dialog.rk{max-width:min(1060px,95vw);width:1060px}.rk-i{color:var(--ink2);font-s
     <div class="ctl"><span><i data-g="snel">失速延遲（Snel）</i></span><div class="seg" data-k="snel"><button data-v="1" aria-pressed="true">開</button><button data-v="0">關</button></div></div>
     <div class="ctl"><span><i data-g="prandtl">葉尖／葉根損失（Prandtl）</i></span><div class="seg" data-k="tipLoss"><button data-v="1" aria-pressed="true">開</button><button data-v="0">關</button></div></div>
     <label class="ctl"><span><i data-g="stations">葉片分段數</i><b id="o-st">40</b></span><input type="range" id="st" min="10" max="60" step="2" value="40"></label>
-    <div class="ctl"><span><i data-g="noise">噪音模型</i></span><div class="seg" data-k="noise"><button data-v="amiet" aria-pressed="true" title="Amiet：尾緣噪音的理論模型（本頁主要模型）">Amiet</button><button data-v="bpm" title="BPM：NASA 的經驗公式（舊模型，對照用）">BPM</button></div></div>
-    <div class="ctl"><span><i data-g="tu">進氣紊流（敏感度）</i></span><div class="seg" data-k="tu"><button data-v="0" aria-pressed="true">無</button><button data-v="1">1%</button><button data-v="2">2%</button><button data-v="5">5%</button></div></div>
+    <div class="ctl"><span><i data-g="noise">噪音模型</i></span><div class="seg" data-k="noise"><button data-v="amiet" aria-pressed="true" title="Amiet：尾緣噪音的理論模型（本頁主要模型）">Amiet</button><button data-v="bpm" title="BPM：NASA 的半經驗公式，用同一套 NeuralFoil 邊界層（第二條模型，對照用）">BPM</button></div></div>
+    <div class="ctl"><span><i data-g="tu">進氣紊流 u′（m/s，敏感度）</i></span><div class="seg" data-k="tu"><button data-v="0" aria-pressed="true">無</button><button data-v="0.05">0.05</button><button data-v="0.1">0.1</button><button data-v="0.2">0.2</button><button data-v="0.3">0.3</button></div></div>
     <div class="ctl"><span><i data-g="tu">紊流尺度 Λ</i></span><div class="seg" data-k="lam"><button data-v="2">2 mm</button><button data-v="5" aria-pressed="true">5 mm</button><button data-v="10">10 mm</button></div></div>
     <div class="ctl"><span><i data-g="obs">麥克風位置（1 m）</i></span><div class="seg" data-k="obs"><button data-v="plane">槳盤面</button><button data-v="45below" aria-pressed="true">45°</button><button data-v="axis">正下方</button></div></div>
     <div class="ctl"><span><i data-g="mode">比較方式</i></span><div class="seg" data-k="mode"><button data-v="rpm" aria-pressed="true">同轉速</button><button data-v="thrust">同推力</button></div></div>
-    <p class="note">這一欄不用動也能看結論。目前模型對 UIUC 實測：懸停推力 −1.7%、風洞功率 1% 內。Amiet 噪音對 Li 2018：5000–7000 RPM rms 0.6 dB，3000–4000 RPM 低估 3–6 dB。</p>
+    <p class="note">這一欄不用動也能看結論。目前模型對 UIUC 實測：懸停推力 −1.7%、風洞功率 1% 內。Amiet 噪音（形狀因子上限 2.6）對 Li 2018：5000–7000 RPM rms 0.6 dB，3000–4000 RPM 低估 3–6 dB；BPM（同一套邊界層）是第二條模型。只看相對差值，絕對音量不可信。</p>
   </aside>
 
   <section class="cards" id="cards" aria-label="仿生設計"></section>
@@ -253,11 +253,11 @@ dialog.rk{max-width:min(1060px,95vw);width:1060px}.rk-i{color:var(--ink2);font-s
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/bemt.js?v=20261210b"></script>
-<script src="js/design.js?v=20261210b"></script>
-<script src="js/noise.js?v=20261210b"></script>
-<script src="js/audio.js?v=20261210b"></script>
-<script type="module" src="js/app.js?v=20261210b"></script>
-<script src="js/rank.js?v=20261210b" defer></script>
+<script src="js/bemt.js?v=20261211a"></script>
+<script src="js/design.js?v=20261211a"></script>
+<script src="js/noise.js?v=20261211a"></script>
+<script src="js/audio.js?v=20261211a"></script>
+<script type="module" src="js/app.js?v=20261211a"></script>
+<script src="js/rank.js?v=20261211a" defer></script>
 </body>
 </html>

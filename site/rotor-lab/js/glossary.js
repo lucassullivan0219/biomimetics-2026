@@ -55,29 +55,29 @@ export const GLOSSARY = {
 
   noise: { t: '噪音模型', b: `
 <p>兩個模型都從 BEMT 的解出發：每一段葉素的相對風速、攻角、雷諾數，加上翼型邊界層，估算「寬頻自身噪音」，再加 Gutin 旋轉音、在 1/3 八度頻帶加總，最後做 A 加權。</p>
-<p><b>Amiet</b>（主模型）：用 Amiet 1976 尾緣散射理論，壁面壓力頻譜用 Rozenberg 2012，邊界層由 NeuralFoil 給。對 Li 2018 的螺旋槳量測：5000–7000 RPM 平均誤差 −0.1 dB、rms 0.6 dB；3000–4000 RPM 低估 3–6 dB〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py" target="_blank" rel="noopener"><code>sim/noise_amiet_valid.py</code></a>〕。</p>
-<p><b>BPM</b>：NASA RP-1218 的半經驗式（尾緣紊流邊界層、層流渦流脫落、鈍尾緣、葉尖渦）。同一組比對 rms 1.2 dB。常數取自 OpenFAST 的開源實作〔REF：noise.py docstring〕。</p>
+<p><b>Amiet</b>（主模型）：用 Amiet 1976 尾緣散射理論，壁面壓力頻譜用 Rozenberg 2012，邊界層由 NeuralFoil 給。壁壓的形狀因子 H 上限設為 2.6：這個小槳的吸力面在 NeuralFoil 裡常是分離狀態（H 3–11），不設上限時壁面摩擦趨近 0，尾緣聲源跟著消失，變成「分離越嚴重越安靜」，噪音對轉速的冪次也會變成約 11.6（物理上應約 5）。設上限後冪次 4.9〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py" target="_blank" rel="noopener"><code>sim/noise_amiet_valid.py</code></a>，2026-12-10〕。實際上整個槳的紊流側都會碰到這個上限，所以主模型等於用固定的 H 2.6 估壁壓，這是簡化〔AI likely〕。對 Li 2018 的螺旋槳量測：5000–7000 RPM 平均誤差 −0.1 dB、rms 0.6 dB；3000–4000 RPM 低估 3–6 dB〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py" target="_blank" rel="noopener"><code>sim/noise_amiet_valid.py</code></a>〕。</p>
+<p><b>BPM</b>（第二條模型，用來交叉比對）：NASA RP-1218 的半經驗式（尾緣紊流邊界層、鈍尾緣、葉尖渦），邊界層改用和 Amiet 同一套 NeuralFoil 結果。同一組比對 rms 0.7 dB、轉速冪次 5.1。常數取自 OpenFAST 的開源實作〔REF：noise.py docstring〕。</p>
 <p><b>在瀏覽器裡即時算</b>：這一頁把 <code>sim/noise.py</code> 移植成 JavaScript（<code>js/noise.js</code>），每次調參數都用同一個 BEMT 解重算，任何轉速、來流 V、Δβ 和自訂的三合一都有數字。和 Python 版在 504 個案例上比過：總噪音最大差 0.08 dB(A)、各頻帶最大差 0.22 dB〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/test_lab_bemt.mjs" target="_blank" rel="noopener"><code>sim/test_lab_bemt.mjs</code></a>〕。</p>
+<p><b>只看相對差值</b>：不同模型的絕對音量可以差 15 dB 以上，所以本頁所有結論都是「同推力下和基準槳相差幾 dB」，不是絕對音量〔AI likely〕。低雷諾數時的層流渦流脫落單音（LBL-VS）可能是另一個噪音來源，也可能是鋸齒額外的好處；模型算不準，要靠實測確認〔AI possible〕。</p>
 <p><b>限制</b>：只有懸停或軸向飛行；沒有都卜勒效應；自由場；頻帶非相干相加。Amiet 用的尾緣邊界層表（NeuralFoil）固定在 n<sub>crit</sub> 3；左邊改成 9 時，BEMT 會換，但噪音的邊界層不換〔AI likely：差異小於模型本身的誤差〕。</p>`,
     s: [RP, LI, 'Amiet 1976；Roger &amp; Moreau 2005（未讀原文，依 Rottmayer 2023 重寫：AI likely）'] },
 
-  tu: { t: '進氣紊流（敏感度分析）', b: `
+  tu: { t: '進氣紊流 u′（敏感度分析）', b: `
 <p>本頁主要模型只算「葉片自己的邊界層」在尾緣發出的聲音，也就是假設吸進來的空氣是乾淨的。如果進氣本身就亂（房間氣流、旁邊的槳、自己的尾流繞回來），亂流打到<b>前緣</b>會多出另一種寬頻噪音：前緣紊流交互作用噪音。文獻說瘤突能降噪，多半指的是這一種。</p>
-<p><b>怎麼描述紊流</b>：用兩個數字。強度 Tu＝速度擾動的均方根 u′ 除以葉片看到的風速 W；尺度 Λ＝紊流渦旋的平均大小（積分長度尺度）。頻譜假設是均向紊流的 von Kármán 形式〔REF：<a href="https://arxiv.org/abs/1706.04509" target="_blank" rel="noopener">Lyu &amp; Azarpeyvand 2017</a> 式 3.1–3.2〕。這裡 u′＝Tu×每段葉素自己的 W，和 OpenFAST 的做法一樣〔REF：OpenFAST AeroAcoustics.f90 InflowNoise〕。</p>
-<p><b>模型</b>：每段葉素各用 Amiet 1975 前緣理論算一次，再加總所有葉片與方位角。瘤突（波浪前緣）的降噪用 Chaitanya 等 2017 在最佳波長量到的上限 10 log<sub>10</sub>(f h/U)+10 dB（h＝瘤突振幅），波長比 4 倍橫向紊流尺度短時，再扣掉相鄰波谷聲源同相疊加的損失〔REF：<a href="https://doi.org/10.1017/jfm.2017.141" target="_blank" rel="noopener">Chaitanya et al. 2017, JFM 818</a> 第 4.1–4.2 節〕。把平板風洞結果套到旋轉小槳是我們的簡化〔AI possible：葉片很小、轉速低，超出實驗範圍〕。</p>
+<p><b>怎麼描述紊流</b>：用兩個數字。u′＝環境速度擾動的均方根（m/s），整個槳用同一個值；Λ＝紊流渦旋的平均大小（積分長度尺度）。頻譜假設是均向紊流的 von Kármán 形式〔REF：<a href="https://arxiv.org/abs/1706.04509" target="_blank" rel="noopener">Lyu &amp; Azarpeyvand 2017</a> 式 3.1–3.2〕。房間裡的進氣紊流來自環境，不會因為葉尖轉得快而變大，所以用固定的 u′，不用「紊流強度 × 每段葉素的風速」〔AI likely〕。</p>
+<p><b>模型</b>：每段葉素各用 Amiet 1975 前緣理論算一次，再加總所有葉片與方位角。瘤突（波浪前緣）的降噪用 Chaitanya 等 2017 在最佳波長量到的上限 10 log<sub>10</sub>(f h/U)+10 dB（h＝瘤突振幅的一半），波長比 4 倍橫向紊流尺度短時，再扣掉相鄰波谷聲源同相疊加的損失；降噪量最多算到 12 dB〔REF：<a href="https://doi.org/10.1017/jfm.2017.141" target="_blank" rel="noopener">Chaitanya et al. 2017, JFM 818</a> 第 4.1–4.2 節；上限 12 dB 是本專案為了不外插太遠而設：AI possible〕。把平板風洞結果套到旋轉小槳是我們的簡化〔AI possible：葉片很小、轉速低，超出實驗範圍〕。</p>
 <p><b>核對</b>：同一套公式算 Narayanan 等 2015 的平板案例（Tu 2.5%、Λ 6 mm、60 m/s、正上方 1.2 m），峰值與干涉凹谷的頻率對得上，位準比論文圖 4 的 Amiet 曲線低 3–4 dB，原因還沒追出〔SIM：noise.py amiet_le_band_p2，2026-12-10〕。</p>
-<p><b>結果</b>（同推力、45°、1 m，Tu 0.5–5%、Λ 1–20 mm）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/le_noise_study.py" target="_blank" rel="noopener">sim/le_noise_study.py</a>，2026-12-10〕：</p>
-<ul><li>Tu 只要 0.5%，前緣噪音就比乾淨進氣的總噪音高 9–12 dB，變成主要聲源；Tu 5% 時高 29–32 dB。</li>
-<li>V2 的瘤突只在葉根、高度約 0.3 mm：效果 0.00–0.01 dB，等於沒有。葉根風速低，前緣噪音本來就小；瘤突的波長（約 1.1 mm）也比紊流尺度小很多，相鄰聲源會同相疊加。</li>
-<li>瘤突改成全葉展：A2 λ7.5 反而大聲 0.5–0.8 dB（瘤突翼型推力較低，要轉快才同推力）；較大的 A4 λ15 只有在 Λ 1 mm 時安靜 0.24 dB，Λ ≥ 2 mm 時大聲 0.6–1.1 dB。</li>
-<li>3 葉＋2° 槳距相對原槳仍然安靜 2.4–3.6 dB，V2 安靜 2.2–3.3 dB，但比乾淨進氣時的 6.6／6.9 dB 少一半以上。</li></ul>
-<p><b>限制</b>：懸停小槳實際吸進多少紊流，這個專案沒有量測，也沒找到資料，所以這裡只當敏感度分析，不改本頁的主要數字（預設「無」）。</p>`,
+<p><b>結果</b>（同推力、45°、1 m、Λ 5 mm）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/le_noise_study.py" target="_blank" rel="noopener"><code>sim/le_noise_study.py</code></a>，2026-12-10〕：</p>
+<ul><li>2 葉基準槳乾淨進氣 27.7 dB(A)。前緣噪音單獨在 u′ 0.03／0.05／0.1／0.2／0.3 m/s 時約 21／25／31／37／41 dB(A)：u′ 到 0.1 m/s 左右，前緣噪音就變成主要聲源。</li>
+<li>V2 的瘤突只在葉根、半振幅約 0.12 mm：在任何 u′ 下效果都是 0.00 dB。葉根風速低，前緣噪音本來就小；瘤突波長（約 1.1 mm）也比紊流尺度小很多，相鄰聲源會同相疊加。</li>
+<li>瘤突改成全葉展：A2 λ7.5 和 A4 λ15 反而大聲 0.4–0.8 dB（瘤突翼型推力較低，要轉快才同推力）。</li>
+<li>V2 相對 2 葉基準：乾淨進氣 −3.8 dB；u′ 0.05 m/s −2.8 dB；0.1 m/s −2.1 dB；0.3 m/s −1.5 dB。進氣越亂，尾緣鋸齒的好處越被前緣噪音蓋掉。</li></ul>
+<p><b>限制</b>：懸停小槳實際吸進多少紊流，這個專案沒有量測，也沒找到資料，所以這裡只當敏感度分析，不改本頁的主要數字（預設 0）。</p>`,
     s: ['Amiet 1975, J. Sound Vib. 41, 407–420（原文未讀；公式依標準寫法：AI likely）',
         '<a href="https://doi.org/10.1063/1.4907798" target="_blank" rel="noopener">Narayanan et al. 2015, Phys. Fluids 27, 025109</a>',
         '<a href="https://doi.org/10.1017/jfm.2017.141" target="_blank" rel="noopener">Chaitanya et al. 2017, JFM 818, 435–464</a>',
         '<a href="https://arxiv.org/abs/1706.04509" target="_blank" rel="noopener">Lyu &amp; Azarpeyvand 2017, arXiv:1706.04509</a>',
         '程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py" target="_blank" rel="noopener">sim/noise.py</a>（amiet_le_band_p2、le_reduction_db）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/le_noise_study.py" target="_blank" rel="noopener">sim/le_noise_study.py</a>'] },
-
   obs: { t: '麥克風位置（1 m）', b: `
 <p>噪音是在離槳中心 1 m 的一個點算的。<b>槳盤面</b>：和槳葉在同一平面；<b>45°</b>：往下 45°；<b>正下方</b>：在轉軸上、出風那一側。尾緣噪音與旋轉音的指向性不同，所以不同位置的差值不一樣。</p>`,
     s: ['程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py" target="_blank" rel="noopener">sim/noise.py</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/export_lab_data.py" target="_blank" rel="noopener">sim/export_lab_data.py</a>'] },
@@ -175,12 +175,12 @@ export const GLOSSARY = {
 <p>貓頭鷹飛羽後緣有細梳狀結構，可以打散尾緣的渦流、降低寬頻噪音。這裡做成切進弦長的鋸齒。</p>
 <p><b>L18</b>：Li 2018 的 UAV 螺旋槳，齒深 0.10c、齒距 0.20c，r/R 0.30–0.95 共 18 齒。<b>STE1、STE2</b>：Candeloro 2026 的 APC 9×4.7 量測，本頁只依同一規則畫出外形，<b>沒有 CAD</b>。</p>
 <p><b>如何進入 BEMT</b>：把來源量到的整支槳推力、功率變化，全部放到有鋸齒的那段展長上，換算成 C<sub>l</sub>、C<sub>d</sub> 的倍率〔AI possible：本專案的假設〕。噪音則在尾緣噪音上乘 Lyu 2016 的鋸齒降噪比。</p>
-<p><b>尾緣厚度</b>：原翼型尾緣只有 0.13 mm，印不出來。加厚到 0.4 / 1.0 / 1.5 mm 時用 NeuralFoil 重算翼型；加厚的鈍尾緣會產生渦流脫落噪音，可能把鋸齒的好處吃掉（例如 L18 0.4 mm 同推力 +7.9 dB）〔SIM：本專案模擬〕。所以用 Amiet 模型時，結果區會另外列出「對同厚度基準槳」的差，把加厚尾緣本身的噪音分開。</p>`,
+<p><b>尾緣厚度</b>：原翼型尾緣只有 0.13 mm，印不出來。加厚到 0.4 / 1.0 / 1.5 mm 時用 NeuralFoil 重算翼型；加厚的鈍尾緣會產生渦流脫落噪音，可能把鋸齒的好處吃掉（例如 L18 0.4 mm 同推力比薄尾緣基準 +3.7 dB）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a>，2026-12-10〕。鋸齒會讓鈍尾緣噪音變大還是變小，沒有找到可以定錨的資料，所以結果區另外列三個情境（−10／0／+2.5 dB）當範圍〔AI possible〕。所以用 Amiet 模型時，結果區會另外列出「對同厚度基準槳」的差，把加厚尾緣本身的噪音分開。</p>`,
     s: [LI, CAND, '程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/serrations.py" target="_blank" rel="noopener">sim/serrations.py</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py" target="_blank" rel="noopener">sim/noise.py</a>'] },
   rib: { t: '鯊魚溝槽（riblets）', b: `
 <p>鯊魚皮的盾鱗形成順流向的細溝。溝距合適時（以壁面單位 s⁺ ≈ 15）能把<b>紊流</b>摩擦阻力降低約 5–8%；溝太寬反而增加阻力〔REF：Walsh &amp; Lindemann 1984，經 García-Mayoral &amp; Jiménez 2009 引述〕。</p>
 <p><b>如何進入 BEMT</b>：ΔC<sub>d</sub> = −DR(s⁺) × 紊流摩擦阻力，紊流摩擦由 NeuralFoil 邊界層估算；升力不變。層流區不給效果。CAD 版本只在吸力面 r/R 0.45–0.95、x/c 0.40–0.85 開溝〔AI possible：本專案的假設〕。</p>
-<p><b>要注意</b>：本槳雷諾數很低，大部分弦長是層流，所以效果很小。畫面上的溝槽是用線表示位置，深度 0.15 mm 沒有畫出來。</p>`,
+<p><b>要注意</b>：本槳雷諾數只有 2.7×10³–2.3×10⁴，吸力面大多是層流或分離，所以效果幾乎為 0。另外用紊流平板摩擦係數估算，300 µm 的溝在 r/R 0.42 以外 s⁺ 約 20–54，r/R 0.66 以外超過 30，屬於會增加阻力的範圍〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/riblets.py" target="_blank" rel="noopener"><code>sim/riblets.py</code></a>，2026-12-10〕。所以溝槽在這個尺寸是「縮小到 5 吋低雷諾數就不成立」的發現，加上外形示範，不是有效的降噪構造〔AI likely〕。畫面上的溝槽是用線表示位置，深度 0.15 mm 沒有畫出來。</p>`,
     s: ['程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/riblets.py" target="_blank" rel="noopener">sim/riblets.py</a>', 'Sareen et al. 2014, J. Sol. Energy Eng. 136(2)'] },
   combo: { t: '組合（瘤突＋鋸齒）', b: `<p>槳根段（r/R 0.15 到 r<sub>t</sub>）做瘤突、外段做尾緣鋸齒，在最後一個波長內讓瘤突漸變為零。想法是：槳根攻角大、容易失速，用瘤突；外段速度高、噪音主要來自這裡，用鋸齒。r<sub>t</sub> 可選 0.25–0.55〔AI possible：本專案的假設〕。</p>`,
     s: [] },
@@ -230,18 +230,25 @@ export const GLOSSARY = {
   bpf: { t: 'BPF 葉片通過頻率', b: `<p>BPF = B × RPM / 60（Hz）：每秒有幾片葉子經過同一個位置。Gutin 旋轉音就在 BPF 和它的整數倍。同推力時葉片多、轉速低，但 BPF 不一定變低（例如 2 葉 5000 RPM 是 167 Hz，3 葉約 4300 RPM 是 216 Hz）〔SIM：本頁即時計算〕。</p>`, s: [] },
   product: { t: '最終產品 V2（3 葉靜音）', b: `
 <p><b>定義（固定，不為了達標而調）</b>：3 葉、每段扭轉角 +2°、前緣瘤突 A2 λ7.5 在 r/R 0.15–0.35、STE1 尾緣鋸齒在 r/R 0.35–0.95、吸力面溝槽 s 300 µm 在 r/R 0.45–0.95、翠鳥鼻錐（只是外形）。尾緣有兩版：<b>薄尾緣</b>（量產，例如射出成型）和 <b>0.4 mm</b>（SLA 列印才印得出來）。想法是：葉片多、槳距大 → 同推力時轉速低 → 葉尖速度低 → 尾緣噪音與旋轉音都變小。</p>
-<p><b>模擬結果</b>（目前模型、1 m、往下 45°、A 加權、同推力 = 2 葉基準在 5000 RPM 的推力）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a>，2026-12-09〕：</p>
+<p><b>模擬結果</b>（目前模型、1 m、往下 45°、A 加權、同推力 = 2 葉基準在 5000 RPM 的推力）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a>，2026-12-10〕：</p>
 <ul>
-<li>V2 薄尾緣：約 4320 RPM，比薄尾緣 2 葉基準 −6.88 dB(A)，功率 −0.8%。</li>
-<li>V2 0.4 mm：約 4230 RPM，比<b>同厚度</b>（0.4 mm）的 2 葉基準 −2.95 dB(A)；但比<b>薄尾緣</b>基準 +4.90 dB(A)：0.4 mm 的鈍尾緣本身會發出渦流脫落噪音，蓋過其他改善。</li>
-<li>降噪大多來自 <b>3 葉＋2° 槳距</b>（轉速降低、旋轉音變弱）：3 葉 +2° 不加任何仿生構造（薄尾緣）已經是 −6.61 dB(A)，加上三種構造只多約 0.3 dB；0.4 mm 時構造反而多約 0.5 dB（−3.43 → −2.95，對同厚度基準）。</li>
+<li>V2 薄尾緣：約 4310 RPM，比薄尾緣 2 葉基準 −3.84 dB(A)（第二條模型 BPM：−3.13 dB）。</li>
+<li>拆開看：3 葉 +2° 不加仿生構造是 −2.05 dB；仿生構造（主要是尾緣鋸齒）再多 −1.79 dB。兩者大約各佔一半。</li>
+<li>V2 0.4 mm（SLA 列印）：約 4230 RPM，比<b>同厚度</b>（0.4 mm）的 2 葉基準 −2.88 dB(A)。比<b>薄尾緣</b>基準是 +0.12 dB，但鋸齒對鈍尾緣噪音的影響不確定，三個情境（−10／0／+2.5 dB）給出 −3.78／+0.12／+1.91 dB 的範圍，必須用列印件實測定錨。</li>
+<li>功率：同推力時 V2 薄尾緣比 2 葉基準 −0.7%（目前模型）到 +4.2%（原始模型）。</li>
 </ul>
-<p><b>要注意</b>：V2 的轉速約 4200–4300 RPM，低於噪音模型驗證過的範圍（Li 2018，5000–7000 RPM）；在 3000–4000 RPM 時模型低估 3–6 dB，所以這個降噪幅度可能偏樂觀〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py" target="_blank" rel="noopener"><code>sim/noise_amiet_valid.py</code></a>；AI likely：低轉速時的低估會讓轉速較低的 V2 看起來較安靜〕。鋸齒、瘤突的翼型修正沿用 2 葉的對應方式；STE1 的修正係數用文獻範圍 0.775–0.95 換算，套到 0.35–0.95 時推力損失比來源多〔AI possible〕。翠鳥鼻錐沒有進入任何計算。</p>
+<p><b>要注意</b>：V2 的轉速約 4200–4300 RPM，低於噪音模型驗證過的範圍（Li 2018，5000–7000 RPM）；在 3000–4000 RPM 時模型低估 3–6 dB，所以這個降噪幅度可能偏樂觀〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py" target="_blank" rel="noopener"><code>sim/noise_amiet_valid.py</code></a>；AI likely：低轉速時的低估會讓轉速較低的 V2 看起來較安靜〕。旋轉音（Gutin）只算穩態負載：從 2 葉換成 3 葉時這部分會掉很多，但實測只少約 10 dB，所以不拿它當結論；這裡寬頻噪音佔大部分，總結果幾乎不受影響〔REF：Li et al. 2024, Phys. Fluids 36:027142；AI likely〕。鋸齒、瘤突的翼型修正沿用 2 葉的對應方式；鋸齒算到 CAD 最後一個完整齒 r/R 0.9252〔AI possible〕。翠鳥鼻錐沒有進入任何計算。</p>
 <p>點「複製到三合一（自訂）再調整」可以從 V2 出發改葉片數、槳距、構造範圍。</p>`, ev: 'BSTR',
     s: ['程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a>（docstring 列出所有假設）', '<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py" target="_blank" rel="noopener"><code>sim/noise_amiet_valid.py</code></a>'] },
   samete: { t: '對同厚度基準槳 ΔdB', b: `
-<p>鋸齒要 3D 列印，尾緣必須加厚（0.4／1.0／1.5 mm）。加厚的鈍尾緣會產生渦流脫落噪音，和有沒有仿生構造無關。只拿它和<b>薄尾緣</b>的基準槳比，會把「列印加厚」的噪音算到仿生設計頭上：例如 L18 0.4 mm 同推力 +7.9 dB(A)，幾乎全是加厚尾緣造成的。</p>
-<p>所以用 Amiet 噪音模型、而且設計有加厚尾緣時，結果區會多算一行：拿同一個加厚翼型（同樣的厚度、同樣的展向範圍）做成 <b>2 葉、沒有鋸齒、槳距不變</b>的基準槳，也調到同推力，再比噪音。這一行只看仿生構造（和葉片數、槳距）本身的差別〔SIM：本頁即時計算，作法同 <a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a> 的 2B_base_0.4mm〕。</p>
+<p>鋸齒要 3D 列印，尾緣必須加厚（0.4／1.0／1.5 mm）。加厚的鈍尾緣會產生渦流脫落噪音，和有沒有仿生構造無關。只拿它和<b>薄尾緣</b>的基準槳比，會把「列印加厚」的噪音算到仿生設計頭上：例如 L18 0.4 mm 同推力比薄尾緣基準 +3.7 dB(A)，對同厚度基準只有 −0.05 dB，差別幾乎全是加厚尾緣造成的〔SIM：sim/product_v2_study.py，2026-12-10〕。</p>
+<p>所以用 Amiet 噪音模型、而且設計有加厚尾緣時，結果區會多算一行：拿同一個加厚翼型（同樣的厚度、只加厚設計本身有鋸齒的那段葉展）做成 <b>2 葉、槳距 0、沒有任何仿生構造</b>的基準槳，也調到同推力，再比噪音。這一行只看仿生構造（和葉片數、槳距）本身的差別〔SIM：本頁即時計算，作法同 <a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a> 的 2B_base_0.4mm〕。</p>
 <p>兩行都要看：同厚度那行說「構造有沒有用」，薄尾緣那行說「做出來的東西和原本的槳比，實際上有沒有比較安靜」。</p>`, s: [] },
-  ribs: { t: '溝槽間距 s', b: `<p>相鄰兩條溝的距離。效果取決於 s⁺ = s·u<sub>τ</sub>/ν（以摩擦速度與黏度無因次化），最佳約 15。前飛時在 r/R 0.75 附近，s 約 0.27 mm 時 s⁺ ≈ 15；CAD 取 0.30 mm、深 0.15 mm（h/s 0.5）。只有 300 µm 有 CAD，其他間距只在模型裡算〔SIM：sim/riblet_compare.py〕。</p>`, s: [] },
+  featnet: { t: '仿生淨效果', b: `
+<p>同推力下，拿<b>同樣葉片數、同樣槳距、同樣尾緣厚度</b>但完全沒有瘤突、鋸齒、溝槽的槳來比。這一行只回答「仿生構造本身值多少 dB」，把「加葉片、加槳距讓轉速變低」的好處分開。</p>
+<p>例：V2 薄尾緣對 2 葉基準 −3.84 dB，其中 3 葉 +2° 本身 −2.05 dB，仿生淨效果 −1.79 dB（主要來自尾緣鋸齒）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a>，2026-12-10〕。</p>`, s: [] },
+  bluntrange: { t: '鈍尾緣三情境', b: `
+<p>3D 列印只能把尾緣做到 0.4 mm。鈍尾緣會發出渦流脫落噪音，但有鋸齒的鈍尾緣會變大聲還是變小聲，沒有找到可以定錨的實驗數據。所以在有鋸齒的葉素上，把鈍尾緣噪音分別 −10 dB、不變、+2.5 dB 各算一次，當成範圍〔AI possible：情境值是本專案假設〕。</p>
+<p>V2 0.4 mm 對薄尾緣 2 葉基準：−3.78／+0.12／+1.91 dB(A)。範圍跨過 0，所以列印版到底有沒有比原槳安靜，只能靠實測（噪音計＋光學轉速計，同推力比較）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/product_v2_study.py" target="_blank" rel="noopener"><code>sim/product_v2_study.py</code></a>，2026-12-10〕。</p>`, s: [] },
+  ribs: { t: '溝槽間距 s', b: `<p>相鄰兩條溝的距離。效果取決於 s⁺ = s·u<sub>τ</sub>/ν（以摩擦速度與黏度無因次化），平板紊流最佳約 15。用紊流平板摩擦係數估算，CAD 的 s 0.30 mm（深 0.15 mm）在外側葉展 s⁺ 約 20–54，超過最佳值；而且這個槳的吸力面大多不是紊流，所以模型裡效果接近 0〔SIM：sim/riblets.py，2026-12-10〕。只有 300 µm 有 CAD，其他間距只在模型裡算〔SIM：sim/riblet_compare.py〕。</p>`, s: [] },
 };

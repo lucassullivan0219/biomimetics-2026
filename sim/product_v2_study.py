@@ -47,7 +47,20 @@ Assumptions (tags as on the cards):
 - Spinner (kingfisher) not modelled: shape concept only (AI possible: hub flow is outside BEMT).
 - Pitch offset dB is added to every station's twist (rigid rotation of each section).
 
-Run:  uv run python sim/product_v2_study.py      (~3-6 min on 8 processes)
+Correction of 2026-12-11 (card BIO-20261210-0428, audit of 2026-12-10):
+- Noise main model: Amiet + Rozenberg with the shape-factor cap H <= 2.6 (noise.H_CAP); second track: BPM TBL-TE on
+  NeuralFoil boundary layers ("bpm_nf", 45 deg below only). Both are reported.
+- Serrations end where the CAD teeth end (serrations.cad_end: V2 0.9252, STE1 literature span 0.9319); the
+  serration factors k_L, k_D are still derived on the literature span (k0..k1).
+- Each design gets two design-specific baselines (F2, F4): "same-TE" = 2 blades, pitch 0, the design's own
+  thickened TE profile on the design's serration span, no teeth (as js/app.js sameTE); "feature base" = same B,
+  same pitch, same thickened TE, no tubercles / serrations / riblets. d_feat = design - feature base is the net
+  effect of the bionic features alone.
+- Thickened serrated TE (0.4 mm): bluntness scenarios -10 / 0 / +2.5 dB on the serrated stations (noise.BLUNT_SCENARIOS),
+  reported as a range; no measurement anchors them.
+- Tubercle stations carry le_h = 0.5 A_c c (half peak-to-peak), used only by the optional LE noise.
+
+Run:  uv run python sim/product_v2_study.py      (~5-8 min on 8 processes)
 Writes sim/out/product_v2.json and sim/out/product_v2.png; caches the STE1 0.4 mm polars (n_crit 3 and 9).
 """
 from __future__ import annotations
@@ -81,10 +94,12 @@ MODELS = ns.MODELS
 OBS = ns.OBS
 MAIN = ns.MAIN_OBS
 TARGET_DB = -2.0
+V2_SER_END = srr.cad_end("STE1", 0.35, 0.95)  # 0.9252: last whole CAD tooth
 V2_FEAT = {"tub": {"set": "A2L7.5", "r0": 0.15, "r1": 0.35},
-           "ser": {"set": "STE1", "r0": 0.35, "r1": 0.95, "k0": srr.SETTINGS["STE1"]["r0"], "k1": srr.SETTINGS["STE1"]["r1"]},
+           "ser": {"set": "STE1", "r0": 0.35, "r1": V2_SER_END, "k0": srr.SETTINGS["STE1"]["r0"], "k1": srr.SETTINGS["STE1"]["r1"]},
            "rib": {"s": 300.0, "r0": 0.45, "r1": 0.95}}
-THICK_SPAN = (0.35, 0.95)  # TE thickened without teeth for "base_0.4mm" (the V2 serrated span)
+THICK_SPAN = (0.35, V2_SER_END)  # TE thickened without teeth for "base_0.4mm" (the V2 serrated span)
+BLUNT = noise.BLUNT_SCENARIOS
 TE = {"thin": None, "0.4mm": 0.4}
 
 
@@ -96,7 +111,7 @@ def design(B: int, dB: float, feat: str, te: str) -> dict:
             d["thick"] = {"set": "STE1", "t_mm": TE[te], "r0": THICK_SPAN[0], "r1": THICK_SPAN[1]}
     elif feat in ("STE1", "L18"):
         s = srr.SETTINGS[feat]
-        d["ser"] = {"set": feat, "te": te, "r0": s["r0"], "r1": s["r1"], "k0": s["r0"], "k1": s["r1"]}
+        d["ser"] = {"set": feat, "te": te, "r0": s["r0"], "r1": srr.cad_end(feat, s["r0"], s["r1"]), "k0": s["r0"], "k1": s["r1"]}
     elif feat in ("v2", "v2kspan"):
         d["tub"] = dict(V2_FEAT["tub"])
         d["ser"] = dict(V2_FEAT["ser"], te=te)
@@ -107,7 +122,7 @@ def design(B: int, dB: float, feat: str, te: str) -> dict:
     elif feat == "combo3":
         s = srr.SETTINGS["L18"]
         d["tub"] = {"set": ns.TUB, "r0": 0.0, "r1": 0.35}
-        d["ser"] = {"set": "L18", "te": te, "r0": 0.35, "r1": s["r1"], "k0": 0.35, "k1": s["r1"]}
+        d["ser"] = {"set": "L18", "te": te, "r0": 0.35, "r1": srr.cad_end("L18", 0.35, s["r1"]), "k0": 0.35, "k1": s["r1"]}
         d["rib"] = {"s": rb.RIB_CAD["s_um"], "r0": rb.RIB_CAD["r0"], "r1": rb.RIB_CAD["r1"]}
     else:
         raise ValueError(feat)
@@ -130,6 +145,28 @@ VARIANTS = {
 }
 V2 = {"thin": "3B_p2_v2_thin", "0.4mm": "3B_p2_v2_0.4mm"}
 BASE = {"thin": "2B_base_thin", "0.4mm": "2B_base_0.4mm"}
+
+
+def _thick_of(d: dict):
+    """Thickened-TE description of a design: its own serration span and profile, or its 'thick' entry, or None."""
+    S, Th = d.get("ser"), d.get("thick")
+    if S and TE[S["te"]] is not None:
+        return {"set": S["set"], "t_mm": TE[S["te"]], "r0": S["r0"], "r1": srr.cad_end(S["set"], S["r0"], S["r1"])}
+    return dict(Th) if Th else None
+
+
+def ref_design(d: dict, keep_bp: bool) -> dict:
+    """Design-specific baseline: same_te (keep_bp False: 2 blades, pitch 0) or feature base (keep_bp True: same B and
+    pitch); same thickened TE, no bionic features."""
+    th = _thick_of(d)
+    return {"B": d["B"] if keep_bp else 2, "dB": d["dB"] if keep_bp else 0, "spinner": "flat", "tub": None,
+            "ser": None, "rib": None, "thick": th, "te": "thin" if th is None else next(k for k, x in TE.items() if x == th["t_mm"])}
+
+
+def ref_name(r: dict) -> str:
+    th = r["thick"]
+    t = "thin" if th is None else f"thick_{th['set']}_{th['t_mm']:g}_{th['r0']:.4g}-{th['r1']:.4g}"
+    return f"ref_{r['B']}B_p{r['dB']:g}_{t}"
 
 
 def scan_variants() -> dict:
@@ -210,7 +247,7 @@ def build(d: dict, model: str):
     for i, (r, cr) in enumerate(zip(rot.r_over_R, rot.c_over_R)):
         c = cr * R
         has_t = bool(T) and T["r0"] <= r <= T["r1"]
-        has_s = bool(S) and S["r0"] <= r <= S["r1"]
+        has_s = bool(S) and S["r0"] <= r <= srr.cad_end(S["set"], S["r0"], S["r1"])
         has_th = bool(Th) and Th["r0"] <= r <= Th["r1"] and not has_s
         t_mm = TE[S["te"]] if has_s else (Th["t_mm"] if has_th else None)
         if t_mm is not None:
@@ -241,6 +278,12 @@ def build(d: dict, model: str):
             st.append(noise.Station(h_te=t_mm / 1000, psi=pp))
         else:
             st.append(noise.Station(h_te=t0 * c, psi=psi0))
+    if T:  # tubercle LE amplitude for the optional LE noise: half peak-to-peak (Hansen's A is peak-to-peak)
+        ts = tub.SETTINGS[T["set"]]
+        for i, (r, cr) in enumerate(zip(rot.r_over_R, rot.c_over_R)):
+            if T["r0"] <= r <= T["r1"]:
+                c = cr * R * st[i].chord_factor
+                st[i].le_h, st[i].le_lam = 0.5 * ts["A_c"] * c, ts["lam_c"] * c
     rot.polar = pols
     _KEEP.append(pols)
     return rot, st
@@ -248,10 +291,14 @@ def build(d: dict, model: str):
 
 # ---------------- jobs ----------------
 
+SECOND_KW: dict = {}
+
+
 def init(te="amiet"):
-    global SEC
+    global SEC, SECOND_KW
     ns.init_worker(te)
     SEC = rc.section()
+    SECOND_KW = ns.base_kw("bpm_nf")
 
 
 def trim(rot, target):
@@ -262,21 +309,31 @@ def trim(rot, target):
 
 def run(job):
     name, spec, model, target = job
-    d = design(*spec)
+    d = design(*spec) if not isinstance(spec, dict) else spec
+    spec = list(spec) if not isinstance(spec, dict) else [d["B"], d["dB"], name, d["te"]]
     rot, st = build(d, model)
     s0 = bemt.solve(rot, 0.0, RPM0)
     rpm, s = trim(rot, target)
     nz = ns.noises(s, rot, st)
     A = np.pi * rot.radius**2
     fm = s["T"] ** 1.5 / (s["P"] * np.sqrt(2 * bemt.RHO * A))
-    return {"variant": name, "model": model, "design": d, "spec": list(spec),
+    o45 = noise.observer(1.0, OBS[MAIN])
+    second = noise.rotor_noise(s, rot, st, o45, noise.NoiseOptions(**SECOND_KW), ns.a0fn)["oaspl_a"]
+    has_ser = any(x.serr_h > 0 for x in st)
+    blunt = {f"{b:g}": (nz[MAIN]["oaspl_a"] if (b == 0 or not has_ser) else
+                        noise.rotor_noise(s, rot, st, o45, noise.NoiseOptions(**(ns.BASE_KW | {"blunt_serr_db": b})), ns.a0fn)["oaspl_a"])
+             for b in BLUNT}
+    return {"variant": name, "model": model, "design": d, "spec": spec,
+            "noise_second_45below": second, "noise_blunt_45below": blunt,
+            "diag_45below": nz[MAIN].get("diag"),
             "rpm0": {"T": s0["T"], "P": s0["P"]},
             "trim": {"rpm": rpm, "T": s["T"], "Q": s["Q"], "P": s["P"], "FM": fm,
                      "tip_mach": s["omega"] * rot.radius / noise.C0, "all_converged": s["all_converged"],
                      "alpha": [e["alpha_deg"] for e in s["elements"]],
                      "noise": {k: {"oaspl": z["oaspl"], "oaspl_a": z["oaspl_a"], "oaspl_broadband_a": z["oaspl_broadband_a"],
                                    "oaspl_tonal_a": z["oaspl_tonal_a"], "total": z["total"], "broadband": z["broadband"],
-                                   "tonal": z["spl"]["tonal"], "bpf_tones": z["bpf_tones"]} for k, z in nz.items()}},
+                                   "tonal": z["spl"]["tonal"], "bpf_tones": z["bpf_tones"],
+                                   "source_oaspl_a": z["source_oaspl_a"]} for k, z in nz.items()}},
             "r_over_R": rot.r_over_R.tolist()}
 
 
@@ -309,22 +366,51 @@ def check(rows: dict, targets: dict) -> list:
     return done
 
 
-def summarize(rows: dict) -> dict:
+def summarize(rows: dict, refs: dict | None = None) -> dict:
+    """Per row: noise vs the 2B thin base, vs the design's same-TE baseline, and the bionic-feature net effect (vs
+    the feature base), on the main track (all observers), the second track (45 deg below) and the bluntness
+    scenarios (45 deg below). refs: rows of the design-specific baselines (default: rows itself)."""
+    refs = rows if refs is None else refs
     out = {}
     for k, r in rows.items():
         model, name = k.split("/", 1)
-        te = r["design"]["te"]
-        b_thin = rows[f"{model}/{BASE['thin']}"]["trim"]
-        b_same = rows[f"{model}/{BASE[te]}"]["trim"]
+        b_thin_r = refs.get(f"{model}/{BASE['thin']}") or rows[f"{model}/{BASE['thin']}"]
+        b_thin = b_thin_r["trim"]
+        same_r = refs[f"{model}/{ref_name(ref_design(r['design'], False))}"]
+        feat_r = refs[f"{model}/{ref_name(ref_design(r['design'], True))}"]
+        b_same, b_feat = same_r["trim"], feat_r["trim"]
         t = r["trim"]
+        bl = r["noise_blunt_45below"]
         out[k] = {"rpm": t["rpm"], "T": t["T"], "Q": t["Q"], "P": t["P"], "FM": t["FM"], "tip_mach": t["tip_mach"],
-                  "thrust_pct_rpm0_vs_2B_thin": (r["rpm0"]["T"] / rows[f"{model}/{BASE['thin']}"]["rpm0"]["T"] - 1) * 100,
+                  "thrust_pct_rpm0_vs_2B_thin": (r["rpm0"]["T"] / b_thin_r["rpm0"]["T"] - 1) * 100,
                   "power_pct_vs_2B_thin": (t["P"] / b_thin["P"] - 1) * 100,
                   "power_pct_vs_same_te": (t["P"] / b_same["P"] - 1) * 100,
+                  "same_te_ref": same_r["variant"], "feature_ref": feat_r["variant"],
                   **{f"dBA_{o}": t["noise"][o]["oaspl_a"] for o in OBS},
                   **{f"d_vs_2B_thin_{o}": t["noise"][o]["oaspl_a"] - b_thin["noise"][o]["oaspl_a"] for o in OBS},
-                  **{f"d_vs_same_te_{o}": t["noise"][o]["oaspl_a"] - b_same["noise"][o]["oaspl_a"] for o in OBS}}
+                  **{f"d_vs_same_te_{o}": t["noise"][o]["oaspl_a"] - b_same["noise"][o]["oaspl_a"] for o in OBS},
+                  **{f"d_feat_{o}": t["noise"][o]["oaspl_a"] - b_feat["noise"][o]["oaspl_a"] for o in OBS},
+                  "second": {"model": "bpm_nf", "d_vs_2B_thin": r["noise_second_45below"] - b_thin_r["noise_second_45below"],
+                             "d_vs_same_te": r["noise_second_45below"] - same_r["noise_second_45below"],
+                             "d_feat": r["noise_second_45below"] - feat_r["noise_second_45below"]},
+                  "blunt": {b: {"d_vs_2B_thin": bl[b] - b_thin["noise"][MAIN]["oaspl_a"],
+                                "d_vs_same_te": bl[b] - b_same["noise"][MAIN]["oaspl_a"],
+                                "d_feat": bl[b] - b_feat["noise"][MAIN]["oaspl_a"]} for b in bl},
+                  "diag": r.get("diag_45below")}
     return out
+
+
+def ref_jobs(designs: list, targets: dict, have: set) -> list:
+    """Jobs for the design-specific baselines that are not yet in `have` (names)."""
+    jobs, seen = [], set(have)
+    for d in designs:
+        for keep in (False, True):
+            rd = ref_design(d, keep)
+            n = ref_name(rd)
+            if n not in seen:
+                seen.add(n)
+                jobs += [(n, rd, m, targets[m]) for m in MODELS]
+    return jobs
 
 
 def plot(data, path):
@@ -372,30 +458,31 @@ def main():
     workers = min(8, max(1, (os.cpu_count() or 2) - 1))
     jobs = [(n, s, m, targets[m]) for n, s in VARIANTS.items() for m in MODELS]
     with ProcessPoolExecutor(max_workers=workers, initializer=init) as ex:
-        rows = {f"{r['model']}/{r['variant']}": r for r in ex.map(run, jobs)}
-        summary = summarize(rows)
+        rj = ref_jobs([design(*s) for s in VARIANTS.values()], targets, set())
+        allj = jobs + rj
+        rows_all = {f"{r['model']}/{r['variant']}": r for r in ex.map(run, allj)}
+        rows = {k: v for k, v in rows_all.items() if k.split("/", 1)[1] in VARIANTS}
+        refs = rows_all
+        summary = summarize(rows, refs)
         verdict = {}
         for model in MODELS:
-            verdict[model] = {te: {"variant": V2[te], "d_vs_2B_thin": summary[f"{model}/{V2[te]}"][f"d_vs_2B_thin_{MAIN}"],
-                                   "d_vs_same_te": summary[f"{model}/{V2[te]}"][f"d_vs_same_te_{MAIN}"]} for te in TE}
+            verdict[model] = {te: {"variant": V2[te], **{x: summary[f"{model}/{V2[te]}"][f"{x}_{MAIN}"] for x in ("d_vs_2B_thin", "d_vs_same_te", "d_feat")},
+                                   "second": summary[f"{model}/{V2[te]}"]["second"], "blunt": summary[f"{model}/{V2[te]}"]["blunt"]} for te in TE}
             for te in TE:
                 vv = verdict[model][te]
                 vv["meets"] = vv["d_vs_2B_thin" if te == "thin" else "d_vs_same_te"] <= TARGET_DB
         missed = not all(verdict[m][te]["meets"] for m in MODELS for te in TE)
         scan = {}
         if missed:
-            sj = [(n, s, m, targets[m]) for n, s in scan_variants().items() for m in MODELS]
-            scan = {f"{r['model']}/{r['variant']}": r for r in ex.map(run, sj)}
+            sv = scan_variants()
+            sj = [(n, s, m, targets[m]) for n, s in sv.items() for m in MODELS]
+            sj += ref_jobs([design(*s) for s in sv.values()], targets, {k.split("/", 1)[1] for k in refs})
+            sall = {f"{r['model']}/{r['variant']}": r for r in ex.map(run, sj)}
+            scan = {k: v for k, v in sall.items() if k.split("/", 1)[1] in sv}
+            refs = refs | sall
     allrows = rows | scan
     checks = check(allrows, targets)
-    ssum = summarize(scan) if scan else {}
-    if scan:  # scan rows compared with the main table's bases
-        for k, r in scan.items():
-            model = k.split("/", 1)[0]
-            te = r["design"]["te"]
-            for o in OBS:
-                ssum[k][f"d_vs_2B_thin_{o}"] = r["trim"]["noise"][o]["oaspl_a"] - rows[f"{model}/{BASE['thin']}"]["trim"]["noise"][o]["oaspl_a"]
-                ssum[k][f"d_vs_same_te_{o}"] = r["trim"]["noise"][o]["oaspl_a"] - rows[f"{model}/{BASE[te]}"]["trim"]["noise"][o]["oaspl_a"]
+    ssum = summarize(scan, refs) if scan else {}
     best = {}
     for model in MODELS:
         for te in TE:
@@ -404,7 +491,11 @@ def main():
                 ref = "d_vs_2B_thin_" + MAIN if te == "thin" else "d_vs_same_te_" + MAIN
                 kb = min(ks, key=lambda k: ssum[k][ref])
                 best[f"{model}/{te}"] = {"variant": kb, "d": ssum[kb][ref], "rpm": ssum[kb]["rpm"], "FM": ssum[kb]["FM"]}
+    refsum = summarize({k: v for k, v in refs.items() if k.split("/", 1)[1].startswith("ref_")}, refs)
     data = {"run_date": date.today().isoformat(), "n_crit": ns.NCRIT, "dcd": ns.DCD, "rpm0": RPM0, "te_model": "amiet",
+            "noise_models": {"main": f"Amiet + Rozenberg, H cap {noise.H_CAP}", "second": "BPM TBL-TE on NeuralFoil BL (bpm_nf)"},
+            "blunt_scenarios_db": list(BLUNT), "v2_ser_end": V2_SER_END, "ref_summary": refsum,
+            "ref_rows": {k: v for k, v in refs.items() if k.split("/", 1)[1].startswith("ref_")},
             "observers": OBS, "main_observer": MAIN, "freq": noise.FREQ.tolist(), "a_weight": noise.a_weight(noise.FREQ).tolist(),
             "targets_T": targets, "target_dB": TARGET_DB, "v2_definition": {te: design(*VARIANTS[V2[te]]) for te in TE},
             "variants": {k: list(s) for k, s in VARIANTS.items()}, "summary": summary, "verdict": verdict,
@@ -415,12 +506,15 @@ def main():
     plot(data, OUT / "product_v2.png")
     print("targets T", {k: round(x, 4) for k, x in targets.items()})
     for k, s in summary.items():
-        print(f"{k:34s} rpm {s['rpm']:6.0f} FM {s['FM']:.3f} Mtip {s['tip_mach']:.3f} P {s['P']:.2f} W  "
-              f"dBA45 {s['dBA_45below']:6.2f}  vs2Bthin {s['d_vs_2B_thin_45below']:+5.2f}  vsSameTE {s['d_vs_same_te_45below']:+5.2f}  "
-              f"plane {s['d_vs_2B_thin_plane']:+5.2f} axis {s['d_vs_2B_thin_axis']:+5.2f}")
+        bl = s["blunt"]
+        print(f"{k:34s} rpm {s['rpm']:6.0f} FM {s['FM']:.3f} P {s['P']:.2f} W dBA45 {s['dBA_45below']:6.2f} "
+              f"vs2Bthin {s['d_vs_2B_thin_45below']:+5.2f} [bpm_nf {s['second']['d_vs_2B_thin']:+5.2f}] "
+              f"vsSameTE {s['d_vs_same_te_45below']:+5.2f} feat {s['d_feat_45below']:+5.2f} [bpm_nf {s['second']['d_feat']:+5.2f}] "
+              f"blunt(-10/0/+2.5) vs2Bthin {bl['-10']['d_vs_2B_thin']:+5.2f}/{bl['0']['d_vs_2B_thin']:+5.2f}/{bl['2.5']['d_vs_2B_thin']:+5.2f} "
+              f"hcap {s['diag']['h_cap_frac'] if s['diag'] else 0:.2f}")
     print("verdict", json.dumps(verdict, indent=1))
     for k, s in ssum.items():
-        print(f"scan {k:34s} rpm {s['rpm']:6.0f} FM {s['FM']:.3f} vs2Bthin {s['d_vs_2B_thin_45below']:+5.2f} vsSameTE {s['d_vs_same_te_45below']:+5.2f}")
+        print(f"scan {k:34s} rpm {s['rpm']:6.0f} FM {s['FM']:.3f} vs2Bthin {s['d_vs_2B_thin_45below']:+5.2f} vsSameTE {s['d_vs_same_te_45below']:+5.2f} feat {s['d_feat_45below']:+5.2f}")
     print("scan best", best)
     print("RC-1 OK:", checks)
 

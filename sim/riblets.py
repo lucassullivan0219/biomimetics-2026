@@ -26,7 +26,13 @@ Mapping (every step is an assumption, AI possible unless noted):
    use Ludwieg-Tillmann Cf, laminar stations the XFOIL laminar closure (Drela & Giles 1987). Section friction drag
    Cf_sec = sum over both sides of (ue/V)^2 Cf dx. The first 1.6 % of chord is left out (laminar, not riblet-able).
 2. "ideal" mode: DR = DR_MAX on every turbulent station (as if s+ were optimal everywhere). Upper bound.
-3. "fixed" mode: one riblet spacing s (mm) on the whole blade; local s+ = (s/c) Re (ue/V) sqrt(Cf/2), and
+3. "fixed" mode: one riblet spacing s (mm) on the whole blade; local s+ = (s/c) Re (ue/V) sqrt(Cf_fp/2), where
+   Cf_fp = 0.0592 Re_x^-0.2 (Re_x = Re (ue/V) x/c) is the turbulent FLAT-PLATE skin friction (correction card
+   BIO-20261210-0428; before, s+ used the Ludwieg-Tillmann Cf of the NeuralFoil station, which is ~0 in the separated
+   suction-side layer of this rotor and gave s+ 0-15, i.e. an "optimal" groove that the flow never sees). With
+   Cf_fp the 300 um grooves sit at s+ ~ 20-54 on r/R >= 0.42 (> 30, drag-increasing, on r/R >= 0.66), and the
+   suction side is mostly laminar or separated, so the riblet effect stays ~0 either way. The friction that DR acts
+   on (tau below) still uses the station's own Cf. Then
    DR(s+) = DR_MAX x (2 - x), x = s+/S_OPT, floored at -DR_MAX (drag increase for x > 2). The parabola only copies
    the literature shape (linear rise, optimum ~15, loss of benefit and then drag increase); its zero at s+ = 30 is
    our choice.
@@ -53,6 +59,11 @@ DR_MAX = {"low": 0.05, "high": 0.08}  # turbulent skin-friction reduction at the
 S_OPT = 15.0  # optimum s+ (Walsh & Lindemann via Garcia-Mayoral & Jimenez; Pakatchian et al.)
 NU = 1.5e-5  # m^2/s, as in noise.py
 RIB_CAD = {"s_um": 300.0, "h_um": 150.0, "r0": 0.45, "r1": 0.95, "x0": 0.40, "x1": 0.85, "sides": ("upper",)}
+
+
+def cf_flat_plate(re_x):
+    """Turbulent flat-plate local skin friction, Cf = 0.0592 Re_x^-0.2 (Prandtl 1/7-power law), used for s+ only."""
+    return 0.0592 * np.maximum(np.asarray(re_x, float), 1e3) ** -0.2
 
 
 def cf_turb_lt(H, re_th):
@@ -148,7 +159,7 @@ class RibletSection:
                     out["dcd"] -= w * dr_max * (ft + fl)
                 elif mode == "fixed":
                     # s+ uses the actual Re (not the table node) so the wall unit matches the station's speed
-                    splus = s_over_c * re * ue * np.sqrt(cf / 2)
+                    splus = s_over_c * re * ue * np.sqrt(cf_flat_plate(re * ue * xs) / 2)
                     dr = np.where(turb, dr_of_splus(splus, dr_max), 0.0)
                     out["dcd"] -= w * float(np.sum(dr * tau))
                     if turb.any():
@@ -164,7 +175,7 @@ class RibletSection:
         (i, j, _), *_ = sorted(self._w(alpha_deg, re), key=lambda q: -q[2])
         ue, cf, turb = (self.t[f"{side}_{k}"][i, j] for k in ("ue", "cf", "turb"))
         W = re * NU / chord_m
-        ut = ue * W * np.sqrt(cf / 2)
+        ut = ue * W * np.sqrt(cf_flat_plate(re * ue * self.t["x"]) / 2)
         lv = NU / np.maximum(ut, 1e-9) * 1e6
         return {"x": self.t["x"][turb].tolist(), "l_visc_um": lv[turb].tolist(),
                 "xtr": float(self.t[f"{side}_xtr"][i, j])}

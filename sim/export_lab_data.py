@@ -24,6 +24,9 @@ The page runs BEMT in the browser (site/rotor-lab/js/bemt.js), so this script ex
   sim/product_v2_study.py for the study and its assumptions;
 - reference BEMT solutions and reference noise (Amiet and BPM, three observers, 3000/5000/7000 RPM; Python on the
   page's own station specs, with the design's B and dB) for sim/test_lab_bemt.mjs.
+Serrated spans end on the last whole tooth (serrations.cad_end, as the CAD cuts them; js/design.js serEnd is the
+same rule): V2 0.35-0.95 -> 0.9252. Tubercle stations carry le_h = 0.5 A_c c (half peak-to-peak). Correction card
+BIO-20261210-0428.
 
 Run: uv run python sim/export_lab_data.py   (about 5-10 min on 4 cores)
 """
@@ -79,7 +82,8 @@ VARIANTS["combo3"] = ("combo3",)
 
 # product presets (sim/product_v2_study.py V2): design objects with blades B, pitch offset dB and spinner shape
 V2_FEAT = {"tub": {"set": "A2L7.5", "r0": 0.15, "r1": 0.35},
-           "ser": {"set": "STE1", "r0": 0.35, "r1": 0.95, "k0": srr.SETTINGS["STE1"]["r0"], "k1": srr.SETTINGS["STE1"]["r1"]},
+           "ser": {"set": "STE1", "r0": 0.35, "r1": srr.cad_end("STE1", 0.35, 0.95), "k0": srr.SETTINGS["STE1"]["r0"],
+                   "k1": srr.SETTINGS["STE1"]["r1"]},
            "rib": {"s": 300.0, "r0": 0.45, "r1": 0.95}}
 PRODUCTS = {
     "product_v2": {"B": 3, "dB": 2.0, "spinner": "kingfisher", "tub": dict(V2_FEAT["tub"]),
@@ -216,8 +220,9 @@ def spec(variant: str, rr: np.ndarray) -> list:
         kl, kd = serr_k(setting, r0, r1)
         t = TE_MM[te]
         name = "base" if t is None else f"thick/{setting}/{t:g}"
+        r_end = srr.cad_end(setting, r0, r1)
         for i, r in enumerate(rr):
-            if r0 <= r <= r1:
+            if r0 <= r <= r_end:
                 st[i] = [name, kl, kd, None]
 
     def ribs(s_um):
@@ -257,6 +262,11 @@ def rib_scale(ser: dict | None) -> float:
     return max(0.0, (x1 - c["x0"]) / (c["x1"] - c["x0"]))
 
 
+def ser_in(S: dict | None, r: float) -> bool:
+    """r/R on the serrated span: r0 <= r <= last whole tooth (serrations.cad_end; js/design.js inS)."""
+    return bool(S) and S["r0"] <= r <= srr.cad_end(S["set"], S["r0"], S["r1"])
+
+
 def design_spec(d: dict, rr: np.ndarray) -> list:
     """Per station: [table (no n_crit), k_l, k_d, riblet key or None, riblet scale]. js/design.js stationSpec is
     the same rule. Fusion: tubercle polar on the (thickened) serration airfoil, times the serration factors, plus
@@ -268,7 +278,7 @@ def design_spec(d: dict, rr: np.ndarray) -> list:
     out = []
     for i, r in enumerate(rr):
         has_t = bool(T) and T["r0"] <= r <= T["r1"]
-        has_s = bool(S_) and S_["r0"] <= r <= S_["r1"]
+        has_s = ser_in(S_, r)
         t_mm = TE_MM[S_["te"]] if has_s else None
         if has_s and t_mm is not None:
             name = f"tubthick/{T['set']}/{S_['set']}/{t_mm:g}" if has_t else f"thick/{S_['set']}/{t_mm:g}"
@@ -287,11 +297,11 @@ def design_stations(d: dict, rot) -> list:
     change the TE: they act through the BEMT loading only)."""
     t0, psi0 = noise.te_geometry(ns.coords())
     R = rot.radius
-    S_ = d.get("ser")
+    S_, T = d.get("ser"), d.get("tub")
     out = []
     for r, cr in zip(rot.r_over_R, rot.c_over_R):
         c = cr * R
-        if S_ and S_["r0"] <= r <= S_["r1"]:
+        if ser_in(S_, r):
             s = srr.SETTINGS[S_["set"]]
             t_mm = TE_MM[S_["te"]]
             if t_mm is not None:
@@ -304,6 +314,9 @@ def design_stations(d: dict, rot) -> list:
                                      chord_factor=1 - s["A_c"] / 2))
         else:
             out.append(noise.Station(h_te=t0 * c, psi=psi0))
+        if T and T["r0"] <= r <= T["r1"]:  # LE amplitude: half peak-to-peak (js/design.js stations leH)
+            ts, cf = tub.SETTINGS[T["set"]], out[-1].chord_factor
+            out[-1].le_h, out[-1].le_lam = 0.5 * ts["A_c"] * c * cf, ts["lam_c"] * c * cf
     return out
 
 
@@ -339,6 +352,9 @@ class SpecPolar:
         return self.kl * cl, cd
 
 
+_KEEP: list = []
+
+
 def spec_rotor(sp: list, grid: dict, tabs: dict, ribt: dict, nc: float, dcd: float, snel: bool,
                B: int = 2, dB: float = 0.0):
     from scipy.interpolate import RegularGridInterpolator
@@ -354,6 +370,7 @@ def spec_rotor(sp: list, grid: dict, tabs: dict, ribt: dict, nc: float, dcd: flo
         pols.append(SpecPolar(cache[key], kl, kd, dcd, rib, rest[0] if rest else 1.0))
     rot = v.make_rotor(pols[0])
     rot.polar = pols
+    _KEEP.append(pols)  # bemt caches alpha0 / alpha_clmax by id(polar): a freed polar's id can be reused (stale cache)
     rot.snel = snel
     rot.n_blades = int(B)
     rot.beta_deg = rot.beta_deg + float(dB)
@@ -395,7 +412,7 @@ NOPT: dict = {}
 def init_noise():
     rc.init("amiet")
     NOPT["amiet"] = noise.NoiseOptions(**ns.base_kw("amiet"))
-    NOPT["bpm"] = noise.NoiseOptions()
+    NOPT["bpm"] = noise.NoiseOptions(**ns.base_kw("bpm_nf"))  # second track: BPM TBL-TE on NeuralFoil BL
 
 
 def build_variant(vid: str):
@@ -460,7 +477,9 @@ def noise_inputs() -> dict:
         "te_geom": {k: [round(float(x), 7) for x in vv] for k, vv in geo.items()},
         "shares": {"r_over_R": r5(rr0), "dT_dr": np.round(dT0, 7).tolist(), "dQ_dr": np.round(dQ0, 8).tolist()},
         "opts": {"uc_frac": 0.7, "b_c": 2.1, "n_az": 24, "harmonics": 10, "n_sub": 5, "xtr_laminar": noise.XTR_LAMINAR,
-                 "beta_max": noise.BETA_MAX, "c0": noise.C0, "nu": noise.NU, "rho": noise.RHO, "stall": noise.STALL},
+                 "beta_max": noise.BETA_MAX, "c0": noise.C0, "nu": noise.NU, "rho": noise.RHO, "stall": noise.STALL,
+                 "h_cap": noise.H_CAP, "le_red_max": noise.LE_RED_MAX, "blunt_scenarios": list(noise.BLUNT_SCENARIOS),
+                 "ser_c_ref": srr.SER_C_REF},
     }
 
 

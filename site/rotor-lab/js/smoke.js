@@ -51,7 +51,7 @@ export function smokeLayout(feat, rf, half = feat.tub ? 0.045 : 0.06) {
               { r: rt, h: H, kind: 'le', tint: 'red', trough: true }); // red last: drawn on top
     }
   } else for (let k = 0; k < 9; k++) em.push({ r: rA + (k + 0.5) * (rB - rA) / 9, h: H, kind: 'le', tint: 'smoke' });
-  if (feat.rib) {
+  if (feat.rib) { // emitter height 1.3 s is only a drawing choice (Source Table R5: no s+ conversion holds on this blade)
     const s = feat.rib.s;
     for (let k = 0; k < 6; k++) { const g = Math.round((rA + (k + 0.5) * (rB - rA) / 6 - feat.rib.r0) / s - 0.5), r = feat.rib.r0 + (g + 0.5) * s;
       if (r >= feat.rib.r0 && r <= feat.rib.r1) em.push({ r, h: 1.3 * s, kind: 'rib', tint: 'rib', x: feat.rib.x0 - 0.12 }); }

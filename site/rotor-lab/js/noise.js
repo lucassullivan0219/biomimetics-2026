@@ -3,12 +3,18 @@
    - BPM airfoil self-noise per blade element (Brooks, Pope & Marcolini 1989, NASA RP-1218; constants as in
      OpenFAST's RP-1218 implementation): TBL-TE, LBL-VS, TE bluntness, tip; directivity Dh / Dl;
    - Amiet TE model (main): Amiet 1976 / Roger & Moreau 2005 main term with Rozenberg 2012 wall pressure and the
-     NeuralFoil TE boundary layer (tables in data/lab.json, base SDA1075, n_crit 3);
+     NeuralFoil TE boundary layer (tables in data/lab.json, base SDA1075, n_crit 3), shape factor capped at
+     opts.h_cap (2.6): without the cap the separated suction side (H 3-11) drove the wall-shear scale to zero and
+     made more separation look quieter;
+   - 'bpm' = second track: BPM TBL-TE on the same NeuralFoil boundary layers (python ns.base_kw("bpm_nf"));
    - serration PSD ratio (Lyu, Azarpeyvand & Sinayoko 2016 form) on serrated stations;
    - Gutin steady-loading tones from thrust and torque;
    - optional leading-edge turbulence-interaction noise (sensitivity only, off by default): Amiet 1975 with a
-     von Karman spectrum, u' = Tu x local W, integral scale Lambda; sinusoidal-LE (tubercle) reduction after
-     Chaitanya et al. 2017 (upper limit 10 log10(f h / U) + 10 dB, minus a coherence penalty for lambda < 4 Lambda_t).
+     von Karman spectrum, u' = fixed ambient turbulence velocity inflow.u (m/s), integral scale Lambda; sinusoidal-LE
+     (tubercle) reduction after Chaitanya et al. 2017 (10 log10(f h / U) + 10 dB, h = half peak-to-peak, minus a
+     coherence penalty for lambda < 4 Lambda_t, capped at opts.le_red_max = 12 dB);
+   - extra.bluntSerrDb: offset (dB) on the bluntness source of serrated stations (scenarios -10 / 0 / +2.5 dB for a
+     thickened serrated TE; not anchored by any measurement).
    Blade count: rot.B (LabBEMT.Model.build: 2, 3 or 4) everywhere: broadband sum over B blades, Gutin harmonics at
    m B rpm / 60 with J_mB; the twist rot.beta (pitch offset included) sets the blade-frame directivity.
    For an audio synth: rotorNoise also returns the unweighted / A-weighted broadband and total band levels and the
@@ -225,6 +231,7 @@
       var d = te[side];
       if (d.xtr >= XTR_LAM) return;
       var th = d.theta * c, H = Math.max(d.H, 1.05), ue = Math.max(d.ue, 0.05), Ue = ue * U;
+      if (o.h_cap > 0 && H > o.h_cap) H = o.h_cap; // python amiet_te_sources h_cap
       var reth = Ue * th / NU, cf = 0.246 * Math.pow(10, -0.678 * H) * Math.pow(Math.max(reth, 10), -0.268);
       var tau = 0.5 * RHO * Ue * Ue * cf, ut = Math.sqrt(tau / RHO), dstar = th * H;
       var delta = th * (3.15 + 1.72 / (H - 1)) + dstar, dpdx = -RHO * Ue * d.due_dx * U / c;
@@ -275,12 +282,12 @@
     }
     return out;
   }
-  function leReduction(U, h, lamS, lam) { // tubercle reduction, dB >= 0 per band
+  function leReduction(U, h, lamS, lam, cap) { // tubercle reduction, 0 <= dB <= cap per band
     var out = new Float64Array(NB);
     if (!(h > 0) || !(lamS > 0)) return out;
     var x = lamS / (lam / 2), coth = function (z) { return 1 / Math.tanh(z); };
     var pen = x < 4 ? 10 * Math.log10(coth(x / 2) / coth(2)) : 0;
-    for (var b = 0; b < NB; b++) out[b] = Math.max(0, 10 * Math.log10(Math.max(FREQ[b] * h / U, 1e-12)) + 10 - pen);
+    for (var b = 0; b < NB; b++) out[b] = clip(10 * Math.log10(Math.max(FREQ[b] * h / U, 1e-12)) + 10 - pen, 0, cap);
     return out;
   }
 
@@ -343,8 +350,9 @@
      Returns {freq, spl (total per 1/3-octave band, dB re 20 uPa, unweighted), splA (A-weighted), dba (OASPL dB(A)),
               broadband, broadbandA (per band, without tones), tones: [{f (Hz), spl (dB), splA (dB(A))}] Gutin
               harmonics m = 1..10, bpf (Hz) = B rpm / 60, B}. */
-  Model.prototype.rotorNoise = function (sol, rot, st, obs, model, inflow) {
-    var le = inflow && inflow.tu > 0 ? inflow : null, leG = le ? leGrid(this.N.opts.n_sub || 5) : null, pLE = new Float64Array(NB);
+  Model.prototype.rotorNoise = function (sol, rot, st, obs, model, inflow, extra) {
+    var le = inflow && inflow.u > 0 ? inflow : null, leG = le ? leGrid(this.N.opts.n_sub || 5) : null, pLE = new Float64Array(NB);
+    var bOff = extra && extra.bluntSerrDb ? extra.bluntSerrDb : 0, leCap = this.N.opts.le_red_max != null ? this.N.opts.le_red_max : 12;
     var o = this.N.opts, R = rot.R, B = rot.B, els = sol.els, n = els.length, amiet = model === 'amiet';
     var r = els.map(function (e) { return e.r; });
     var edges = [rot.hub ? rot.hub * R : r[0]];
@@ -354,7 +362,7 @@
     for (i = 0; i < n; i++) {
       var e = els[i], s = st[i], c = rot.cr[i] * R * s.cf, U = e.W, re = U * c / NU, L = edges[i + 1] - edges[i];
       var a = e.alpha - this.alpha0(re), ab = Math.max(a, 0), dp, dss, dsp;
-      if (amiet) {
+      if (amiet || model === 'bpm') { // NeuralFoil BL on both tracks (python bl="neuralfoil")
         dss = this.dss.at(e.alpha, re); dsp = this.dsp.at(e.alpha, re);
         var bb = blBpm(1, re, Math.max(e.alpha, 0)); // python: bl_thickness_bpm(1.0, re, max(a_geo, 0))
         dp = dsp * bb[0] / bb[2] * c; dss *= c; dsp *= c;
@@ -363,9 +371,10 @@
       if (amiet) src = amietSources(U, c, this.teAt(e.alpha, re), o);
       else tb = tblte(ab, c, U, L, dp, dss, dsp);
       var lv = lblvs(ab, c, U, L, dp), bl = blunt(c, U, L, s.h, s.psi, dss, dsp);
+      if (bOff && s.serrH > 0) bl = bl.map(function (x) { return x + bOff; });
       var ratio = s.serrH > 0 ? serrRatio(U, s.serrH, s.serrLam, o.uc_frac, o.b_c) : null;
       var tp = i === n - 1 ? tip(ab, c, U) : null;
-      var leR = le ? leReduction(U, s.leH || 0, s.leLam || 0, le.lam) : null;
+      var leR = le ? leReduction(U, s.leH || 0, s.leLam || 0, le.lam, leCap) : null;
       var M = U / C0, beta = rot.beta[i] * PI / 180, cb = Math.cos(beta), sb = Math.sin(beta);
       var acc = new Float64Array(NB);
       for (var k = 0; k < naz; k++) {
@@ -377,7 +386,7 @@
         var ph = Math.acos(clip(dy / Math.max(Math.hypot(dy, dz), 1e-12), -1, 1));
         var gh = 10 * lg(dHigh(th, ph, M) / (dist * dist)), gl = 10 * lg(dLow(th, ph, M) / (dist * dist));
         var am = amiet ? amietBand(src, U, c, L, dx, dy, dz, o.b_c) : null;
-        if (le) { var lb = leBand(leG, U, le.tu * U, le.lam, c, L, dx, dy, dz); for (var jl = 0; jl < NB; jl++) pLE[jl] += B * lb[jl] / (P_REF * P_REF) * Math.pow(10, -leR[jl] / 10) / naz; }
+        if (le) { var lb = leBand(leG, U, le.u, le.lam, c, L, dx, dy, dz); for (var jl = 0; jl < NB; jl++) pLE[jl] += B * lb[jl] / (P_REF * P_REF) * Math.pow(10, -leR[jl] / 10) / naz; }
         for (var j = 0; j < NB; j++) {
           var rt = ratio ? ratio[j] : 1, v = 0;
           if (amiet) v += am[j] / (P_REF * P_REF) * rt;
@@ -417,6 +426,7 @@
              tones: z.tones, bpf: z.bpf, rpm: sol.rpm, B: z.B, dba: z.dba };
   };
 
-  var api = { Model: Model, observer: observer, FREQ: FREQ, AW: AW, aWeight: aWeight, fresnel: fresnel, besselJ: besselJ };
+  var api = { Model: Model, observer: observer, FREQ: FREQ, AW: AW, aWeight: aWeight, fresnel: fresnel, besselJ: besselJ,
+              leReduction: leReduction };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabNoise = api;
 })(typeof window !== 'undefined' ? window : this);

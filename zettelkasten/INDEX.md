@@ -23,13 +23,13 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 鯨魚瘤突：文獻參數、BEMT 結果、推力損失、CAD | BIO-20261128-1315, BIO-20261128-1314, BIO-20261128-1316 |
 | 貓頭鷹尾緣鋸齒：文獻參數、BEMT 結果、推力損失、CAD、尾緣加厚、列印 | BIO-20261128-1718, BIO-20261128-1712, BIO-20261128-1720 |
 | 3D 模型、CAD、列印、建模 skill、組合槳模型、V2 模型 | BIO-20261209-1510, BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
-| 最終產品 V2（3 葉、同推力降噪）、葉片數文獻、全組合排行 | BIO-20261210-0030, BIO-20261209-1403, BIO-20261209-1511 |
-| 噪音預測、Amiet、壁壓頻譜、同推力比較、−2 dB 判定、誤差棒、報告寫法 | BIO-20261130-1903, BIO-20261130-1854, BIO-20261130-1404, BIO-20261130-1403 |
+| 最終產品 V2（3 葉、同推力降噪）、葉片數文獻、全組合排行、仿生淨效果、鈍尾緣三情境 | BIO-20261210-0428, BIO-20261210-0045, BIO-20261209-1511 |
+| 噪音預測、Amiet、壁壓頻譜、同推力比較、−2 dB 判定、誤差棒、報告寫法、分離假象修正（H 上限 2.6） | BIO-20261210-0428, BIO-20261130-1903, BIO-20261130-1854, BIO-20261130-1404, BIO-20261130-1403 |
 | 噪音模型驗證、為什麼對不上 Li 2018、模擬假設與限制、其他模擬方法 | BIO-20261130-1854, BIO-20261130-1845, BIO-20261130-1444, BIO-20261130-1429, BIO-20261130-1404 |
 | 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
 | 尾緣壁厚（0.4 / 1 / 1.5 mm）、鈍尾緣噪音、實測要公平比較 | BIO-20261130-1903, BIO-20261130-1404, BIO-20261128-1720 |
 | 噪音模型文獻、Ning 2017、Lyu、Howe | BIO-20261130-1403, BIO-20261128-1712 |
-| 進氣紊流、前緣噪音、瘤突為何不降噪（敏感度） | BIO-20261210-0052, BIO-20261210-0036 |
+| 進氣紊流 u′、前緣噪音、瘤突為何不降噪（敏感度） | BIO-20261210-0428, BIO-20261210-0036 |
 | 鯊魚皮溝槽、riblet、s+、層流、摩擦阻力、溝槽列印 | BIO-20261130-1936, BIO-20261130-1935, BIO-20261130-2003 |
 | 三合一槳（瘤突＋鋸齒＋溝槽）、溝槽 3D 模型 | BIO-20261130-2003, BIO-20261130-1405 |
 | 翠鳥 500 系新幹線、−70% / −30% 出處 | BIO-20261130-1937 |
@@ -85,10 +85,11 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261209-0301 | 2026-12-09 | result | valid | Rotor lab smoke-line compare view passes the 12-frame blind test; card lag fixed — fresh readers understood all three structures and the triple in rounds 3-4; cards 47.2 → 2.2 ms per frame | rotor-lab, smoke, flow-visualisation, blind-test, performance, site |
 | BIO-20261209-1332 | 2026-12-09 | requirement | valid | Bionic-rotor public page restructured for the final presentation audience — progress log and BPM folded, internal voice removed, core results table on first screen; lint and blind read pass | site, bionic-rotor, audience |
 | BIO-20261209-1342 | 2026-12-09 | correction | valid | Team 18; final presentation moves to 2026-12-23, files due 2027-01-15 — supersedes the 12-16 date | deadline, schedule, team-number |
-| BIO-20261209-1403 | 2026-12-09 | result | valid | Product V2 (3 blades, +2 deg) meets -2 dB(A) at equal thrust in the model; gain comes from blade count and pitch — -6.88 vs thin base, -2.95 vs 0.4 mm base | product-v2, blade-count, noise, amiet, equal-thrust |
+| BIO-20261209-1403 | 2026-12-09 | result | superseded-by BIO-20261210-0428 | Product V2 (3 blades, +2 deg) meets -2 dB(A) at equal thrust in the model; gain comes from blade count and pitch — -6.88 vs thin base, -2.95 vs 0.4 mm base | product-v2, blade-count, noise, amiet, equal-thrust |
 | BIO-20261209-1510 | 2026-12-09 | result | valid | CAD for V2 and two 0.4 mm-TE baselines exported and watertight; known thin spots at tip and root — all meshes closed, V2 125.81 mm, 3295 mm3, root 0.33 mm below hub | cad, product-v2, printing, watertight, dfm |
 | BIO-20261209-1511 | 2026-12-09 | source | valid | Blade-count evidence (section B): Li 2024, Candeloro 2022, Zawodny 2016 read in full, with annotated crops — no paper measured 2/3/4 blades on a 5-inch prop at equal thrust | blade-count, evidence, rotor-lab, refs |
-| BIO-20261210-0030 | 2026-12-10 | result | valid | Full-combination sweep (902 designs): blade count and pitch dominate; bionic features add at most ~0.6 dB; V2 ranks 201/601 among thin-TE designs — 4 blades +4 deg is quietest (−10.7 dB(A)) | sweep, blade-count, pitch, tubercles, equal-thrust, noise, product-v2 |
+| BIO-20261210-0030 | 2026-12-10 | result | superseded-by BIO-20261210-0428 | Full-combination sweep (902 designs): blade count and pitch dominate; bionic features add at most ~0.6 dB; V2 ranks 201/601 among thin-TE designs — 4 blades +4 deg is quietest (−10.7 dB(A)) | sweep, blade-count, pitch, tubercles, equal-thrust, noise, product-v2 |
 | BIO-20261210-0045 | 2026-12-10 | decision | valid | Keep V2 as the final product and state its sweep ranking openly — rank 201/601 explained on the page, guide and lab | product-v2, decision, sweep |
 | BIO-20261210-0036 | 2026-12-10 | source | valid | Leading-edge serration (tubercle) noise literature: Narayanan 2015 read in full; reduction needs inflow turbulence and f > U/4h — 9/7 dB in 2.5 % grid turbulence, Λ 6 mm; V2 tubercles f0 about 7-24 kHz | tubercles, leading-edge-serrations, turbulence, interaction-noise |
-| BIO-20261210-0052 | 2026-12-10 | result | valid | LE turbulence-interaction noise sensitivity — Amiet 1975 + von Karman (Tu 0.5-5 %, Lambda 1-20 mm) + Chaitanya 2017 tubercle reduction, off by default: at Tu >= 0.5 % LE noise is 9-12 dB above the clean total, V2 root tubercles 0.00-0.01 dB, 3B+2 deg benefit shrinks from 6.6 to 2.4-3.6 dB | noise, leading-edge, turbulence, tubercles, sensitivity |
+| BIO-20261210-0052 | 2026-12-10 | result | superseded-by BIO-20261210-0428 | LE turbulence-interaction noise sensitivity — Amiet 1975 + von Karman (Tu 0.5-5 %, Lambda 1-20 mm) + Chaitanya 2017 tubercle reduction, off by default: at Tu >= 0.5 % LE noise is 9-12 dB above the clean total, V2 root tubercles 0.00-0.01 dB, 3B+2 deg benefit shrinks from 6.6 to 2.4-3.6 dB | noise, leading-edge, turbulence, tubercles, sensitivity |
+| BIO-20261210-0428 | 2026-12-10 | correction | valid | Noise-model audit fix: Amiet H cap 2.6 removes the separation artifact — V2 thin −3.84 dB(A) (was −6.88), half from bionic features (−1.79), V2 0.4 mm bluntness range −3.8…+1.9, sweep rank 85/601, LE u′ in m/s | noise, amiet, product-v2, sweep, correction |

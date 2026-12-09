@@ -106,15 +106,15 @@ console.log('design axes: hash, presets, clamps, audio export checked');
   for (const [vid, pid] of [['2B_base', 'baseline'], ['3B_p2_v2', 'product_v2_thin']]) {
     const row = le.rows[vid], rot = model.build(pid, CASES['current@3']), st = D.stations(lab, designOf(pid), rot);
     const s = B.solve(rot, 0, row.rpm), obs = N.observer(1, le.observer_deg_below);
-    const off = nmodel.rotorNoise(s, rot, st, obs, 'amiet'), off0 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { tu: 0, lam: 0.005 });
-    chk(off.dba === off0.dba && off.le === null, `${vid}: Tu 0 leaves the noise unchanged`);
+    const off = nmodel.rotorNoise(s, rot, st, obs, 'amiet'), off0 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { u: 0, lam: 0.005 });
+    chk(off.dba === off0.dba && off.le === null, `${vid}: u' 0 leaves the noise unchanged`);
     for (const lm of le.lambda_mm) {
-      const z1 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { tu: 0.01, lam: lm / 1000 });
-      const z2 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { tu: 0.02, lam: lm / 1000 });
-      const py = row.le_spl_tu1pct[String(lm)];
+      const z1 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { u: le.rows[vid].u0, lam: lm / 1000 });
+      const z2 = nmodel.rotorNoise(s, rot, st, obs, 'amiet', { u: 2 * le.rows[vid].u0, lam: lm / 1000 });
+      const py = row.le_spl_u0[String(lm)];
       const e = Math.abs(z1.leDba - dba(py)); wLe = Math.max(wLe, e);
       wBand = Math.max(wBand, ...z1.le.map((v, i) => (py[i] > 0 ? Math.abs(v - py[i]) : 0)));
-      chk(Math.abs(z2.leDba - z1.leDba - 20 * Math.log10(2)) < 1e-6, `${vid} L${lm}: LE level scales with Tu^2`);
+      chk(Math.abs(z2.leDba - z1.leDba - 20 * Math.log10(2)) < 1e-6, `${vid} L${lm}: LE level scales with u'^2`);
       if (e > 0.3) chk(false, `LE noise ${vid} L${lm} mm: JS ${z1.leDba.toFixed(2)} vs python ${dba(py).toFixed(2)} dB(A)`);
     }
   }

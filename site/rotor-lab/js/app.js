@@ -1,16 +1,16 @@
 /* Rotor lab: one state object; any input calls schedule() -> recompute() -> centre view and results. */
-import { createScene } from './scene.js?v=20261209q';
-import { createCards } from './cards.js?v=20261209q';
-import { buildBlade } from './blade.js?v=20261209q';
-import { GLOSSARY } from './glossary.js?v=20261210b';
-import { spanChart, specChart } from './charts.js?v=20261209q';
+import { createScene } from './scene.js?v=20261211a';
+import { createCards } from './cards.js?v=20261211a';
+import { buildBlade } from './blade.js?v=20261211a';
+import { GLOSSARY } from './glossary.js?v=20261211a';
+import { spanChart, specChart } from './charts.js?v=20261211a';
 
 const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise, LA = window.LabAudio;
 const $ = id => document.getElementById(id);
 const meta = $('meta');
 
 let lab;
-try { lab = await fetch('data/lab.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+try { lab = await fetch('data/lab.json?v=20261211a').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
 catch (e) { meta.textContent = '模擬資料載入失敗：' + e.message; throw e; }
 const model = new B.Model(lab), nmodel = new NZ.Model(lab, B.Table);
 const F = lab.features;
@@ -42,13 +42,14 @@ const TIPS = { // one-line hover text for each explained term (the "?" opens the
   bemt: 'BEMT：把葉片切成很多小段，每段用翼型資料算升力和阻力，再加總成推力和功率', preset: 'BEMT 的設定組合：目前模型是對過風洞實測的版本',
   ncrit: 'n_crit：葉面氣流多容易從平順變成紊亂；數字越小越容易', dcd: 'ΔCd：每一段的阻力再加上這個常數，讓模擬功率對上風洞實測',
   snel: 'Snel：旋轉的葉片根部比靜止翼型晚失速，這是那個修正', prandtl: 'Prandtl：葉尖和葉根附近推力會變小，這是那個修正',
-  stations: '葉片切成幾段來算', tu: '進氣本身有多亂：預設「無」＝乾淨進氣；開了會多算前緣紊流噪音（敏感度分析，真實值沒有實測）', noise: 'Amiet：尾緣噪音的理論模型（本頁主要模型）；BPM：NASA 的經驗公式（對照用）',
+  stations: '葉片切成幾段來算', tu: '進氣本身有多亂：u′＝空氣裡紊流擾動速度的均方根（m/s），每段葉片都一樣；預設「無」＝乾淨進氣；開了會多算前緣紊流噪音（敏感度分析，真實值沒有實測）', noise: 'Amiet：尾緣噪音的理論模型（本頁主要模型，形狀因子上限 2.6）；BPM：NASA 半經驗公式、用同一套邊界層（第二條模型，對照用）',
   obs: '麥克風離槳 1 m，放在哪個方向', mode: '同轉速：兩支槳轉一樣快再比；同推力：調設計的轉速，讓推力和原槳一樣再比',
   rpm: '每分鐘轉幾圈', vel: '往上飛的速度；0＝懸停', db: '額外槳距偏移：使用者另外加的角度，原槳和設計都加；設計本身的槳距已內建',
   thrust: '推力：槳把機體往上推的力', power: '功率：轉動這支槳要花的電力', fm: 'FM：懸停效率，越接近 1 越省電', eta: 'η：前進飛行時的效率',
   dba: 'dB(A)：照人耳敏感度加權的音量；小 3 dB 約等於聲音能量減半', third: '1/3 八度頻帶：把頻率分成一格一格；負的 dB(A) 只是那一格很安靜',
   dtdr: 'dT/dr：每一段半徑貢獻多少推力（全部葉片合計）；r/R＝離轉軸的距離÷半徑', criteria: '成功標準：推力不能掉太多、同推力時要比原槳安靜',
   bpf: 'BPF：葉片每秒經過同一點幾次，就是旋轉聲的基本音高', samete: '標準 2′：和「同樣加厚尾緣、但沒有仿生構造」的原槳比噪音',
+  featnet: '仿生淨效果：和「同葉數、同槳距、同尾緣厚度、但沒有任何仿生構造」的槳比，只看仿生構造本身', bluntrange: '鈍尾緣三情境：加厚尾緣上的鋸齒對鈍尾緣噪音的影響沒有實測，分別假設 −10／0／+2.5 dB',
   dbd: '設計槳距：這個設計本身，每一段葉片都多轉的角度', blades: '葉片數', spinner: '槳轂整流罩：槳中心的外罩，只是外形、不進計算',
   flow: '粒子是相對葉片的氣流，顏色越亮越快', shade: '葉面顏色：這一段推力（或扭矩）比原槳多還是少',
   vortex: '煙線對照：依論文畫的示意，不是流場模擬', product: '最終產品 V2：3 葉、內建槳距 +2°、三種仿生構造',
@@ -120,7 +121,7 @@ const S = { design: 'baseline', preset: 'current', nCrit: 3, dcd: lab.defaults.d
   tub: 'A2L7.5', ser: 'L18', te: 'thin', rib: '300', comboSer: 'L18-0.4mm', rt: '0.35', tab: '0', shade: 'dT', view: 'cmp',
   t3: 'fuse', d3: T3.fuse(), last3: {}, v2te: 'thin', snd: 'off', tu: '0', lam: '5' };
 // optional inflow turbulence for the leading-edge noise (js/noise.js); null = clean inflow (default, main numbers)
-const INF = () => (+S.tu > 0 ? { tu: +S.tu / 100, lam: +S.lam / 1000 } : null);
+const INF = () => (+S.tu > 0 ? { u: +S.tu, lam: +S.lam / 1000 } : null); // S.tu = ambient u' in m/s
 
 
 function vid(design = S.design) {
@@ -272,7 +273,7 @@ function renderDyn() {
     `<ul class="spec"><li><i data-g="blades">葉片數</i><b>3</b></li><li><i data-g="dbd">設計槳距</i><b>+2°</b></li><li><i data-g="spinner">槳轂整流罩</i><b>翠鳥鼻錐</b></li>` +
     `<li><i data-g="tub">鯨魚瘤突</i><b>葉根段</b></li><li><i data-g="ser">貓頭鷹鋸齒</i><b>外段</b></li><li><i data-g="rib">鯊魚溝槽</i><b>上表面外段</b></li></ul>` +
     '<button type="button" class="tg cp" id="v2copy" title="把 V2 的葉片數、槳距、鼻錐和三種仿生構造的範圍帶到「三合一」卡片的自訂模式，之後每一項都能自己改；V2 本身不會被改到">用這組設定進入自訂模式，自己調整</button>' +
-    '<p class="note n3" data-g="product">設計固定，不為達標而調。同推力時轉速約 4200–4300 RPM，低於噪音模型驗證過的 5000–7000 RPM，模型在低轉速可能低估噪音，實際降幅可能較小。在「全組合排行」902 組中薄尾緣排第 201／601：降噪主要來自 3 葉和 +2° 槳距，三種仿生構造合計只再多約 0.3 dB。</p>';
+    '<p class="note n3" data-g="product">設計固定，不為達標而調。同推力時轉速約 4200–4300 RPM，低於噪音模型驗證過的 5000–7000 RPM，模型在低轉速可能低估噪音，實際降幅可能較小。在「全組合排行」902 組中，薄尾緣排第 85／601 組薄尾緣設計，仿生淨效果排第 17：降噪約一半來自 3 葉和 +2° 槳距，一半來自仿生構造（主要是尾緣鋸齒）。</p>';
   else h = '<p class="note" style="margin:0">原槳（基準）沒有仿生參數。點上方卡片換設計。</p>';
   $('dyn').innerHTML = h;
   glossify($('dyn'));
@@ -384,17 +385,12 @@ function schedule() { if (!pending) { pending = true; setTimeout(() => { pending
 const pct = x => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + '%';
 const sdb = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) + ' dB';
 
-/* Same-TE baseline (as sim/product_v2_study.py "2B_base_<te>"): the 2-blade DA4002 with the design's thickened
-   trailing edge on the design's serration span, no teeth (k = 1, no serration noise factor), dB 0. Returns its
-   station specs and acoustic-station mapper, or null when the design has no thickened TE. */
-function sameTE(d) {
-  const s = d && d.ser, t = s && F.te_mm[s.te];
-  if (t == null) return null;
-  const name = 'thick/' + s.set + '/' + String(+t);
-  const specs = lab.rotor.r_over_R.map(r => (r >= s.r0 && r <= s.r1 ? [name, 1, 1, null, 1] : ['base', 1, 1, null, 1]));
-  specs.B = 2; specs.dB = 0;
-  return { specs, te: s.te, set: s.set, stations: rot => D.stations(lab, { ser: s }, rot).map(x => (x.serrH > 0 ? { ...x, serrH: 0, serrLam: 0, cf: 1 } : x)) };
-}
+/* Design-specific baselines (js/design.js refDesign = sim/product_v2_study.py ref_design): "same-TE" (2 blades,
+   pitch 0, the design's thickened TE on its serrated span, no teeth) and "feature base" (same blades and pitch,
+   same TE, no bionic feature). sameTE returns null when the design has no thickened TE. */
+function sameTE(d) { const r = D.refDesign(lab, d, false); return r.thick ? r : null; }
+function featBase(d) { return D.refDesign(lab, d, true); }
+const BLUNT = lab.noise.opts.blunt_scenarios || [-10, 0, 2.5]; // dB on the bluntness of serrated stations (0.4 mm TE)
 
 // ---------- listening demo (js/audio.js): baseline / this design, synthesised from the simulated spectra ----------
 const engine = LA ? new LA.Engine() : null;
@@ -439,7 +435,7 @@ function recompute() {
   const row = (k, u, b, v, dec, dTxt, dCls, g) => `<tr><td><span data-g="${g}">${k} <small>${u}</small></span></td><td class="b">${fx(b, dec)}</td><td class="v">${isBase ? '' : fx(v, dec)}</td><td class="${isBase ? 'z' : dCls}">${isBase ? '' : dTxt}</td></tr>`;
   const rel = (v, b) => v / b - 1;
   const nd = nV && nB ? nV.dba - nB.dba : NaN;
-  const cond = `${S.mode === 'thrust' ? '同推力（調轉速）' : '同轉速'} · 麥克風 ${OBS_LABEL[S.obs]} · ${S.noise === 'amiet' ? 'Amiet' : 'BPM'}${+S.tu > 0 ? ` · 進氣紊流 ${S.tu}%、Λ ${S.lam} mm` : ''}`;
+  const cond = `${S.mode === 'thrust' ? '同推力（調轉速）' : '同轉速'} · 麥克風 ${OBS_LABEL[S.obs]} · ${S.noise === 'amiet' ? 'Amiet' : 'BPM'}${+S.tu > 0 ? ` · 進氣紊流 u′ ${S.tu} m/s、Λ ${S.lam} mm` : ''}`;
   $('kpi').innerHTML = `<tr><th title="${cond}">${S.mode === 'thrust' ? '同推力' : '同轉速'}</th><th>原槳</th><th title="${dName}">${isBase ? '' : dShort}</th><th>${isBase ? '' : '差'}</th></tr>` +
     (trimmed ? `<tr><td><span data-g="thrust">推力 <small>N</small></span></td><td class="b">${fx(sB.T, 3)}</td><td class="z" colspan="2" title="同推力比較：把 ${dShort} 的轉速調到推力和原槳一樣">相同（已調轉速）</td></tr>`
              : row('推力', 'N', sB.T, sV.T, 3, pct(rel(sV.T, sB.T)), cls(rel(sV.T, sB.T), true), 'thrust')) +
@@ -450,17 +446,21 @@ function recompute() {
     row('BPF', 'Hz', rotB.B * sB.rpm / 60, rotV.B * sV.rpm / 60, 0, Math.abs(rotV.B * sV.rpm - rotB.B * sB.rpm) < 30 ? '同' : pct(rotV.B * sV.rpm / (rotB.B * sB.rpm) - 1), 'z', 'bpf');
   glossify($('kpi'));
   // thickened TE + Amiet: also compare with the 2-blade baseline that has the same TE thickness (no teeth), at equal thrust
-  const t2 = performance.now(), te = !isBase && S.noise === 'amiet' ? sameTE(dV) : null;
-  let dTE = NaN;
-  if (te && nVT) {
-    try { const rT = model.build(te.specs, o), sT = B.trim(rT, S.V, sB.T); const nT = sT && nmodel.rotorNoise(sT, rT, te.stations(rT), obs, S.noise, INF()); if (nT && isFinite(nT.dba)) dTE = nVT.dba - nT.dba; }
-    catch (e) { dTE = NaN; }
-  }
+  const t2 = performance.now(), te = !isBase ? sameTE(dV) : null;
+  // equal-thrust noise of a reference design (same thrust as the baseline), or NaN
+  const refDba = ref => { try { const rT = model.build(ref.specs, o), sT = B.trim(rT, S.V, sB.T); const nT = sT && nmodel.rotorNoise(sT, rT, ref.stations(rT), obs, S.noise, INF()); return nT && isFinite(nT.dba) ? nT.dba : NaN; } catch (e) { return NaN; } };
+  // the design at equal thrust with the bluntness scenarios on its serrated stations (thickened TE with teeth only)
+  const bluntDba = (d, sol, rot) => BLUNT.map(b => { try { return nmodel.rotorNoise(sol, rot, D.stations(lab, d, rot), obs, S.noise, INF(), { bluntSerrDb: b }).dba; } catch (e) { return NaN; } });
+  let dTE = NaN, dFeat = NaN, bl = null;
+  const tTE = te && nVT ? refDba(te) : NaN;
+  if (te && nVT) dTE = nVT.dba - tTE;
+  if (!isBase && nVT && (dV.tub || dV.ser || dV.rib)) { const f = featBase(dV), nf = refDba(f); dFeat = nVT.dba - nf; }
+  if (te && dV.ser && nVT && sVT) { const z = bluntDba(dV, sVT, rotV); bl = { v2B: z.map(x => x - nB.dba), vTE: z.map(x => x - tTE) }; }
   let pv = null;
-  if (S.design === 'v2' && S.v2te === 'thin' && S.noise === 'amiet' && nB) try {
+  if (S.design === 'v2' && S.v2te === 'thin' && nB) try {
     const dP = designOf('product_v2'), rP = model.build('product_v2', o), sP = B.trim(rP, S.V, sB.T), nP = nz(sP, rP, dP), tP = sameTE(dP);
-    const rT = model.build(tP.specs, o), sT = B.trim(rT, S.V, sB.T), nT = sT && nmodel.rotorNoise(sT, rT, tP.stations(rT), obs, S.noise, INF());
-    if (nP && nT && isFinite(nT.dba)) pv = { te: tP.te, d0: nP.dba - nB.dba, dTE: nP.dba - nT.dba };
+    const nT = refDba(tP), z = bluntDba(dP, sP, rP);
+    if (nP && isFinite(nT)) pv = { te: tP.te, d0: nP.dba - nB.dba, dTE: nP.dba - nT, r0: z.map(x => x - nB.dba) };
   } catch (e) { pv = null; }
   const msT = performance.now() - t2;
   // verdict: label left (may be cut with an ellipsis, full text on hover), value and pass/fail right (never cut)
@@ -476,6 +476,9 @@ function recompute() {
     if (nVT && nB) { const dN = nVT.dba - nB.dba; vh += line(te ? '標準 2：對薄尾緣原槳' : '標準 2：同推力降 ≥ 2 dB', sdb(dN), dN <= -2); }
     else vh += line('標準 2：同推力降 ≥ 2 dB', sVT ? '噪音無解' : '無同推力轉速', null);
     if (te) vh += line(`標準 2′：對同厚度原槳`, isFinite(dTE) ? sdb(dTE) : '無解', isFinite(dTE) ? dTE <= -2 : null, 'samete');
+    if (isFinite(dFeat)) vh += line('仿生淨效果', sdb(dFeat), null, 'featnet');
+    if (bl && bl.v2B.every(isFinite)) vh += line('鈍尾緣三情境', `${sdb(Math.min(...bl.v2B))} ～ ${sdb(Math.max(...bl.v2B))}`, null, 'bluntrange',
+      `加厚 ${TE_LABEL[te.te]} 尾緣上的鋸齒，對「鈍尾緣」噪音的影響沒有實測：分別假設 −10、0、+2.5 dB，算出對薄尾緣原槳的同推力噪音差。必須靠列印後實測定錨。`);
   }
   $('verdict').innerHTML = vh; glossify($('verdict'));
   $('verdict').title = te ? `加厚尾緣（${TE_LABEL[te.te]}）的尾緣是平的、不是尖的，本身就比薄尾緣吵；同厚度原槳用同一個加厚翼型、沒有鋸齒，只看仿生構造和葉片數的差別。` : '';
@@ -522,16 +525,17 @@ function recompute() {
   $('h-vmax').textContent = `0–${vmax.toFixed(1)} m/s`;
   meta.textContent = `資料 ${lab.generated}`;
   meta.title = `BEMT ${ms.toFixed(0)} ms ＋ 噪音 ${(msN + msT).toFixed(0)} ms · ${S.preset === 'current' ? '目前模型（n_crit 3、ΔCd 0.0325、Snel）' : S.preset === 'raw' ? '原始模型' : '自訂模型'}`;
-  headline(isBase, nVT && nB ? nVT.dba - nB.dba : NaN, dTE, te, sVT, pv);
+  headline(isBase, nVT && nB ? nVT.dba - nB.dba : NaN, dTE, te, sVT, pv, bl);
 }
 
 /* centre header: the conclusion in plain words (always the equal-thrust result, as criterion 2), then a caveat when
    the equal-thrust RPM is below the range the noise model was validated on (Li 2018: 5000-7000 RPM), then the description */
-function headline(isBase, dN, dTE, te, sVT, pv) {
+function headline(isBase, dN, dTE, te, sVT, pv, bl) {
   const d = DESIGNS.find(x => x.id === S.design), q = x => `${x > 0 ? '吵' : '安靜'} ${Math.abs(x).toFixed(2)}\u00a0dB`; // no-break space: "dB" never wraps alone
   let h = d.name;
   if (!isBase && isFinite(dN)) {
-    if (S.design === 'v2' && te && isFinite(dTE)) h = `V2 列印版（${TE_LABEL[te.te]} 加厚尾緣）比薄尾緣原槳${q(dN)}，但比同樣 ${TE_LABEL[te.te]} 的原槳${q(dTE)}`;
+    if (S.design === 'v2' && te && bl && bl.v2B.every(isFinite)) h = `V2 列印版（${TE_LABEL[te.te]} 加厚尾緣）比薄尾緣原槳 ${sdb(Math.min(...bl.v2B))} ～ ${sdb(Math.max(...bl.v2B))}（鈍尾緣三情境，須實測定錨）`;
+    else if (S.design === 'v2' && te && isFinite(dTE)) h = `V2 列印版（${TE_LABEL[te.te]} 加厚尾緣）比薄尾緣原槳${q(dN)}，比同樣 ${TE_LABEL[te.te]} 的原槳${q(dTE)}`;
     else if (S.design === 'v2') h = `3 葉靜音槳 V2：同推力下模擬${q(dN)}(A)`;
     else if (te && isFinite(dTE)) h = `${d.name}：同推力下比薄尾緣原槳${q(dN)}，比同樣 ${TE_LABEL[te.te]} 的原槳${q(dTE)}`;
     else h = `${d.name}：同推力下模擬${q(dN)}(A)`;
@@ -539,8 +543,8 @@ function headline(isBase, dN, dTE, te, sVT, pv) {
   $('h-name').textContent = h;
   caveat = !isBase && sVT && sVT.rpm < 4950 && S.noise === 'amiet' ? '模擬；轉速低於模型驗證範圍，低轉速時模型可能低估噪音。' : !isBase ? '模擬結果。' : '';
   // V2 thin: the version that can be printed has a 0.4 mm TE; say in one line how it compares (same equal-thrust model)
-  if (+S.tu > 0) caveat = '含前緣紊流噪音（進氣紊流 ' + S.tu + '%、Λ ' + S.lam + ' mm；敏感度分析，真實進氣紊流沒有實測）。' + (caveat ? '<br>' + caveat : '');
-  if (pv) caveat += `<br>列印版（${TE_LABEL[pv.te]} 尾緣）比原槳${pv.d0 > 0 ? "吵" : "安靜"} ${Math.abs(pv.d0).toFixed(2)} dB，${pv.dTE < 0 ? '只比同厚度原槳安靜' : '比同厚度原槳也吵'} ${Math.abs(pv.dTE).toFixed(2)}\u00a0dB。`;
+  if (+S.tu > 0) caveat = '含前緣紊流噪音（進氣紊流 u′ ' + S.tu + ' m/s、Λ ' + S.lam + ' mm；敏感度分析，真實進氣紊流沒有實測）。' + (caveat ? '<br>' + caveat : '');
+  if (pv && pv.r0.every(isFinite)) caveat += `<br>列印版（${TE_LABEL[pv.te]} 尾緣）對原槳 ${sdb(Math.min(...pv.r0))} ～ ${sdb(Math.max(...pv.r0))}（鈍尾緣三情境；未實測，須列印後量測定錨）。`;
   $('h-sub').innerHTML = (caveat ? `<b>${caveat}</b>` : '') + esc(subTxt);
 }
 

@@ -45,6 +45,15 @@
   }
 
   function inR(f, r) { return !!f && f.r0 <= r && r <= f.r1; }
+  /* serrated span ends on the last whole tooth, as the CAD cuts the teeth (sim/serrations.py cad_end):
+     s_half = lam_c * c_ref / 2, m = 2 floor((r1 - r0) / s_half / 2); V2 0.35-0.95 -> 0.9252 */
+  function serEnd(lab, S) {
+    if (!S) return -1;
+    var sh = lab.features.serrations[S.set].lam_c * (lab.noise.opts.ser_c_ref || 0.1804) / 2;
+    var m = 2 * Math.floor((S.r1 - S.r0) / sh / 2 + 1e-9);
+    return Math.round((S.r0 + m * sh) * 1e4) / 1e4;
+  }
+  function inS(lab, S, r) { return !!S && S.r0 <= r && r <= serEnd(lab, S); }
 
   var BLADES = [2, 3, 4], DB_MIN = -2, DB_MAX = 4, SPINNERS = ['flat', 'kingfisher'];
   function blades(d) { return d && BLADES.indexOf(+d.B) >= 0 ? +d.B : 2; }
@@ -58,7 +67,7 @@
     var T = d.tub, S = d.ser, Rb = d.rib, k = [1, 1];
     if (S) k = serrK(lab, S.set, S.k0, S.k1);
     var rows = rr.map(function (r, i) {
-      var hasT = inR(T, r), hasS = inR(S, r), t = hasS ? lab.features.te_mm[S.te] : null, name;
+      var hasT = inR(T, r), hasS = inS(lab, S, r), t = hasS ? lab.features.te_mm[S.te] : null, name;
       if (hasS && t != null) name = hasT ? 'tubthick/' + T.set + '/' + S.set + '/' + g(t) : 'thick/' + S.set + '/' + g(t);
       else name = hasT ? 'tub/' + T.set : 'base';
       var row = [name, hasS ? k[0] : 1, hasS ? k[1] : 1, null, 1];
@@ -70,13 +79,13 @@
   }
 
   /* acoustic stations (noise.Station): TE thickness h (m), TE angle psi (deg), serration half length and wavelength (m),
-     tubercle amplitude leH and wavelength leLam (m; A_c and lam_c times the local chord, used only by the optional
-     leading-edge turbulence noise) */
+     tubercle half amplitude leH (0.5 A_c c: Hansen's A is peak-to-peak) and wavelength leLam (lam_c c), used only by
+     the optional leading-edge turbulence noise */
   function stations(lab, d, rot) {
     var T = d.tub, F = T ? lab.features.tubercles[T.set] : null;
     return stationsTE(lab, d, rot).map(function (s, i) {
       var r = rot.rr[i], c = rot.cr[i] * rot.R * s.cf, on = F && r >= T.r0 && r <= T.r1;
-      s.leH = on ? F.A_c * c : 0; s.leLam = on ? F.lam_c * c : 0;
+      s.leH = on ? 0.5 * F.A_c * c : 0; s.leLam = on ? F.lam_c * c : 0;
       return s;
     });
   }
@@ -84,12 +93,31 @@
     var geo = lab.noise.te_geom, t0 = geo.base[0], psi0 = geo.base[1], R = rot.R, S = d.ser;
     return rot.rr.map(function (r, i) {
       var c = rot.cr[i] * R;
-      if (!inR(S, r)) return { h: t0 * c, psi: psi0, serrH: 0, serrLam: 0, cf: 1 };
+      if (!inS(lab, S, r)) return { h: t0 * c, psi: psi0, serrH: 0, serrLam: 0, cf: 1 };
       var s = lab.features.serrations[S.set], t = lab.features.te_mm[S.te];
       var thick = t != null;
       return { h: thick ? t / 1000 : t0 * c, psi: thick ? geo[S.set + '/' + g(t)][1] : psi0,
                serrH: s.A_c * c / 2, serrLam: s.lam_c * lab.features.c_ref_mm / 1000 * (R / 0.0635), cf: 1 - s.A_c / 2 };
     });
+  }
+
+  /* design-specific baselines (sim/product_v2_study.py ref_design): keepBP false = "same-TE" baseline (2 blades,
+     pitch 0), true = "feature base" (same blades and pitch); both carry the design's thickened TE profile on its
+     serrated span (whole teeth) with no teeth (k = 1, no serration noise factor) and no tubercles or riblets.
+     A thin-TE design gets the plain baseline airfoil. design - feature base = net effect of the bionic features. */
+  function refDesign(lab, d, keepBP) {
+    var s = d && d.ser, t = s ? lab.features.te_mm[s.te] : null, thick = t != null;
+    var name = thick ? 'thick/' + s.set + '/' + g(t) : null, end = thick ? serEnd(lab, s) : -1;
+    var specs = lab.rotor.r_over_R.map(function (r) {
+      return thick && r >= s.r0 && r <= end ? [name, 1, 1, null, 1] : ['base', 1, 1, null, 1];
+    });
+    specs.B = keepBP ? blades(d) : 2; specs.dB = keepBP ? pitch(d) : 0;
+    return { specs: specs, thick: thick, te: thick ? s.te : 'thin', set: thick ? s.set : null,
+             stations: function (rot) {
+               return stations(lab, thick ? { ser: s } : {}, rot).map(function (x) {
+                 return x.serrH > 0 ? { h: x.h, psi: x.psi, serrH: 0, serrLam: 0, cf: 1, leH: 0, leLam: 0 } : x;
+               });
+             } };
   }
 
   function preset(lab, vid) { return lab.variants[vid].design; }
@@ -124,7 +152,8 @@
     return d;
   }
 
-  var api = { stationSpec: stationSpec, stations: stations, serrK: serrK, ribScale: ribScale, preset: preset,
+  var api = { stationSpec: stationSpec, stations: stations, serrK: serrK, ribScale: ribScale, preset: preset, serEnd: serEnd,
+              refDesign: refDesign,
               clone: clone, encode: encode, decode: decode, blades: blades, pitch: pitch, spinner: spinner,
               BLADES: BLADES, DB_RANGE: [DB_MIN, DB_MAX], SPINNERS: SPINNERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabDesign = api;

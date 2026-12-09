@@ -38,6 +38,17 @@ Alternative TBL-TE model (NoiseOptions(te_model="amiet"), card BIO-20261130-1854
   Wall-pressure spectra Phi_pp from Rozenberg et al. 2012 (default, includes the pressure gradient) or Goody 2004, both
   as restated in Hu 2017 (AIAA 2017-3203, Eqs. 1-2, read via the DLR eLib PDF) and Rottmayer 2023 Eq. 11 (Rozenberg);
   Hu's tau_w scaling is used, not Rozenberg's tau_max. Clauser beta clipped to [-0.49, 20] (our choice).
+  Shape-factor cap (NoiseOptions.h_cap, default H_CAP = 2.6; correction card BIO-20261210-0428): the NeuralFoil
+  suction side of this 5-inch rotor (Re 2.7e3-2.3e4) has H 3-11 at the TE, i.e. a separated boundary layer. With the
+  local tau_w from Ludwieg-Tillmann, Cf ~ 10^(-0.678 H) -> 0 there and the Rozenberg spectrum, which scales with
+  tau_w^2, collapses (-50 dB from alpha 4 to 12 deg), so more separation looked quieter and the speed exponent of the
+  TE source came out ~11.5 instead of ~5. Rozenberg's model is calibrated on attached adverse-pressure-gradient
+  layers and uses tau_max, not tau_w (Pargal, Yuan & Moreau, arXiv:2310.07172, Sec. 5). H is therefore capped at
+  h_cap in the whole TE calculation (theta kept, so dstar and delta use the capped H). h_cap = 0 restores the old
+  behaviour (legacy comparison only). rotor_noise reports h_cap_frac and beta_clip_frac (share of turbulent TE sides
+  where the cap or the beta clip was active). The model choice (Amiet + H cap as the main model, BPM TBL-TE on
+  NeuralFoil boundary layers as the second track) followed a gate on Li 2018 Fig. 8 and the speed exponent
+  (noise_amiet_valid.py).
   Boundary layer at the TE (x/c 0.984) from NeuralFoil (theta, H, ue/V, transition x/c; d(ue)/dx from a linear fit of
   the last four BL stations), Cf from Ludwieg & Tillmann 1949, delta from Green's correlation as in XFOIL. A side with
   transition at x/c >= 0.98 is laminar at the TE and gives no TBL-TE noise (our rule; LBL-VS still from BPM).
@@ -54,16 +65,26 @@ Leading-edge turbulence-interaction noise (optional, NoiseOptions(le_tu > 0); se
   1 / (beta^2 (1 + 2 pi K1b / beta^2)) (written from memory of the standard form: AI likely; Amiet 1975 not read).
   Phi_ww: von Karman, as written in Lyu & Azarpeyvand 2017 (JFM 826, arXiv:1706.04509, Eqs. 3.1-3.2, read
   2026-12-10): Phi = 4 u'^2 / (9 pi ke^2) (k1^2 + k2^2)/ke^2 / (1 + (k1^2 + k2^2)/ke^2)^(7/3),
-  ke = sqrt(pi) Gamma(5/6) / (Lambda Gamma(1/3)). u' = le_tu * W (local relative speed), as OpenFAST's InflowNoise
-  uses TI times the element speed; Lambda = le_scale (streamwise integral scale, m), the same at every element.
+  ke = sqrt(pi) Gamma(5/6) / (Lambda Gamma(1/3)). u' = le_u, a fixed ambient turbulence velocity in m/s, the same
+  at every element (hover: the turbulence is a property of the air, not of the blade speed; OpenFAST's user-TI
+  branch also uses a fixed u' = TI x mean wind speed, AeroAcoustics.f90). Before 2026-12-11 u' = Tu x W was used,
+  which made u' grow with the local blade speed (correction card BIO-20261210-0428). Lambda = le_scale (m).
   Check against Narayanan et al. 2015 (Phys. Fluids 27, 025109) Fig. 4 Amiet curve (flat plate c 0.15 m, span 0.45 m,
   U 60 m/s, Tu 2.5 %, Lambda 6 mm, 1.2 m overhead): same peak and dip frequencies, our level 3-4 dB lower (not traced).
-  Sinusoidal leading edge (tubercles) on a station (Station.le_h = amplitude A, le_lam = wavelength): reduction
+  Sinusoidal leading edge (tubercles) on a station (Station.le_h = HALF peak-to-peak amplitude h, i.e. Chaitanya's h
+  in LE = h sin(2 pi x / lambda); callers pass 0.5 * A_c * c because Hansen's A is peak-to-peak; le_lam =
+  wavelength): reduction
   dPWL(f) = 10 log10(St_h) + 10 dB, St_h = f h / U, the upper limit at the optimum wavelength lambda = 4 Lambda_t
   (Chaitanya et al. 2017, JFM 818, Sec. 4.1, read 2026-12-10), minus a coherence penalty 10 log10(coth(x/2)/coth(2))
   for x = lambda / Lambda_t < 4, the infinite-span sum of Chaitanya's Eq. 4.6; Lambda_t = Lambda / 2 (isotropic,
   as in their Sec. 3.5). Never below 0 dB (no increase modelled). The penalty mapping and its use on a rotating
-  blade are our simplifications (AI possible).
+  blade are our simplifications (AI possible). The reduction is capped at LE_RED_MAX = 12 dB (the largest broadband
+  reductions measured for single-wavelength tubercles are ~10-12 dB; the 10 log10(St_h) + 10 law is an upper bound).
+
+Bluntness on serrated stations (NoiseOptions.blunt_serr_db): the serration factor is applied to TBL-TE only. Whether
+  serrations also change the 0.4 mm TE bluntness tone is not known for this size, so results for a thickened serrated
+  TE are given for three scenarios: blunt_serr_db = -10 (teeth break up the shedding), 0 (no effect, default), +2.5
+  (slightly louder). Not anchored by any measurement (AI possible).
 
 Simplifications: hover or axial flight only; no Doppler shift between rotating source and observer; elements
 compact; incoherent sum; free field; air at 15 C (c0 343 m/s).
@@ -79,6 +100,9 @@ C0 = 343.0
 NU = 1.48e-5
 P_REF = 2e-5
 STALL = 12.5  # deg, alpha* beyond which BPM uses the separated-flow branch (RP-1218: 12.5 deg)
+H_CAP = 2.6  # shape-factor cap for the Amiet/Rozenberg TE source (see the docstring)
+LE_RED_MAX = 12.0  # dB, cap of the tubercle LE-noise reduction
+BLUNT_SCENARIOS = (-10.0, 0.0, 2.5)  # dB on the bluntness source of serrated stations (G2 range)
 FREQ = np.array([100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000,
                  5000, 6300, 8000, 10000, 12500, 16000, 20000], dtype=float)  # 1/3-octave centres, Hz
 
@@ -322,8 +346,10 @@ class NoiseOptions:
     te_model: str = "bpm"  # "bpm": BPM TBL-TE; "amiet": Amiet TE theory + wall-pressure model + NeuralFoil TE BL
     wps: str = "rozenberg"  # wall-pressure model for te_model="amiet": "rozenberg" (with pressure gradient) or "goody"
     te_fn: object = field(default=None, repr=False)  # neuralfoil_te_table(...) result, needed for te_model="amiet"
-    le_tu: float = 0.0  # inflow turbulence intensity u'/W for LE turbulence-interaction noise (0 = off)
+    le_u: float = 0.0  # ambient turbulence velocity u' (m/s) for LE turbulence-interaction noise (0 = off)
     le_scale: float = 0.005  # inflow integral length scale Lambda, m
+    h_cap: float = H_CAP  # shape-factor cap in the Amiet TE source (0 = legacy, no cap)
+    blunt_serr_db: float = 0.0  # offset on the bluntness source of serrated stations (G2 scenarios)
 
 
 def observer(dist: float, below_deg: float) -> np.ndarray:
@@ -342,7 +368,7 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
     edges = np.concatenate([[rotor.hub_r_over_R * R if rotor.hub_r_over_R else r[0]], (r[1:] + r[:-1]) / 2, [R]])
     dr = np.diff(edges)
     psi_az = np.linspace(0, 2 * np.pi, opt.n_az, endpoint=False)
-    keys = ("tbl_p", "tbl_s", "tbl_a", "tbl_amiet", "lblvs", "blunt", "tip") + (("le",) if opt.le_tu > 0 else ())
+    keys = ("tbl_p", "tbl_s", "tbl_a", "tbl_amiet", "lblvs", "blunt", "tip") + (("le",) if opt.le_u > 0 else ())
     p2 = {k: np.zeros_like(f) for k in keys}
     te_info = []
     for i, e in enumerate(els):
@@ -358,7 +384,8 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
             dp, dss, dsp = bl_thickness_bpm(c, re, a_bpm, tripped=(opt.bl == "bpm_tripped"))
         amiet = opt.te_model == "amiet"
         if amiet:
-            src = amiet_te_sources(f, U, c, opt.te_fn(e["alpha_deg"], re), opt.wps, opt.uc_frac, opt.b_c)
+            src = amiet_te_sources(f, U, c, opt.te_fn(e["alpha_deg"], re), opt.wps, opt.uc_frac, opt.b_c,
+                                   h_cap=opt.h_cap)
             te_info.append(src["info"])
             sp = ss = sa = np.full_like(f, -100.0)
             sep = False
@@ -366,9 +393,11 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
             sp, ss, sa, sep = tblte(f, a_bpm, c, U, dr[i], dp, dss, dsp, opt.allow_sep)
         lv = lblvs(f, a_bpm, c, U, dr[i], dp) if st.lblvs else np.full_like(f, -100.0)
         bl = blunt(f, c, U, dr[i], st.h_te, st.psi, dss, dsp)
+        if st.serr_h > 0 and opt.blunt_serr_db:
+            bl = bl + opt.blunt_serr_db
         ratio = serration_ratio(f, U, st.serr_h, st.serr_lam, opt.uc_frac, opt.b_c) if st.serr_h > 0 else 1.0
-        if opt.le_tu > 0:
-            le_src = amiet_le_sources(f, U, opt.le_tu * U, opt.le_scale)
+        if opt.le_u > 0:
+            le_src = amiet_le_sources(f, U, opt.le_u, opt.le_scale)
             le_red = 10 ** (-le_reduction_db(f, U, st.le_h, st.le_lam, opt.le_scale) / 10)
         M = U / C0
         beta = np.radians(rotor.beta_deg[i])
@@ -392,7 +421,7 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
             acc["tbl_a"] += 10 ** ((sa + g_te) / 10) * ratio
             if amiet:
                 acc["tbl_amiet"] += amiet_band_p2(src, U, c, dr[i], dx, dy, dz) / P_REF**2 * ratio
-            if opt.le_tu > 0:
+            if opt.le_u > 0:
                 acc["le"] += amiet_le_band_p2(le_src, U, c, dr[i], dx, dy, dz) / P_REF**2 * le_red
             acc["lblvs"] += 10 ** ((lv + g_h) / 10)
             acc["blunt"] += 10 ** ((bl + g_h) / 10)
@@ -414,6 +443,10 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
     spl["tonal"] = 10 * _lg(tonal_band)
     total = 10 * _lg(10 ** (broadband / 10) + tonal_band)
     aw = a_weight(f)
+    sides = [s for ti in te_info for s in ti.values() if not s.get("laminar", True)]
+    diag = {"h_cap_frac": float(np.mean([s.get("h_capped", False) for s in sides])) if sides else 0.0,
+            "beta_clip_frac": float(np.mean([s.get("beta_clipped", False) for s in sides])) if sides else 0.0,
+            "n_turb_sides": len(sides)}
     return {
         "freq": f.tolist(), "spl": {k: v.tolist() for k, v in spl.items()}, "broadband": broadband.tolist(),
         "total": total.tolist(),
@@ -421,7 +454,7 @@ def rotor_noise(sol: dict, rotor, stations: list[Station], obs: np.ndarray, opt:
         "oaspl_broadband_a": float(dbsum(broadband + aw)), "oaspl_tonal_a": float(dbsum(spl["tonal"] + aw)),
         "bpf_tones": [{"f": fm, "spl": float(20 * np.log10(max(p, 1e-30) / P_REF))} for fm, p in tones],
         "source_oaspl_a": {k: float(dbsum(np.asarray(v) + aw)) for k, v in spl.items()},
-        "te_info": te_info,
+        "te_info": te_info, "diag": diag,
     }
 
 
@@ -586,7 +619,8 @@ def wps_rozenberg(w, Ue, tau_w, delta, dstar, theta, dpdx, u_tau):
 BETA_MAX = 20.0  # clip of Clauser beta for Rozenberg (our choice; its calibration data are far below this)
 
 
-def amiet_te_sources(f, U, c, te: dict, wps: str = "rozenberg", uc_frac: float = 0.7, b_c: float = 2.1, n_sub: int = 5):
+def amiet_te_sources(f, U, c, te: dict, wps: str = "rozenberg", uc_frac: float = 0.7, b_c: float = 2.1, n_sub: int = 5,
+                     h_cap: float = H_CAP):
     """Per-side wall-pressure spectra and spanwise correlation length on a sub-grid of each 1/3-octave band.
     te: NeuralFoil TE data from neuralfoil_te_table(...)(alpha, re). Returns dict with sub-frequencies w (n_band, n_sub),
     band weights dw, summed Phi_pp (both sides, Pa^2 s/rad) and l_y."""
@@ -600,7 +634,11 @@ def amiet_te_sources(f, U, c, te: dict, wps: str = "rozenberg", uc_frac: float =
     info = {}
     for side, d in te.items():
         th, H, ue = d["theta"] * c, max(d["H"], 1.05), max(d["ue"], 0.05)
-        info[side] = {"xtr": d["xtr"], "H": H, "dstar_over_c": d["theta"] * H}
+        capped = bool(h_cap > 0 and H > h_cap)
+        H_raw = H
+        if capped:
+            H = h_cap
+        info[side] = {"xtr": d["xtr"], "H": H, "H_raw": H_raw, "h_capped": capped, "dstar_over_c": d["theta"] * H}
         if d["xtr"] >= XTR_LAMINAR:
             info[side]["laminar"] = True
             continue
@@ -612,7 +650,9 @@ def amiet_te_sources(f, U, c, te: dict, wps: str = "rozenberg", uc_frac: float =
         dstar = th * H
         delta = th * (3.15 + 1.72 / (H - 1)) + dstar  # Green et al. 1977, as in XFOIL
         dpdx = -RHO * Ue * d["due_dx"] * U / c
-        beta = float(np.clip(th / tau * dpdx, -0.49, BETA_MAX))
+        beta_raw = th / tau * dpdx
+        beta = float(np.clip(beta_raw, -0.49, BETA_MAX))
+        info[side]["beta_clipped"] = bool(beta_raw > BETA_MAX or beta_raw < -0.49)
         if wps == "goody":
             p = wps_goody(w, Ue, tau, delta, ut)
         else:
@@ -686,4 +726,4 @@ def le_reduction_db(f, U: float, h: float, lam_s: float, lam: float) -> np.ndarr
         return np.zeros_like(f)
     x = lam_s / (lam / 2)
     pen = 10 * np.log10((1 / np.tanh(x / 2)) / (1 / np.tanh(2.0))) if x < 4 else 0.0
-    return np.maximum(0.0, 10 * np.log10(np.maximum(f * h / U, 1e-12)) + 10 - pen)
+    return np.clip(10 * np.log10(np.maximum(f * h / U, 1e-12)) + 10 - pen, 0.0, LE_RED_MAX)
