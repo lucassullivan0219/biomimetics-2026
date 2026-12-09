@@ -15,14 +15,15 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 組內六個構想原文 | BIO-20261125-0153 |
 | 流體模擬方法、CFD、能不能跑 | BIO-20261125-0154, BIO-20261126-2300 |
 | 規格、成功標準、基準槳、分工（grill） | BIO-20261125-0207 |
-| 期末報告日期、截止 | BIO-20261126-2258 |
+| 期末報告日期、截止 | BIO-20261209-1342 |
 | 需求證據、噪音投訴、法規 | BIO-20261126-2301 |
 | BEMT 模擬、目前採用的模型、升力修正、Snel、Corrigan–Schillings | BIO-20261127-0044, BIO-20261127-1036 |
 | 基準槳驗證、DA4002、n_crit、阻力校正 | BIO-20261126-2351, BIO-20261126-2302 |
 | 仿生特徵（瘤突、鋸齒）計畫、下一步 | BIO-20261128-1116 |
 | 鯨魚瘤突：文獻參數、BEMT 結果、推力損失、CAD | BIO-20261128-1315, BIO-20261128-1314, BIO-20261128-1316 |
 | 貓頭鷹尾緣鋸齒：文獻參數、BEMT 結果、推力損失、CAD、尾緣加厚、列印 | BIO-20261128-1718, BIO-20261128-1712, BIO-20261128-1720 |
-| 3D 模型、CAD、列印、建模 skill、組合槳模型 | BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
+| 3D 模型、CAD、列印、建模 skill、組合槳模型、V2 模型 | BIO-20261209-1510, BIO-20261126-2326, BIO-20261126-2325, BIO-20261130-1405 |
+| 最終產品 V2（3 葉、同推力降噪）、葉片數文獻 | BIO-20261209-1403, BIO-20261209-1511 |
 | 噪音預測、Amiet、壁壓頻譜、同推力比較、−2 dB 判定、誤差棒、報告寫法 | BIO-20261130-1903, BIO-20261130-1854, BIO-20261130-1404, BIO-20261130-1403 |
 | 噪音模型驗證、為什麼對不上 Li 2018、模擬假設與限制、其他模擬方法 | BIO-20261130-1854, BIO-20261130-1845, BIO-20261130-1444, BIO-20261130-1429, BIO-20261130-1404 |
 | 組合槳（槳根瘤突＋外段鋸齒）、瘤突終止位置 | BIO-20261130-1404, BIO-20261130-1405 |
@@ -45,7 +46,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261125-0154 | 2026-11-25 | research | valid | Fluid simulation methods for rotors — BEMT to LBM, trade-offs, gaps to reality, what this hardware can run | cfd, simulation, aeroacoustics |
 | BIO-20261125-0207 | 2026-11-25 | decision | valid | Grill round 1: all six recommendations accepted — simulation pipeline as prototype, -2 dB target, UIUC baseline | grill, scope, success-criteria |
 | BIO-20261125-0301 | 2026-11-25 | decision | valid | Where each simulation runs, given the laptop's RTX 3060 — BEMT in cloud, FluidX3D on laptop, OpenFOAM on hold | hardware, simulation-plan, fluidx3d |
-| BIO-20261126-2258 | 2026-11-26 | decision | valid | Final presentation date: 2026-12-16 — replaces tentative 2027-01-08 | deadline, schedule |
+| BIO-20261126-2258 | 2026-11-26 | decision | superseded-by BIO-20261209-1342 | Final presentation date: 2026-12-16 — replaces tentative 2027-01-08 | deadline, schedule |
 | BIO-20261126-2259 | 2026-11-26 | correction | valid | Repo stays public (TLP:CLEAR) so teammates can read it — names still never recorded | intake, privacy, visibility |
 | BIO-20261126-2300 | 2026-11-26 | decision | valid | Simulation plan confirmed; BEMT runs on the lab desktop with NeuralFoil polars | hardware, simulation-plan, bemt, neuralfoil |
 | BIO-20261126-2301 | 2026-11-26 | research | valid | Demand evidence: delivery-drone noise complaints, NASA annoyance study, EU C1/C2 sound limits | demand, noise, regulation |
@@ -82,3 +83,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261209-0217 | 2026-12-09 | decision | valid | Rotor lab: features fused at one radius, adjustable triple, live JS noise, evidence screenshots by licence — overlap multiplied/added (AI possible, Narayanan 2024 noise only); only CC BY crops public | rotor-lab, fusion, triple, noise, evidence, licence, site |
 | BIO-20261209-0301 | 2026-12-09 | result | valid | Rotor lab smoke-line compare view passes the 12-frame blind test; card lag fixed — fresh readers understood all three structures and the triple in rounds 3-4; cards 47.2 → 2.2 ms per frame | rotor-lab, smoke, flow-visualisation, blind-test, performance, site |
 | BIO-20261209-1332 | 2026-12-09 | requirement | valid | Bionic-rotor public page restructured for the final presentation audience — progress log and BPM folded, internal voice removed, core results table on first screen; lint and blind read pass | site, bionic-rotor, audience |
+| BIO-20261209-1342 | 2026-12-09 | correction | valid | Team 18; final presentation moves to 2026-12-23, files due 2027-01-15 — supersedes the 12-16 date | deadline, schedule, team-number |
+| BIO-20261209-1403 | 2026-12-09 | result | valid | Product V2 (3 blades, +2 deg) meets -2 dB(A) at equal thrust in the model; gain comes from blade count and pitch — -6.88 vs thin base, -2.95 vs 0.4 mm base | product-v2, blade-count, noise, amiet, equal-thrust |
+| BIO-20261209-1510 | 2026-12-09 | result | valid | CAD for V2 and two 0.4 mm-TE baselines exported and watertight; known thin spots at tip and root — all meshes closed, V2 125.81 mm, 3295 mm3, root 0.33 mm below hub | cad, product-v2, printing, watertight, dfm |
+| BIO-20261209-1511 | 2026-12-09 | source | valid | Blade-count evidence (section B): Li 2024, Candeloro 2022, Zawodny 2016 read in full, with annotated crops — no paper measured 2/3/4 blades on a 5-inch prop at equal thrust | blade-count, evidence, rotor-lab, refs |

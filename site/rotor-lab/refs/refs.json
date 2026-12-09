@@ -1,10 +1,11 @@
 {
- "note": "論文原頁截圖：紅框是圖、黃色是原句、上方紅條是本專案加的列號。只有開放授權（CC BY）的截圖放在公開網頁；其他截圖只放在私人頁面，公開頁顯示灰框、圖號與 DOI。",
+ "note": "論文原頁截圖：紅框是圖、黃色是原句、上方紅條是本專案加的列號。只有開放授權（CC BY 或美國政府公眾領域）的截圖放在公開網頁；其他截圖只放在私人頁面，公開頁顯示灰框、圖號與 DOI。",
  "sections": {
   "T": "瘤突",
   "S": "鋸齒尾緣",
   "R": "鯊魚皮溝槽",
-  "F": "疊加（同一半徑有多種構造）"
+  "F": "疊加（同一半徑有多種構造）",
+  "B": "多葉片低轉速構型"
  },
  "papers": {
   "hansen2016": {
@@ -72,6 +73,27 @@
    "doi": "10.1177/1475472X241306316",
    "lic": "© The Author(s)，SAGE",
    "open": false
+  },
+  "li2024": {
+   "short": "Li et al. 2024",
+   "cite": "Li, Yang, Li, Arcondoulis, Noack & Liu 2024, Phys. Fluids 36(2): 027142（作者接受稿）",
+   "doi": "10.1063/5.0190338",
+   "lic": "CC BY（Bristol 研究庫作者接受稿；正式版 © AIP Publishing）",
+   "open": true
+  },
+  "candeloro2022": {
+   "short": "Candeloro et al. 2022",
+   "cite": "Candeloro, Ragni & Pagliaroli 2022, Fluids 7(8): 279（回顧文章）",
+   "doi": "10.3390/fluids7080279",
+   "lic": "CC BY 4.0",
+   "open": true
+  },
+  "zawodny2016": {
+   "short": "Zawodny et al. 2016",
+   "cite": "Zawodny, Boyd & Burley 2016, AHS 72nd Annual Forum（NASA NTRS 20160009054）",
+   "url": "https://ntrs.nasa.gov/citations/20160009054",
+   "lic": "美國政府著作（NASA 公眾領域）",
+   "open": true
   }
  },
  "rows": [
@@ -653,6 +675,155 @@
    "text": "近壁煙（黃）。光滑壁（紊流）：左右擺動、偶爾被拋起再壓下；溝槽上：擺動和上下起伏變小、沿溝走直",
    "status": "畫，加註",
    "note": "Choi 1993 摘要「Velocity and vorticity fluctuations … above the riblets are reduced」「riblets mitigate the positive Reynolds-shear-stress-producing events」；擺動幅度是示意；我們的槳邊界層大多是層流（R6）",
+   "files": []
+  },
+  {
+   "id": "B1",
+   "sec": "B",
+   "text": "效率與總噪音：同推力下，葉片數 2→4 時 FM 上升（0.675→0.700），4 片以後幾乎持平（6 片 0.705）；OASPL 隨葉片數一路下降（72→39 dB，2→6 片）。原因是每片負載變小 → 翼尖渦變弱、翼尖損失變小；代價是轉速降低 → Re 變小、升阻比變差，葉片間距變小 → 葉片與渦的交互變強，兩者約在 4 片平衡",
+   "status": "畫，加註",
+   "note": "Li 2024 摘要（p.2）、Table IV（p.13）、Table V 與 p.16 原文、結論（p.19）。原句「While generating the same thrust, the value of FM keeps increasing as the number of blades increases from 2 to 4, after which the FM value reaches a plateau」。加註：這是 CFD＋FW-H 最佳化，不是量測；旋翼 R 0.7 m、推力 500 N（城市空中交通，p.3）；弦長固定，所以 solidity 跟著葉片數變大（p.3）；作者也說 steady CFD 低估 2 BPF 以上的高頻噪音（p.19）；p.3 也提到小槳做多葉片時弦長太小（6 葉只剩 5 mm）、難以製造",
+   "files": [
+    {
+     "f": "B1_li2024_p2_crop.png",
+     "paper": "li2024",
+     "loc": "p. 2",
+     "pub": true
+    },
+    {
+     "f": "B1B2_li2024_table4_crop.png",
+     "paper": "li2024",
+     "loc": "Table 4",
+     "pub": true
+    },
+    {
+     "f": "B1_li2024_table5_crop.png",
+     "paper": "li2024",
+     "loc": "Table 5",
+     "pub": true
+    },
+    {
+     "f": "B1_li2024_p19_crop.png",
+     "paper": "li2024",
+     "loc": "p. 19",
+     "pub": true
+    },
+    {
+     "f": "B1B2_li2024_p3_crop.png",
+     "paper": "li2024",
+     "loc": "p. 3",
+     "pub": true
+    }
+   ]
+  },
+  {
+   "id": "B2",
+   "sec": "B",
+   "text": "頻率與寬頻權衡：單音落在 BPF＝轉速×葉片數及其倍頻；同推力下葉片多、轉速低，但 BPF 仍往上移（由 Li 2024 Table IV 換算：2 片 2087 RPM → 70 Hz，4 片 1400 RPM → 93 Hz，6 片 1197 RPM → 120 Hz，本專案的推算）。尾緣寬頻噪音的功率譜與葉片數 B 和展向長度 ΔR 成正比，所以總尾緣長度越長，寬頻來源越多。回顧文獻：降轉速讓單音主頻與翼尖馬赫數變低；一支 5 葉、較低轉速的槳比 DJI Phantom II 原廠槳安靜 12 dB；尾緣鋸齒在小旋翼上壓低高頻寬頻噪音，低速時效果較大。「多葉片＋低轉速＋尾緣鋸齒補高頻」是本專案把這幾點組合起來的推論，沒有論文直接量過這個組合",
+   "status": "畫，加註",
+   "note": "Li 2024 p.3「blade passing frequencies (BPFs), which are the multiplication of rotational speed and BN」；Candeloro 2022 p.5–6（單音與轉速、寬頻來自葉片邊緣）、p.7 Eq.(11)「B is the number of the blades」（引 Sinibaldi）、p.9（轉述 Serré）、p.10（轉述 Wisnieski）「5 blades … 12 dB quieter」、p.11（轉述 Pang）「suppress broadband noise in the high frequency region」。加註：Candeloro 是回顧，p.9–11 都是轉述別人的結果",
+   "files": [
+    {
+     "f": "B1B2_li2024_p3_crop.png",
+     "paper": "li2024",
+     "loc": "p. 3",
+     "pub": true
+    },
+    {
+     "f": "B1B2_li2024_table4_crop.png",
+     "paper": "li2024",
+     "loc": "Table 4",
+     "pub": true
+    },
+    {
+     "f": "B2_candeloro2022_p5_crop.png",
+     "paper": "candeloro2022",
+     "loc": "p. 5",
+     "pub": true
+    },
+    {
+     "f": "B2_candeloro2022_p6_crop.png",
+     "paper": "candeloro2022",
+     "loc": "p. 6",
+     "pub": true
+    },
+    {
+     "f": "B2_candeloro2022_p7_crop.png",
+     "paper": "candeloro2022",
+     "loc": "p. 7",
+     "pub": true
+    },
+    {
+     "f": "B2_candeloro2022_p9_crop.png",
+     "paper": "candeloro2022",
+     "loc": "p. 9",
+     "pub": true
+    },
+    {
+     "f": "B2_candeloro2022_p10_crop.png",
+     "paper": "candeloro2022",
+     "loc": "p. 10",
+     "pub": true
+    },
+    {
+     "f": "B2_candeloro2022_p11_crop.png",
+     "paper": "candeloro2022",
+     "loc": "p. 11",
+     "pub": true
+    }
+   ]
+  },
+  {
+   "id": "B3",
+   "sec": "B",
+   "text": "實測基準與馬達底噪：推力幾乎相同時（DJI-CF 9.4 吋 6000 RPM 2.77 N；APC-SF 11 吋 3600 RPM 2.86 N），兩種 2 葉小旋翼的未加權 OASPL 最多差 8 dB（+45°），在代表飛越的角度差 6.5 dB／3.6 dBA；作者認為部分來自翼尖速度不同，另外還有寬頻與馬達噪音。只開馬達、不裝槳時，在約 10–14 倍軸頻的範圍就有很多單音，最高的在 Np×Ω（齒槽轉矩）。結論：評估小旋翼噪音時旋翼和馬達都要算進去。注意：兩顆都是 2 葉，這篇沒有比較葉片數",
+   "status": "畫",
+   "note": "Zawodny 2016 摘要（p.1）「For nearly the same thrust condition, significant differences in overall sound pressure level (OASPL), up to 8 dB」、Table 1（p.4）、p.9、Fig.13（p.11）、Fig.7 與 p.8 原文、結論（p.14）「both the rotors and motors of rotary-wing sUAS require consideration」（NASA Langley 消音室實測）",
+   "files": [
+    {
+     "f": "B3_zawodny2016_p1_crop.png",
+     "paper": "zawodny2016",
+     "loc": "p. 1",
+     "pub": true
+    },
+    {
+     "f": "B3_zawodny2016_table1_crop.png",
+     "paper": "zawodny2016",
+     "loc": "Table 1",
+     "pub": true
+    },
+    {
+     "f": "B3_zawodny2016_p9_crop.png",
+     "paper": "zawodny2016",
+     "loc": "p. 9",
+     "pub": true
+    },
+    {
+     "f": "B3_zawodny2016_fig13_crop.png",
+     "paper": "zawodny2016",
+     "loc": "Fig. 13",
+     "pub": true
+    },
+    {
+     "f": "B3_zawodny2016_fig7_crop.png",
+     "paper": "zawodny2016",
+     "loc": "Fig. 7",
+     "pub": true
+    },
+    {
+     "f": "B3_zawodny2016_p14_crop.png",
+     "paper": "zawodny2016",
+     "loc": "p. 14",
+     "pub": true
+    }
+   ]
+  },
+  {
+   "id": "B4",
+   "sec": "B",
+   "text": "5 吋級小槳在同推力下 3 葉、4 葉對 2 葉的 FM 與噪音實測",
+   "status": "灰色：無來源",
+   "note": "沒有讀到全文。Li 2024 p.3 轉述：Jo et al. 2019（AIAA 2019-2615，3 N 推力、1–4 葉，FM 最高在 3 葉，非線性渦格法）；Baskaran et al. 2022（AIAA 2022-3108）與 2023（J. Sound Vib. 118176）在同轉速比較 2/3/5 葉，沒有在同推力比較 FM",
    "files": []
   }
  ]

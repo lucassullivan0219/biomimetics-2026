@@ -10,7 +10,9 @@
    - fusion (any design from js/design.js): the three features may share a radius; a section then has the tubercle
      leading edge, the serration cut (and thickened TE) and the riblet lines together. Tubercles fade in over one
      wavelength at an inner end and out at an outer end that is not the blade root or tip.
-   Frame (three.js): +y = thrust axis, blades along +x / -x, rotation +angle about +y (CCW seen from above),
+   - blades B (2/3/4, equally spaced 360/B), design pitch dB added to every station's twist, spinner 'flat' (grey hub
+     cylinder, size without source) or 'kingfisher' (nose cone concept, shape only: not in BEMT or noise), from js/design.js.
+   Frame (three.js): +y = thrust axis, first blade along +x (the others at k 360/B about +y), rotation +angle about +y (CCW seen from above),
    LE of the +x blade faces -z (direction of travel). Units: R = 1. */
 
 const STACK = 0.25, ROOT_IN = 0.10, TIP_END = 0.99, TUB_C_REF = 0.178, SER_C_REF = 0.1804, TUB_R0 = 0.15;
@@ -49,7 +51,9 @@ export function buildBlade(lab, vid) {
   const ro = lab.rotor, g = ro.geom_measured, foil = ro.airfoil, F = lab.features;
   const d = typeof vid === 'string' ? lab.variants[vid].design : vid;
   const kind = typeof vid === 'string' ? lab.variants[vid].kind : 'custom';
-  const rr = g.r_over_R, cc = g.c_over_R, bb = g.beta_deg;
+  const nB = [2, 3, 4].includes(+d.B) ? +d.B : 2, pitch = isFinite(+d.dB) ? Math.min(4, Math.max(-2, +d.dB)) : 0;
+  const spinner = d.spinner === 'kingfisher' ? 'kingfisher' : 'flat';
+  const rr = g.r_over_R, cc = g.c_over_R, bb = g.beta_deg.map(b => b + pitch); // twist + design pitch
   const { upper, lower } = splitFoil(foil);
   let leIndex = 0;
   for (let i = 1; i < foil.length; i++) if (foil[i][0] < foil[leIndex][0]) leIndex = i;
@@ -157,7 +161,7 @@ export function buildBlade(lab, vid) {
     return { c, c2: c + dcAt(r), cb: Math.cos(beta), sb: Math.sin(beta), zq: (1 - STACK) * c };
   }
   const xCut = r => (ser && r >= ser.r0 - 1e-9 && r <= sEnd + 1e-9 ? 1 - ser.A_c * tri(r, ser.r0, sHalf) : 1);
-  return { rings, lines, ringSize: foil.length, kind, feat, place, frame, sect, xCut, yuL: x => lut(YU, x), ylL: x => lut(YL, x) };
+  return { rings, lines, ringSize: foil.length, kind, B: nB, dB: pitch, spinner, feat, place, frame, sect, xCut, yuL: x => lut(YU, x), ylL: x => lut(YL, x) };
 }
 
 /* Triangle mesh of one blade (positions, indices), ruled between rings, flat caps at root and tip. */
@@ -182,17 +186,33 @@ export function bladeMesh(blade) {
   return { positions: new Float32Array(pos), indices: idx };
 }
 
-/* Point cloud for the blackwall cards: ring points of both blades (every station), hub ring points flagged. */
-export function bladePoints(blade, hub = { r: 7 / 63.5, h: 9 / 63.5 }) {
-  const pts = [];
-  for (const { ring } of blade.rings) for (let i = 0; i < ring.length; i += 2) {
-    const p = ring[i];
-    pts.push([p[0], p[1], p[2], 1], [-p[0], p[1], -p[2], 1]);
-  }
-  for (const seg of blade.lines) for (const p of seg) pts.push([p[0], p[1] + 0.002, p[2], 1.4], [-p[0], p[1] + 0.002, -p[2], 1.4]);
+/* Point cloud for the blackwall cards: ring points of all B blades (every station), hub ring points flagged 0,
+   the kingfisher nose cone (if any) as rings of grey points. */
+export const HUB = { r: 7 / 63.5, h: 9 / 63.5 }, CONE_H = 14 / 63.5;
+export function bladePoints(blade, hub = HUB) {
+  const pts = [], B = blade.B || 2, rot = [];
+  for (let k = 0; k < B; k++) { const a = k * 2 * Math.PI / B; rot.push([Math.cos(a), Math.sin(a)]); } // three.js rotation.y
+  const put = (p, w, dy = 0) => { for (const [c, s] of rot) pts.push([p[0] * c + p[2] * s, p[1] + dy, -p[0] * s + p[2] * c, w]); };
+  for (const { ring } of blade.rings) for (let i = 0; i < ring.length; i += 2) put(ring[i], 1);
+  for (const seg of blade.lines) for (const p of seg) put(p, 1.4, 0.002);
   for (let k = 0; k < 48; k++) for (const y of [-hub.h / 2, 0, hub.h / 2]) {
     const a = k / 48 * 2 * Math.PI;
     pts.push([hub.r * Math.cos(a), y, hub.r * Math.sin(a), 0]);
   }
+  if (blade.spinner === 'kingfisher') for (const [rq, y] of coneProfile(hub).filter((_, i) => i % 3 === 1)) {
+    const n = Math.max(6, Math.round(48 * rq / hub.r));
+    for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI; pts.push([rq * Math.cos(a), y, rq * Math.sin(a), 0]); }
+  }
   return pts;
+}
+
+/* Kingfisher nose cone (concept only): lathe profile [[radius, y]] from the hub top (radius = hub) to a rounded tip,
+   CONE_H tall: slender ogive r = r_hub (1 - t)^0.75 that ends in a small sphere-like cap. */
+export function coneProfile(hub = HUB, n = 28) {
+  const y0 = hub.h / 2, out = [], tc = 0.9, rc = hub.r * Math.pow(1 - tc, 0.75);
+  for (let i = 0; i <= n; i++) { const t = tc * i / n; out.push([hub.r * Math.pow(1 - t, 0.75), y0 + t * CONE_H]); }
+  const yc = y0 + tc * CONE_H, cap = CONE_H * (1 - tc);
+  for (let i = 1; i <= 8; i++) { const a = i / 8 * Math.PI / 2; out.push([rc * Math.cos(a), yc + cap * Math.sin(a)]); }
+  out[out.length - 1][0] = 0;
+  return out;
 }

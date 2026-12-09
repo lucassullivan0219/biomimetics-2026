@@ -1,11 +1,11 @@
 /* Rotor lab: one state object; any input calls schedule() -> recompute() -> centre view and results. */
-import { createScene } from './scene.js?v=20261209d';
-import { createCards } from './cards.js?v=20261209d';
-import { buildBlade } from './blade.js?v=20261209d';
-import { GLOSSARY } from './glossary.js?v=20261209d';
-import { spanChart, specChart } from './charts.js';
+import { createScene } from './scene.js?v=20261209q';
+import { createCards } from './cards.js?v=20261209q';
+import { buildBlade } from './blade.js?v=20261209q';
+import { GLOSSARY } from './glossary.js?v=20261209q';
+import { spanChart, specChart } from './charts.js?v=20261209q';
 
-const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise;
+const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise, LA = window.LabAudio;
 const $ = id => document.getElementById(id);
 const meta = $('meta');
 
@@ -16,27 +16,46 @@ const model = new B.Model(lab), nmodel = new NZ.Model(lab, B.Table);
 const F = lab.features;
 
 const DESIGNS = [
-  { id: 'baseline', hash: 'baseline', name: '基準 DA4002', sub: 'UIUC 實測幾何、SDA1075 翼型，所有比較的對照組' },
-  { id: 'tub', hash: 'tubercles', name: '鯨魚瘤突', sub: '前緣正弦波（Hansen 2010），全展長' },
-  { id: 'ser', hash: 'serrations', name: '貓頭鷹鋸齒', sub: '尾緣鋸齒（Li 2018、Candeloro 2026）；L18 有 CAD，STE1／STE2 只按同一規則畫出、沒有 CAD' },
-  { id: 'rib', hash: 'riblets', name: '鯊魚溝槽', sub: '吸力面順流向溝槽 r/R 0.45–0.95、x/c 0.40–0.85' },
-  { id: 'combo', hash: 'combo', name: '組合（瘤突＋鋸齒）', sub: '槳根瘤突＋外段鋸齒，依半徑分段' },
-  { id: 'combo3', hash: 'triple', name: '三合一', sub: '' }, // sub: sub3()
+  { id: 'baseline', hash: 'baseline', name: '原槳 DA4002', short: '原槳', sub: '基準：所有比較的對照組（UIUC 實測幾何、SDA1075 翼型、2 葉、薄尾緣）' },
+  { id: 'tub', hash: 'tubercles', name: '鯨魚瘤突', short: '瘤突', sub: '前緣正弦波（Hansen 2010），全展長' },
+  { id: 'ser', hash: 'serrations', name: '貓頭鷹鋸齒', short: '鋸齒', sub: '尾緣鋸齒（Li 2018、Candeloro 2026）；L18 有 CAD，STE1／STE2 只按同一規則畫出、沒有 CAD' },
+  { id: 'rib', hash: 'riblets', name: '鯊魚溝槽', short: '溝槽', sub: '吸力面順流向溝槽 r/R 0.45–0.95、x/c 0.40–0.85' },
+  { id: 'combo', hash: 'combo', name: '組合（瘤突＋鋸齒）', short: '組合', card: '組合\n（瘤突＋鋸齒）', sub: '槳根瘤突＋外段鋸齒，依半徑分段' },
+  { id: 'combo3', hash: 'triple', name: '三合一', short: '三合一', sub: '' }, // sub: sub3()
+  { id: 'v2', hash: 'v2', name: '最終產品 V2（3 葉靜音）', short: 'V2', card: '最終產品 V2\n（3 葉靜音）', sub: '' }, // sub: subV2(); hash 'v2' (thin TE) or 'v2-print' (0.4 mm)
 ];
-const SER_TE = { L18: ['thin', '0.4mm', '1.0mm', '1.5mm'], STE1: ['thin', '1.0mm'], STE2: ['thin'] };
+const SER_TE = F.ser_te || { L18: ['thin', '0.4mm', '1.0mm', '1.5mm'], STE1: ['thin', '0.4mm', '1.0mm'], STE2: ['thin'] };
+const V2TE = { thin: '薄尾緣（量產）', '0.4mm': '0.4 mm（SLA 列印）' };
+const SPIN_LABEL = { flat: '平頂', kingfisher: '翠鳥鼻錐' };
 const TE_LABEL = { thin: '薄', '0.4mm': '0.4 mm', '1.0mm': '1.0 mm', '1.5mm': '1.5 mm' };
 const PRESETS = { current: { dcd: lab.defaults.dcd, snel: true, nCrit: 3, tipLoss: true, stations: 40 },
                   raw: { dcd: 0, snel: false, nCrit: 3, tipLoss: true, stations: 40 } };
-const SEG_G = { tub: 'tubset', ser: 'ser', te: 'ser', rib: 'ribs', comboSer: 'combo', rt: 'combo', t3: 'combo3' };
+const SEG_G = { tub: 'tubset', ser: 'ser', te: 'ser', rib: 'ribs', comboSer: 'combo', rt: 'combo', t3: 'combo3', v2te: 'product' };
 const TUB_LABEL = { 'A2L7.5': 'A2 λ7.5', A4L15: 'A4 λ15', 'A4L7.5': 'A4 λ7.5' };
 // triple: 'cad' = the printed CAD version (combo3), 'fuse' = every feature over its whole useful span, 'custom' = the sliders
 const T3 = { cad: () => D.clone(D.preset(lab, 'combo3')), fuse: () => D.clone(lab.custom_ref['custom:fuse_all'].design) };
 const RMIN = 0.15, RMAX = 0.99, RGAP = 0.02;
-const DESIGN_G = { baseline: 'da4002', tub: 'tub', ser: 'ser', rib: 'rib', combo: 'combo', combo3: 'combo3' };
+const DESIGN_G = { baseline: 'da4002', tub: 'tub', ser: 'ser', rib: 'rib', combo: 'combo', combo3: 'combo3', v2: 'product' };
 
 // ---------- term explanations: a "?" button on hover, a dialog on click ----------
+const TIPS = { // one-line hover text for each explained term (the "?" opens the full explanation)
+  bemt: 'BEMT：把葉片切成很多小段，每段用翼型資料算升力和阻力，再加總成推力和功率', preset: 'BEMT 的設定組合：目前模型是對過風洞實測的版本',
+  ncrit: 'n_crit：葉面氣流多容易從平順變成紊亂；數字越小越容易', dcd: 'ΔCd：每一段的阻力再加上這個常數，讓模擬功率對上風洞實測',
+  snel: 'Snel：旋轉的葉片根部比靜止翼型晚失速，這是那個修正', prandtl: 'Prandtl：葉尖和葉根附近推力會變小，這是那個修正',
+  stations: '葉片切成幾段來算', noise: 'Amiet：尾緣噪音的理論模型（本頁主要模型）；BPM：NASA 的經驗公式（對照用）',
+  obs: '麥克風離槳 1 m，放在哪個方向', mode: '同轉速：兩支槳轉一樣快再比；同推力：調設計的轉速，讓推力和原槳一樣再比',
+  rpm: '每分鐘轉幾圈', vel: '往上飛的速度；0＝懸停', db: '額外槳距偏移：使用者另外加的角度，原槳和設計都加；設計本身的槳距已內建',
+  thrust: '推力：槳把機體往上推的力', power: '功率：轉動這支槳要花的電力', fm: 'FM：懸停效率，越接近 1 越省電', eta: 'η：前進飛行時的效率',
+  dba: 'dB(A)：照人耳敏感度加權的音量；小 3 dB 約等於聲音能量減半', third: '1/3 八度頻帶：把頻率分成一格一格；負的 dB(A) 只是那一格很安靜',
+  dtdr: 'dT/dr：每一段半徑貢獻多少推力（全部葉片合計）；r/R＝離轉軸的距離÷半徑', criteria: '成功標準：推力不能掉太多、同推力時要比原槳安靜',
+  bpf: 'BPF：葉片每秒經過同一點幾次，就是旋轉聲的基本音高', samete: '標準 2′：和「同樣加厚尾緣、但沒有仿生構造」的原槳比噪音',
+  dbd: '設計槳距：這個設計本身，每一段葉片都多轉的角度', blades: '葉片數', spinner: '槳轂整流罩：槳中心的外罩，只是外形、不進計算',
+  flow: '粒子是相對葉片的氣流，顏色越亮越快', shade: '葉面顏色：這一段推力（或扭矩）比原槳多還是少',
+  vortex: '煙線對照：依論文畫的示意，不是流場模擬', product: '最終產品 V2：3 葉、內建槳距 +2°、三種仿生構造',
+};
 function glossify(root = document) {
   root.querySelectorAll('[data-g]').forEach(el => {
+    if (!el.title && TIPS[el.dataset.g]) el.title = TIPS[el.dataset.g];
     if (el.querySelector(':scope > .gq') || !GLOSSARY[el.dataset.g]) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'gq'; b.textContent = '?'; b.setAttribute('aria-label', '說明');
@@ -99,7 +118,7 @@ const OBS_LABEL = { plane: '槳盤面', '45below': '45°', axis: '正下方' };
 const S = { design: 'baseline', preset: 'current', nCrit: 3, dcd: lab.defaults.dcd, snel: true, tipLoss: true, stations: 40,
   noise: 'amiet', obs: '45below', mode: 'rpm', rpm: 5000, V: 0, dB: 0,
   tub: 'A2L7.5', ser: 'L18', te: 'thin', rib: '300', comboSer: 'L18-0.4mm', rt: '0.35', tab: '0', shade: 'dT', view: 'cmp',
-  t3: 'fuse', d3: T3.fuse(), last3: {} };
+  t3: 'fuse', d3: T3.fuse(), last3: {}, v2te: 'thin', snd: 'off' };
 
 
 function vid(design = S.design) {
@@ -109,6 +128,7 @@ function vid(design = S.design) {
     case 'rib': return `rib/${S.rib}`;
     case 'combo': return `combo/${S.comboSer}/${S.rt}`;
     case 'combo3': return S.t3 === 'cad' ? 'combo3' : S.d3; // a design object (js/design.js) when adjusted
+    case 'v2': return S.v2te === '0.4mm' ? 'product_v2' : 'product_v2_thin';
     default: return design;
   }
 }
@@ -118,13 +138,18 @@ const f2 = x => (+x).toFixed(2);
 function sub3() {
   if (S.t3 === 'cad') return '固定 CAD 版：瘤突到 r/R 0.35＋L18 鋸齒（尾緣 0.4 mm）＋溝槽 s 0.30 mm；三種效果在 BEMT 裡直接相乘／相加';
   const d = S.d3, p = [];
+  if (D.blades(d) !== 2 || D.pitch(d) || D.spinner(d) !== 'flat') p.push(`${D.blades(d)} 葉、槳距 ${D.pitch(d) > 0 ? '+' : ''}${D.pitch(d)}°${D.spinner(d) === 'kingfisher' ? '、翠鳥鼻錐（外形概念）' : ''}`);
   if (d.tub) p.push(`瘤突 ${TUB_LABEL[d.tub.set]} r/R ${f2(Math.max(d.tub.r0, RMIN))}–${f2(d.tub.r1)}`);
   if (d.ser) p.push(`${d.ser.set} 鋸齒 ${TE_LABEL[d.ser.te]} r/R ${f2(d.ser.r0)}–${f2(d.ser.r1)}`);
   if (d.rib) p.push(`溝槽 ${d.rib.s} µm r/R ${f2(d.rib.r0)}–${f2(d.rib.r1)}`);
-  return (S.t3 === 'fuse' ? '全疊加：' : '自訂：') + (p.join('、') || '三種構造都關掉了（等於基準槳）') + '；重疊處效果相乘／相加（假設）';
+  return (S.t3 === 'fuse' ? '全疊加：' : '自訂：') + (p.join('、') || '三種構造都關掉了（等於原槳）') + '；重疊處效果相乘／相加（假設）';
+}
+function subV2() { // plain words only; codes (A2 λ7.5, STE1) stay in the help dialogs
+  return `3 葉、槳距 +2°、葉根段鯨魚瘤突、外段貓頭鷹鋸齒、上表面鯊魚溝槽、翠鳥鼻錐（外形示意）；${S.v2te === '0.4mm' ? '列印版：尾緣加厚到 0.4 mm' : '量產版：薄尾緣'}。`;
 }
 function hashOf(id) {
   const d = DESIGNS.find(x => x.id === id);
+  if (id === 'v2') return S.v2te === '0.4mm' ? 'v2-print' : 'v2';
   return id === 'combo3' && S.t3 !== 'cad' ? d.hash + '=' + D.encode(S.d3) : d.hash;
 }
 function fromHash(h) { // '#triple=<design>' sets the adjustable triple; returns the design id or null
@@ -135,6 +160,7 @@ function fromHash(h) { // '#triple=<design>' sets the adjustable triple; returns
     S.d3 = d; S.t3 = D.encode(d) === D.encode(T3.fuse()) ? 'fuse' : 'custom';
     return 'combo3';
   }
+  if (h === 'v2' || h === 'v2-print') { S.v2te = h === 'v2' ? 'thin' : '0.4mm'; return 'v2'; }
   const d = DESIGNS.find(x => x.hash === h);
   if (d && d.id === 'combo3') { S.t3 = 'cad'; S.d3 = T3.cad(); }
   return d ? d.id : null;
@@ -147,65 +173,81 @@ const cards = createCards($('cards'), lab, DESIGNS, id => pick(id));
 DESIGNS.forEach(d => cards.setVariant(d.id, vid(d.id)));
 const span = spanChart($('f-span')), spec = specChart($('f-spec'));
 
+let subTxt = '', caveat = '';
+let autoThrust = false; // V2 is meant for the equal-thrust comparison: picking it switches the mode once
 function pick(id) {
   S.design = id; cards.select(id);
+  autoThrust = id === 'v2' && S.mode === 'rpm';
+  if (autoThrust) { S.mode = 'thrust'; syncSeg(); }
   const d = DESIGNS.find(x => x.id === id);
   $('h-name').textContent = d.name; $('h-tag').dataset.g = DESIGN_G[d.id];
   heroSub(); renderDyn(); setBlade(); schedule();
 }
 function heroSub() {
   const d = DESIGNS.find(x => x.id === S.design);
-  $('h-sub').textContent = d.id === 'combo3' ? sub3() : d.sub;
+  subTxt = d.id === 'combo3' ? sub3() : d.id === 'v2' ? subV2() + (autoThrust ? '已設為同推力比較。' : '') : d.sub;
+  $('h-sub').innerHTML = (caveat ? `<b>${caveat}</b>` : '') + esc(subTxt); // headline and caveat: recompute() -> headline()
+  placeVxl();
   const h = hashOf(S.design);
   if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h);
 }
-let curFeat = {};
+let curFeat = {}, curPresent = {}, curB = 2, curSpin = 'flat';
 let baseBlade = null;
 function setBlade() {
-  const b = buildBlade(lab, vid()); curFeat = b.feat || {};
+  const b = buildBlade(lab, vid()); curFeat = b.feat || {}; curB = b.B || 2; curSpin = b.spinner || 'flat';
   if (!baseBlade) baseBlade = buildBlade(lab, 'baseline');
-  scene.setBlade(b, baseBlade); cards.setVariant(S.design, vid());
+  curPresent = scene.setBlade(b, baseBlade) || {}; cards.setVariant(S.design, vid());
   const d = DESIGNS.find(x => x.id === S.design);
-  scene.setLabels('上：基準槳（沒有仿生構造）', '下：' + d.name + (S.design === 'combo3' ? '（' + ({ cad: 'CAD 版', fuse: '全疊加', custom: '自訂' })[S.t3] + '）' : ''));
-  const keys = ['tub', 'ser', 'rib'].filter(k => curFeat[k]);
+  const dd = designOf(vid()), thick = dd && dd.ser && F.te_mm[dd.ser.te] != null;
+  scene.setLabels(thick ? `上：原槳\n2 葉、薄尾緣（不是 ${TE_LABEL[dd.ser.te]}）` : '上：原槳\n2 葉、薄尾緣、無仿生構造',
+    S.design === 'v2' ? `下：V2（3 葉）\n${S.v2te === '0.4mm' ? '0.4 mm 加厚尾緣' : '薄尾緣'}` : S.design === 'combo3' ? '下：三合一\n' + ({ cad: 'CAD 版', fuse: '全疊加', custom: '自訂' })[S.t3]
+      : '下：' + (d.short || d.name) + (thick ? `\n${TE_LABEL[dd.ser.te]} 加厚尾緣` : ''));
+  const keys = ['tub', 'ser', 'rib'].filter(k => curPresent[k]); // only colours that appear in the smoke window
   scene.setLegend([...CANVAS_KEY.all, ...keys.flatMap(k => CANVAS_KEY[k]), ...CANVAS_KEY.ring]);
   viewUI();
 }
 // smoke-line legend: only the elements the current design has (see js/smoke.js and the "vortex" glossary entry)
-const VX_ALL = [['#d2d8eb', '白：從前緣前方連續放出的煙（上下兩格同一位置、同一時間放）'], ['#ff9e33', '橘圈：尾緣發出的聲波，圈越大越亮＝噪音模型算出越吵（dB 差）']];
-const VX_ITEMS = {
-  tub: [['#ff4d38', '紅：凹處正後方放的煙。下格從 x/c 0.2 起抬高、散成一團團＝那一條分離；凸處後方的白煙仍貼著葉面'],
-        ['linear-gradient(90deg,#ff73c7 50%,#4dd9ff 50%)', '粉／青：凹處兩側放的煙。下格被一對反向旋轉的渦捲成麻花，左右兩邊互為鏡像']],
-  ser: [['#59ff80', '綠：穿過齒縫、跑到葉片下方的煙'], ['#d2d8eb', '尾跡：直尾緣後整排同步大幅上下捲（相干渦）；鋸齒後捲得小、各齒不同步']],
-  rib: [['#ffe34d', '黃：貼著葉面放的煙。光滑面上左右飄、被往上拋；溝槽上方排直']],
+// the page's colour list has exactly the items of the canvas key (CANVAS_KEY), each with one plain sentence on what to look at
+const VX_MORE = {
+  '#d2d8eb': '上下兩格同一位置、同一時間放。', '#ff4d38': '下格從前緣後約 1/5 弦長起抬高、散成一團團：這一條氣流離開了葉面。',
+  '#ff73c7': '下格被一個旋渦捲成麻花。', '#4dd9ff': '下格被另一個反方向的旋渦捲起，和粉色左右對稱。',
+  '#59ff80': '只在有鋸齒的地方出現。', '#ffe34d': '光滑面上左右飄、被往上拋；溝槽上方排得比較直。', '#ff9e33': '兩格的噪音數字寫在各自的左上角。',
 };
+const VX_SER_WHITE = '看尾緣後方：直尾緣後整排白煙一起大幅上下擺；有鋸齒時擺得小、各齒不同步。';
 const CANVAS_KEY = { // the colour key drawn into the canvas: where each dye was released (not what it means)
   all: [['#d2d8eb', '白：前緣前方放的煙']],
-  tub: [['#ff4d38', '紅：凹處正後方放的煙'], ['#ff73c7', '粉：凹處左側放的煙'], ['#4dd9ff', '青：凹處右側放的煙']],
+  tub: [['#ff4d38', '紅：瘤突之間的凹處，正後方放的煙'], ['#ff73c7', '粉：同一個凹處的左側放的煙'], ['#4dd9ff', '青：同一個凹處的右側放的煙']],
   ser: [['#59ff80', '綠：從齒縫穿到葉片下面的煙']],
   rib: [['#ffe34d', '黃：貼著葉面放的煙']],
   ring: [['#ff9e33', '橘圈：尾緣發出的聲波（越大＝越吵）', true]],
 };
 function viewUI() {
-  const cmp = S.view === 'cmp', keys = ['tub', 'ser', 'rib'].filter(k => curFeat[k]);
+  const cmp = S.view === 'cmp', keys = ['tub', 'ser', 'rib'].filter(k => curPresent[k]);
   scene.setMode(cmp ? 'compare' : 'rotor');
-  $('h-vxl').hidden = !cmp;
+  $('h-vxl').hidden = !cmp; $('h-shd').hidden = cmp; if (!cmp) $('h-vxl-u').hidden = true;
   $('h-flowl').hidden = cmp; $('h-shade').hidden = cmp || S.shade === 'off' || !keys.length;
   $('h-hint').innerHTML = cmp
-    ? '近看一小段葉片（從吸力面上方看）：上＝基準、下＝這個設計，同一個鏡頭、同一處放煙<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>　煙線為依論文的示意，不是流場模擬'
-    : '視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow"></span>　灰色槳轂：尺寸無來源';
+    ? '近看一小段葉片（從上表面看）：上格＝原槳、下格＝這個設計，同一個鏡頭、同一處放煙；煙線是依論文畫的示意，不是流場模擬<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>'
+    : '視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣；' + (curSpin === 'kingfisher' ? '中央灰色圓頂＝槳轂連同翠鳥鼻錐（從斜上方看；外形示意，不影響數字）' : '中央灰色圓柱＝槳轂（示意外形）') + '<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow"></span>';
   $('h-slow').textContent = slowTxt;
   placeVxl();
-  $('h-vxl-u').innerHTML = [...VX_ALL.slice(0, 1), ...keys.flatMap(k => VX_ITEMS[k]), VX_ALL[1]].map(([c, t, sq]) => `<li><i class="${sq || ''}" style="background:${c}"></i><span>${t}</span></li>`).join('');
-  $('h-ev').hidden = !keys.length;
+  $('h-vxl-u').innerHTML = [...CANVAS_KEY.all, ...keys.flatMap(k => CANVAS_KEY[k]), ...CANVAS_KEY.ring].map(([c, t, ring]) =>
+    `<li><i class="${ring ? 'rg' : ''}" style="${ring ? 'border-color' : 'background'}:${c}"></i><span>${t}。${VX_MORE[c] || ''}${c === '#d2d8eb' && keys.includes('ser') ? VX_SER_WHITE : ''}</span></li>`).join('');
+  $('h-ev').hidden = !keys.length && curB === 2;
 }
-function placeVxl() { const sub = $('h-sub'); $('h-vxl').style.top = (sub.offsetTop + sub.offsetHeight + 8) + 'px'; } // below the (wrapping) subtitle
+function placeVxl() { // the colour list opens just below the header strip; the canvas itself carries no page text any more
+  $('h-vxl-u').style.top = ($('scene').offsetTop + 6) + 'px';
+  scene.setHudTop(0);
+}
 new ResizeObserver(placeVxl).observe($('hero'));
 $('h-vxt').addEventListener('click', e => { // the list is folded by default: the canvas carries its own colour key, so the view stays clear
   const u = $('h-vxl-u'), open = u.hidden; u.hidden = !open; e.currentTarget.setAttribute('aria-expanded', open);
-  e.currentTarget.textContent = open ? '收起顏色說明 ▴' : '每種顏色的意思 ▾';
+  e.currentTarget.textContent = open ? '顏色說明 ▴' : '顏色說明 ▾';
 });
-$('h-ev').addEventListener('click', () => openEvidence(['tub', 'ser', 'rib'].filter(k => curFeat[k]).map(k => ({ tub: 'T', ser: 'S', rib: 'R' })[k])));
+$('h-ins').addEventListener('click', e => { // section insets: off by default so the smoke panels stay clear
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); scene.setInsets(on);
+});
+$('h-ev').addEventListener('click', () => openEvidence([...(curB !== 2 ? ['B'] : []), ...['tub', 'ser', 'rib'].filter(k => curFeat[k]).map(k => ({ tub: 'T', ser: 'S', rib: 'R' })[k])]));
 
 // ---------- controls ----------
 function seg(label, key, opts) {
@@ -223,10 +265,23 @@ function renderDyn() {
   } else if (S.design === 'rib') h = seg('溝槽間距 s', 'rib', ['100', '200', '300', '400'].map(s => [s, s + ' µm']));
   else if (S.design === 'combo') h = seg('外段鋸齒', 'comboSer', [['L18-0.4mm', 'L18 ‧ 0.4 mm'], ['STE1-thin', 'STE1 ‧ 薄']]) +
         seg('瘤突終止 r/R', 'rt', ['0.25', '0.35', '0.45', '0.55'].map(r => [r, r]));
-  else if (S.design === 'combo3') h = seg('三合一版本', 't3', [['cad', 'CAD 版'], ['fuse', '全疊加'], ['custom', '自訂']]) + feat3();
-  else h = '<p class="note" style="margin:0">基準槳沒有仿生參數。點上方卡片換設計。</p>';
+  else if (S.design === 'combo3') h = seg('三合一版本', 't3', [['cad', 'CAD 版'], ['fuse', '全疊加'], ['custom', '自訂']]) + rotor3() + feat3();
+  else if (S.design === 'v2') h = seg('尾緣厚度', 'v2te', Object.entries(V2TE)) +
+    `<ul class="spec"><li><i data-g="blades">葉片數</i><b>3</b></li><li><i data-g="dbd">設計槳距</i><b>+2°</b></li><li><i data-g="spinner">槳轂整流罩</i><b>翠鳥鼻錐</b></li>` +
+    `<li><i data-g="tub">鯨魚瘤突</i><b>葉根段</b></li><li><i data-g="ser">貓頭鷹鋸齒</i><b>外段</b></li><li><i data-g="rib">鯊魚溝槽</i><b>上表面外段</b></li></ul>` +
+    '<button type="button" class="tg cp" id="v2copy" title="把 V2 的葉片數、槳距、鼻錐和三種仿生構造的範圍帶到「三合一」卡片的自訂模式，之後每一項都能自己改；V2 本身不會被改到">用這組設定進入自訂模式，自己調整</button>' +
+    '<p class="note n3" data-g="product">設計固定，不為達標而調。同推力時轉速約 4200–4300 RPM，低於噪音模型驗證過的 5000–7000 RPM，模型在低轉速可能低估噪音，實際降幅可能較小。</p>';
+  else h = '<p class="note" style="margin:0">原槳（基準）沒有仿生參數。點上方卡片換設計。</p>';
   $('dyn').innerHTML = h;
   glossify($('dyn'));
+}
+// rotor-level settings of the triple (blades, design pitch, spinner); any change makes it 'custom'
+function rotor3() {
+  const d = S.d3, b = D.blades(d), p = D.pitch(d), sp = D.spinner(d), [p0, p1] = F.dB_range || D.DB_RANGE;
+  const tk = (key, cur, opts) => `<div class="seg" data-tk="${key}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
+  return `<div class="f3 rot"><div class="ctl"><span><i data-g="blades">葉片數 B</i><b>${b} 葉</b></span>${tk('d.B', b, (F.blades || D.BLADES).map(n => [n, String(n)]))}</div>` +
+    `<label class="ctl"><span><i data-g="dbd">設計槳距 dB</i><b id="o3-pitch">${p > 0 ? '+' : ''}${p}°</b></span><input type="range" id="pitch3" min="${p0}" max="${p1}" step="0.5" value="${p}"></label>` +
+    `<div class="ctl"><span><i data-g="spinner">槳轂整流罩</i></span>${tk('d.spinner', sp, (F.spinners || D.SPINNERS).map(k => [k, SPIN_LABEL[k] || k]))}</div></div>`;
 }
 // adjustable triple: per feature an on/off toggle, its setting and an r/R range (two sliders); any change makes it 'custom'
 function feat3() {
@@ -244,19 +299,33 @@ function feat3() {
 function fillOf(o) { const p = x => ((Math.max(x, RMIN) - RMIN) / (RMAX - RMIN) * 100).toFixed(1); return `left:${p(o.r0)}%;right:${(100 - p(o.r1)).toFixed(1)}%`; }
 const DEF3 = { tub: { set: 'A2L7.5', r0: 0.15, r1: 0.35 }, ser: { set: 'L18', te: '0.4mm', r0: 0.35, r1: 0.95 }, rib: { s: 300, r0: 0.45, r1: 0.95 } };
 function toCustom() { // custom designs compute the serration factors on the setting's own (literature) span, like LabDesign.decode
-  S.t3 = 'custom';
+  S.t3 = 'custom'; // B, dB and spinner stay on S.d3 (normalised here so the hash and the BEMT agree)
+  S.d3.B = D.blades(S.d3); S.d3.dB = D.pitch(S.d3); S.d3.spinner = D.spinner(S.d3);
   const s = S.d3.ser; if (s) { if (!SER_TE[s.set].includes(s.te)) s.te = SER_TE[s.set][0]; s.k0 = F.serrations[s.set].r0; s.k1 = F.serrations[s.set].r1; }
   if (S.d3.tub) S.d3.tub.r0 = Math.max(S.d3.tub.r0, RMIN);
 }
 function changed3(geom = true) { heroSub(); if (geom) setBlade(); schedule(); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('#dyn .tg'), b = e.target.closest('#dyn .seg[data-tk] button');
+  const t = e.target.closest('#dyn .tg[data-f]'), b = e.target.closest('#dyn .seg[data-tk] button');
   if (t) { const f = t.dataset.f; if (S.d3[f]) { S.last3[f] = S.d3[f]; S.d3[f] = null; } else S.d3[f] = D.clone(S.last3[f] || DEF3[f]); }
-  else if (b) { const [f, k] = b.closest('.seg').dataset.tk.split('.'); S.d3[f][k] = k === 's' ? +b.dataset.v : b.dataset.v; }
+  else if (b) { const [f, k] = b.closest('.seg').dataset.tk.split('.');
+    if (f === 'd') S.d3[k] = k === 'B' ? +b.dataset.v : b.dataset.v; // blades / spinner live on the design itself
+    else S.d3[f][k] = k === 's' ? +b.dataset.v : b.dataset.v; }
   else return;
   toCustom(); renderDyn(); changed3();
 });
 let raf3 = 0;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'pitch3') return;
+  S.d3.dB = +e.target.value; $('o3-pitch').textContent = (S.d3.dB > 0 ? '+' : '') + S.d3.dB + '°';
+  if (S.t3 !== 'custom') { toCustom(); syncSeg(); }
+  heroSub(); schedule();
+  if (!raf3) raf3 = requestAnimationFrame(() => { raf3 = 0; setBlade(); });
+});
+document.addEventListener('click', e => { // V2 -> adjustable triple with the same blades, pitch, spinner and features
+  if (!e.target.closest('#v2copy')) return;
+  S.d3 = D.clone(D.preset(lab, vid('v2'))); toCustom(); pick('combo3');
+});
 document.addEventListener('input', e => {
   const x = e.target.closest('#dyn .rr input'); if (!x) return;
   const f = x.dataset.f, o = S.d3[f], v = +x.value;
@@ -281,8 +350,9 @@ document.addEventListener('click', e => {
   else {
     S[k] = ['snel', 'tipLoss'].includes(k) ? v === '1' : k === 'nCrit' ? +v : v;
     if (k === 'view') viewUI();
+    if (k === 'mode' && autoThrust) { autoThrust = false; heroSub(); }
     if (['nCrit', 'snel', 'tipLoss'].includes(k)) S.preset = 'custom';
-    if (['tub', 'ser', 'te', 'rib', 'comboSer', 'rt'].includes(k)) { if (k === 'ser') renderDyn(); setBlade(); }
+    if (['tub', 'ser', 'te', 'rib', 'comboSer', 'rt', 'v2te'].includes(k)) { if (k === 'ser') renderDyn(); setBlade(); if (k === 'v2te') heroSub(); }
   }
   syncSeg(); schedule();
 });
@@ -312,6 +382,34 @@ function schedule() { if (!pending) { pending = true; setTimeout(() => { pending
 const pct = x => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + '%';
 const sdb = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2) + ' dB';
 
+/* Same-TE baseline (as sim/product_v2_study.py "2B_base_<te>"): the 2-blade DA4002 with the design's thickened
+   trailing edge on the design's serration span, no teeth (k = 1, no serration noise factor), dB 0. Returns its
+   station specs and acoustic-station mapper, or null when the design has no thickened TE. */
+function sameTE(d) {
+  const s = d && d.ser, t = s && F.te_mm[s.te];
+  if (t == null) return null;
+  const name = 'thick/' + s.set + '/' + String(+t);
+  const specs = lab.rotor.r_over_R.map(r => (r >= s.r0 && r <= s.r1 ? [name, 1, 1, null, 1] : ['base', 1, 1, null, 1]));
+  specs.B = 2; specs.dB = 0;
+  return { specs, te: s.te, set: s.set, stations: rot => D.stations(lab, { ser: s }, rot).map(x => (x.serrH > 0 ? { ...x, serrH: 0, serrLam: 0, cf: 1 } : x)) };
+}
+
+// ---------- listening demo (js/audio.js): baseline / this design, synthesised from the simulated spectra ----------
+const engine = LA ? new LA.Engine() : null;
+const SND_NEXT = { off: 'base', base: 'design', design: 'off' };
+let sndDelta = NaN;
+function sndLabel() {
+  const b = $('snd'); if (!b) return;
+  b.setAttribute('aria-pressed', String(S.snd !== 'off'));
+  const nm = (DESIGNS.find(x => x.id === S.design) || {}).short || '設計';
+  b.textContent = S.snd === 'off' ? '🔊 合成聲音' : S.snd === 'base' ? '🔊 原槳' : `🔊 ${nm}` + (isFinite(sndDelta) && S.design !== 'baseline' ? ' ' + (sndDelta >= 0 ? '+' : '−') + Math.abs(sndDelta).toFixed(1) + ' dB' : '');
+}
+$('snd').addEventListener('click', () => {
+  if (!engine) { $('snd').textContent = '🔊 此瀏覽器不支援'; return; }
+  S.snd = SND_NEXT[S.snd]; sndLabel();
+  try { engine.setMode(S.snd).catch(e => console.warn('audio', e)); } catch (e) { console.warn('audio', e); }
+});
+
 function recompute() {
   const t0 = performance.now();
   const o = { nCrit: S.nCrit, dcd: S.dcd, snel: S.snel, tipLoss: S.tipLoss, dBeta: S.dB, stations: S.stations };
@@ -331,37 +429,64 @@ function recompute() {
   const nV = S.mode === 'thrust' && sVT ? nVT : nV0, msN = performance.now() - t1;
 
   // results table: baseline | this design | change (thrust mode: this design trimmed to the baseline thrust)
-  const dName = DESIGNS.find(x => x.id === S.design).name;
+  const dDef = DESIGNS.find(x => x.id === S.design), dName = dDef.name, dShort = dDef.short || dName;
+  const trimmed = S.mode === 'thrust' && sVT && !isBase;
   const eff = S.V > 0 ? ['效率 η', sV.eta, sB.eta, 3] : ['FM', sV.FM, sB.FM, 3];
   const fx = (v, d) => (isFinite(v) ? v.toFixed(d) : '—');
   const cls = (x, good) => (!isFinite(x) || Math.abs(x) < 1e-9 ? 'z' : (x > 0) === good ? 'up' : 'dn');
   const row = (k, u, b, v, dec, dTxt, dCls, g) => `<tr><td><span data-g="${g}">${k} <small>${u}</small></span></td><td class="b">${fx(b, dec)}</td><td class="v">${isBase ? '' : fx(v, dec)}</td><td class="${isBase ? 'z' : dCls}">${isBase ? '' : dTxt}</td></tr>`;
   const rel = (v, b) => v / b - 1;
   const nd = nV && nB ? nV.dba - nB.dba : NaN;
-  $('kpi').innerHTML = `<tr><th></th><th>基準</th><th title="${dName}">${isBase ? '' : dName}</th><th>${isBase ? '' : '差'}</th></tr>` +
-    row('推力', 'N', sB.T, sV.T, 3, pct(rel(sV.T, sB.T)), cls(rel(sV.T, sB.T), true), 'thrust') +
-    row('功率', 'W', sB.P, sV.P, 2, pct(rel(sV.P, sB.P)), cls(rel(sV.P, sB.P), false), 'power') +
+  const cond = `${S.mode === 'thrust' ? '同推力（調轉速）' : '同轉速'} · 麥克風 ${OBS_LABEL[S.obs]} · ${S.noise === 'amiet' ? 'Amiet' : 'BPM'}`;
+  $('kpi').innerHTML = `<tr><th title="${cond}">${S.mode === 'thrust' ? '同推力' : '同轉速'}</th><th>原槳</th><th title="${dName}">${isBase ? '' : dShort}</th><th>${isBase ? '' : '差'}</th></tr>` +
+    (trimmed ? `<tr><td><span data-g="thrust">推力 <small>N</small></span></td><td class="b">${fx(sB.T, 3)}</td><td class="z" colspan="2" title="同推力比較：把 ${dShort} 的轉速調到推力和原槳一樣">相同（已調轉速）</td></tr>`
+             : row('推力', 'N', sB.T, sV.T, 3, pct(rel(sV.T, sB.T)), cls(rel(sV.T, sB.T), true), 'thrust')) +
+    row('功率', 'W', sB.P, sV.P, 3, pct(rel(sV.P, sB.P)), cls(rel(sV.P, sB.P), false), 'power') +
     row(eff[0], '', eff[2], eff[1], eff[3], isFinite(eff[1] / eff[2]) ? pct(rel(eff[1], eff[2])) : '—', cls(rel(eff[1], eff[2]), true), S.V > 0 ? 'eta' : 'fm') +
-    row('噪音', 'dB(A)', nB ? nB.dba : NaN, nV ? nV.dba : NaN, 1, isFinite(nd) ? sdb(nd) : '—', cls(nd, false), 'dba') +
-    row('轉速', 'RPM', sB.rpm, sV.rpm, 0, Math.abs(sV.rpm - sB.rpm) < 0.5 ? '同' : pct(rel(sV.rpm, sB.rpm)), 'z', 'mode');
+    row('噪音', 'dB(A)', nB ? nB.dba : NaN, nV ? nV.dba : NaN, 2, isFinite(nd) ? (nd > 0 ? '+' : '−') + Math.abs(nd).toFixed(Math.abs(nd) >= 10 ? 1 : 2) : '—', cls(nd, false), 'dba') +
+    row('轉速', 'RPM', sB.rpm, sV.rpm, 0, Math.abs(sV.rpm - sB.rpm) < 0.5 ? '同' : pct(rel(sV.rpm, sB.rpm)), 'z', 'mode') +
+    row('BPF', 'Hz', rotB.B * sB.rpm / 60, rotV.B * sV.rpm / 60, 0, Math.abs(rotV.B * sV.rpm - rotB.B * sB.rpm) < 30 ? '同' : pct(rotV.B * sV.rpm / (rotB.B * sB.rpm) - 1), 'z', 'bpf');
   glossify($('kpi'));
-  $('k-cond').textContent = `${S.mode === 'thrust' ? '同推力（調轉速）' : '同轉速'} · 麥克風 ${OBS_LABEL[S.obs]} · ${S.noise === 'amiet' ? 'Amiet' : 'BPM'}`;
-  let vh = '';
-  if (isBase) vh = '<span>選一個仿生設計才會和基準比較</span><b class="na">—</b>';
-  else {
-    const dT = sV0.T / sB.T - 1, okT = dT > -0.05;
-    vh += `<span>標準 1　同轉速推力少不到 5%：${pct(dT)}</span><b class="${okT ? 'ok' : 'bad'}">${okT ? '過' : '未過'}</b>`;
-    if (nVT && nB) { const dN = nVT.dba - nB.dba, okN = dN <= -2; vh += `<span>標準 2　同推力噪音降 2 dB 以上：${sdb(dN)}</span><b class="${okN ? 'ok' : 'bad'}">${okN ? '過' : '未過'}</b>`; }
-    else vh += `<span>標準 2　同推力噪音降 2 dB 以上</span><b class="na">${sVT ? '噪音無解' : '找不到同推力轉速'}</b>`;
+  // thickened TE + Amiet: also compare with the 2-blade baseline that has the same TE thickness (no teeth), at equal thrust
+  const t2 = performance.now(), te = !isBase && S.noise === 'amiet' ? sameTE(dV) : null;
+  let dTE = NaN;
+  if (te && nVT) {
+    try { const rT = model.build(te.specs, o), sT = B.trim(rT, S.V, sB.T); const nT = sT && nmodel.rotorNoise(sT, rT, te.stations(rT), obs, S.noise); if (nT && isFinite(nT.dba)) dTE = nVT.dba - nT.dba; }
+    catch (e) { dTE = NaN; }
   }
-  $('verdict').innerHTML = vh;
+  let pv = null;
+  if (S.design === 'v2' && S.v2te === 'thin' && S.noise === 'amiet' && nB) try {
+    const dP = designOf('product_v2'), rP = model.build('product_v2', o), sP = B.trim(rP, S.V, sB.T), nP = nz(sP, rP, dP), tP = sameTE(dP);
+    const rT = model.build(tP.specs, o), sT = B.trim(rT, S.V, sB.T), nT = sT && nmodel.rotorNoise(sT, rT, tP.stations(rT), obs, S.noise);
+    if (nP && nT && isFinite(nT.dba)) pv = { te: tP.te, d0: nP.dba - nB.dba, dTE: nP.dba - nT.dba };
+  } catch (e) { pv = null; }
+  const msT = performance.now() - t2;
+  // verdict: label left (may be cut with an ellipsis, full text on hover), value and pass/fail right (never cut)
+  let vh = '';
+  const TIP = { '標準 1：推力 ≥ 原槳 95%': '同轉速時，推力比原槳少不到 5%', '標準 2：同推力降 ≥ 2 dB': '調轉速到和原槳同推力，噪音降 2 dB(A) 以上',
+    '標準 2：對薄尾緣原槳': '同推力噪音降 2 dB(A) 以上，對照組是原本薄尾緣的原槳', '標準 2′：對同厚度原槳': te ? `同推力噪音降 2 dB(A) 以上，對照組是同樣 ${TE_LABEL[te.te]} 加厚尾緣、2 葉、沒有鋸齒的原槳` : '' };
+  const line = (label, val, ok, g, tip) => (g ? `<span class="vg" title="${tip || TIP[label] || label}" data-g="${g}"><em>${label}</em></span>` : `<span${tip ? ' class="w2"' : ''} title="${tip || TIP[label] || label}">${label.replace('|', '<br>')}</span>`) + `<b class="${ok == null ? 'na' : ok ? 'ok' : 'bad'}">${val}${ok == null ? '' : ok ? '　過' : '　未過'}</b>`;
+  if (isBase) vh = '<span>選一個仿生設計才會和原槳比較</span><b class="na">—</b>';
+  else {
+    const dT = sV0.T / sB.T - 1;
+    vh += line(`標準 1：同轉速 ${S.rpm} RPM|推力 ≥ 原槳 95%`, '→ ' + ((1 + dT) * 100).toFixed(0) + '%', dT > -0.05, null, // at the same RPM, as the ratio of the threshold
+      `標準 1 在同轉速（兩者都是 ${S.rpm} RPM）比推力：推力比原槳少不到 5% 就過。噪音（標準 2）則是把設計的轉速調到和原槳同推力再比，所以兩項的轉速不同。`);
+    if (nVT && nB) { const dN = nVT.dba - nB.dba; vh += line(te ? '標準 2：對薄尾緣原槳' : '標準 2：同推力降 ≥ 2 dB', sdb(dN), dN <= -2); }
+    else vh += line('標準 2：同推力降 ≥ 2 dB', sVT ? '噪音無解' : '無同推力轉速', null);
+    if (te) vh += line(`標準 2′：對同厚度原槳`, isFinite(dTE) ? sdb(dTE) : '無解', isFinite(dTE) ? dTE <= -2 : null, 'samete');
+  }
+  $('verdict').innerHTML = vh; glossify($('verdict'));
+  $('verdict').title = te ? `加厚尾緣（${TE_LABEL[te.te]}）的尾緣是平的、不是尖的，本身就比薄尾緣吵；同厚度原槳用同一個加厚翼型、沒有鋸齒，只看仿生構造和葉片數的差別。` : '';
 
   // charts
   const rr = s => s.els.map(e => e.r / rotB.R);
-  span({ xlabel: 'r/R', series: [{ x: rr(sB), y: sB.els.map(e => e.dT), color: 'rgba(236,234,243,.45)', dash: '4 3', width: 1.4 },
-                                  { x: rr(sV), y: sV.els.map(e => e.dT), color: '#b7acff' }] });
-  spec(nV ? { freq: nV.freq, a: nV.splA, b: isBase ? null : nB && nB.splA } : { msg: '這組條件的噪音算不出來（BEMT 沒有收斂）' });
-  $('spec-note').textContent = S.nCrit !== 3 ? '灰 = 基準 · 邊界層表固定 n_crit 3' : '灰 = 基準';
+  span({ xlabel: 'r/R', series: [{ x: rr(sV), y: sV.els.map(e => e.dT), color: '#b7acff', width: 2.4 },
+                                  { x: rr(sB), y: sB.els.map(e => e.dT), color: '#ffffff', dash: '5 4', width: 1.6 }] }); // baseline drawn last: stays visible
+  if (nV) { // fixed range (top at least 30 dB(A), 70 dB tall): toggling the TE or the design does not rescale the axis
+    const top = Math.max(30, Math.ceil(Math.max(...nV.splA, ...(nB ? nB.splA : [])) / 10) * 10);
+    spec({ freq: nV.freq, a: nV.splA, b: isBase ? null : nB && nB.splA, top, bot: top - 70 });
+  } else spec({ msg: '這組條件的噪音算不出來（BEMT 沒有收斂）' });
+  $('spec-note').textContent = S.nCrit !== 3 ? '灰＝原槳 · 邊界層 n_crit 3' : '灰＝原槳';
 
   // blade colour: this design minus the baseline per section (same comparison as the table), as a share of the baseline's peak
   if (S.shade === 'off' || isBase) {
@@ -375,15 +500,47 @@ function recompute() {
     const sc = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1].find(x => x >= m) || 1;
     scene.setShade(r => diff(r) / sc);
     $('h-shade').hidden = S.view === 'cmp';
-    $('h-shade-t').textContent = `葉面 ${q === 'dT' ? '推力' : '扭矩'}差 −${sc * 100}%`;
-    $('h-shade-r').textContent = `+${sc * 100}%（佔基準峰值）`;
+    $('h-shade-t').textContent = `葉面：${q === 'dT' ? '推力' : '扭矩'}比原槳少`;
+    $('h-shade-r').textContent = `多（最深色＝差了原槳最大值的 ${sc * 100}%）`;
   }
   const vmax = scene.setFlow(sV, rotV, sB, rotB);
-  scene.setNoise(nV && nB && !isBase ? nV.dba - nB.dba : 0);
+  scene.setNoise(nV && nB && !isBase ? nV.dba - nB.dba : 0, isFinite(dTE) && S.mode === 'thrust' ? `對同厚度原槳 ${sdb(dTE)}` : '',
+    nB && !isBase ? { base: nB.dba, des: nV ? nV.dba : NaN } : null);
+  // 7: equal-thrust mode: the slider stays the original's RPM; the design's trimmed RPM is shown next to it
+  $('o-rpm').textContent = trimmed ? `${S.rpm} RPM（同推力時 ${dShort} ${Math.round(sVT.rpm)} RPM）` : `${S.rpm} RPM`;
+  const pd = D.pitch(dV) || 0;
+  $('o-db').textContent = (S.dB > 0 ? '+' : '') + S.dB + '°' + (pd ? `（${dShort} 已內建 ${pd > 0 ? '+' : ''}${pd}°）` : '');
+  $('r-bl').textContent = isBase || rotV.B === 2 ? '2' : `${rotV.B}（原槳 2）`;
+  $('o-rpm').title = trimmed ? `滑桿是原槳的轉速；同推力模式下，${dShort} 的轉速被調到和原槳推力相同` : '';
+  if (engine) { // unweighted band SPL + Gutin tones of the same solutions as the table
+    const spOf = n => n && { freq: n.freq, spl: n.spl, tones: n.tones };
+    engine.setSpectra(spOf(nB), spOf(isBase ? nB : nV));
+    sndDelta = nd; sndLabel();
+  }
   $('h-vmax').textContent = `0–${vmax.toFixed(1)} m/s`;
-  meta.textContent = `BEMT ${ms.toFixed(0)} ms ＋ 噪音 ${msN.toFixed(0)} ms · ${S.preset === 'current' ? '目前模型（n_crit 3、ΔCd 0.0325、Snel）' : S.preset === 'raw' ? '原始模型' : '自訂模型'} · 資料 ${lab.generated}`;
+  meta.textContent = `資料 ${lab.generated}`;
+  meta.title = `BEMT ${ms.toFixed(0)} ms ＋ 噪音 ${(msN + msT).toFixed(0)} ms · ${S.preset === 'current' ? '目前模型（n_crit 3、ΔCd 0.0325、Snel）' : S.preset === 'raw' ? '原始模型' : '自訂模型'}`;
+  headline(isBase, nVT && nB ? nVT.dba - nB.dba : NaN, dTE, te, sVT, pv);
+}
+
+/* centre header: the conclusion in plain words (always the equal-thrust result, as criterion 2), then a caveat when
+   the equal-thrust RPM is below the range the noise model was validated on (Li 2018: 5000-7000 RPM), then the description */
+function headline(isBase, dN, dTE, te, sVT, pv) {
+  const d = DESIGNS.find(x => x.id === S.design), q = x => `${x > 0 ? '吵' : '安靜'} ${Math.abs(x).toFixed(2)}\u00a0dB`; // no-break space: "dB" never wraps alone
+  let h = d.name;
+  if (!isBase && isFinite(dN)) {
+    if (S.design === 'v2' && te && isFinite(dTE)) h = `V2 列印版（${TE_LABEL[te.te]} 加厚尾緣）比薄尾緣原槳${q(dN)}，但比同樣 ${TE_LABEL[te.te]} 的原槳${q(dTE)}`;
+    else if (S.design === 'v2') h = `3 葉靜音槳 V2：同推力下模擬${q(dN)}(A)`;
+    else if (te && isFinite(dTE)) h = `${d.name}：同推力下比薄尾緣原槳${q(dN)}，比同樣 ${TE_LABEL[te.te]} 的原槳${q(dTE)}`;
+    else h = `${d.name}：同推力下模擬${q(dN)}(A)`;
+  }
+  $('h-name').textContent = h;
+  caveat = !isBase && sVT && sVT.rpm < 4950 && S.noise === 'amiet' ? '模擬；轉速低於模型驗證範圍，低轉速時模型可能低估噪音。' : !isBase ? '模擬結果。' : '';
+  // V2 thin: the version that can be printed has a 0.4 mm TE; say in one line how it compares (same equal-thrust model)
+  if (pv) caveat += `<br>列印版（${TE_LABEL[pv.te]} 尾緣）比原槳${pv.d0 > 0 ? "吵" : "安靜"} ${Math.abs(pv.d0).toFixed(2)} dB，${pv.dTE < 0 ? '只比同厚度原槳安靜' : '比同厚度原槳也吵'} ${Math.abs(pv.dTE).toFixed(2)}\u00a0dB。`;
+  $('h-sub').innerHTML = (caveat ? `<b>${caveat}</b>` : '') + esc(subTxt);
 }
 
 // ---------- start ----------
 syncInputs(); syncSeg();
-pick(fromHash(location.hash.slice(1)) || DESIGNS[0].id);
+pick(fromHash(location.hash.slice(1)) || 'v2'); // first open (no hash): the product V2, thin TE, equal thrust

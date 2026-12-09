@@ -1,7 +1,7 @@
 """Evidence screenshots for the rotor-lab page (site/rotor-lab/refs/refs.json and the crops).
 
 Reads the local Source Table (.cache/vortex-refs/SOURCE-TABLE.md, ignored by git) and the annotated paper crops
-next to it. Only crops of papers with an open licence (CC BY) are copied to site/rotor-lab/refs/ (public).
+next to it. Only crops of papers with an open licence (CC BY or US-government public domain) are copied to site/rotor-lab/refs/ (public).
 All other crops go to site/rotor-lab/refs-private/ (ignored by git): they are uploaded only to the private
 claude.ai artifact; the public page shows a grey box with the figure number and the DOI instead.
 
@@ -39,8 +39,14 @@ PAPERS = {
                          lic="授權未標示", open=False),
     "narayanan2024": dict(short="Narayanan et al. 2024", cite="Narayanan, Singh, Kant & Narayanmurthy 2024, Int. J. Aeroacoustics（2024 線上先行版，Vol. 0(0) 1–14）",
                           doi="10.1177/1475472X241306316", lic="© The Author(s)，SAGE", open=False),
+    "li2024": dict(short="Li et al. 2024", cite="Li, Yang, Li, Arcondoulis, Noack & Liu 2024, Phys. Fluids 36(2): 027142（作者接受稿）",
+                   doi="10.1063/5.0190338", lic="CC BY（Bristol 研究庫作者接受稿；正式版 © AIP Publishing）", open=True),
+    "candeloro2022": dict(short="Candeloro et al. 2022", cite="Candeloro, Ragni & Pagliaroli 2022, Fluids 7(8): 279（回顧文章）",
+                          doi="10.3390/fluids7080279", lic="CC BY 4.0", open=True),
+    "zawodny2016": dict(short="Zawodny et al. 2016", cite="Zawodny, Boyd & Burley 2016, AHS 72nd Annual Forum（NASA NTRS 20160009054）",
+                        url="https://ntrs.nasa.gov/citations/20160009054", lic="美國政府著作（NASA 公眾領域）", open=True),
 }
-SECTIONS = {"T": "瘤突", "S": "鋸齒尾緣", "R": "鯊魚皮溝槽", "F": "疊加（同一半徑有多種構造）"}
+SECTIONS = {"T": "瘤突", "S": "鋸齒尾緣", "R": "鯊魚皮溝槽", "F": "疊加（同一半徑有多種構造）", "B": "多葉片低轉速構型"}
 STATUS = {"✅": "畫", "⚠️": "畫，加註", "⬜": "灰色：無來源", "❌": "不畫"}
 SCRUB = [(re.compile(r"subagent ?的推算"), "本專案的推算"), (re.compile(r"`[^`]*\.png`"), ""),
          (re.compile(r"\.cache/[^ ）)]*"), ""), (re.compile(r"（AGREED [^）]*）"), ""), (re.compile(r"(?<=[一-鿿]) (?=本專案)"), "")]
@@ -69,7 +75,7 @@ def parse_rows(md):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         rid = cells[0]
-        if not re.fullmatch(r"[TSRF]\d+b?", rid):
+        if not re.fullmatch(r"[TSRFB]\d+b?", rid):
             continue
         files = re.findall(r"!\[\]\(([^)]+)\)", line) + re.findall(r"`([A-Z0-9]+_[a-z0-9]+_[a-z0-9]+)`", line)
         files = [f if f.endswith(".png") else f + "_crop.png" for f in files]
@@ -112,7 +118,7 @@ def main():
             out.append(dict(f=f, paper=paper, loc=loc_label(loc), pub=p["open"]))
         r["files"] = out
     data = dict(
-        note="論文原頁截圖：紅框是圖、黃色是原句、上方紅條是本專案加的列號。只有開放授權（CC BY）的截圖放在公開網頁；"
+        note="論文原頁截圖：紅框是圖、黃色是原句、上方紅條是本專案加的列號。只有開放授權（CC BY 或美國政府公眾領域）的截圖放在公開網頁；"
              "其他截圖只放在私人頁面，公開頁顯示灰框、圖號與 DOI。",
         sections=SECTIONS, papers=PAPERS, rows=rows)
     (PUB / "refs.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -12,14 +12,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { bladeMesh } from './blade.js?v=20261209d';
-import { createSmoke, smokeLayout } from './smoke.js?v=20261209d';
+import { bladeMesh, coneProfile, HUB } from './blade.js?v=20261209q';
+import { createSmoke, smokeLayout } from './smoke.js?v=20261209q';
 
 export const SLOW = 1 / 80;
 const R_M = 0.0635; // DA4002 radius, m
 const N = 2400, ZMIN = -0.7, ZMAX = 1.8;
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const HOME_T = new THREE.Vector3(0.56, -0.02, 0), HOME_D = new THREE.Vector3(0.9, 0.75, 1.1).normalize();
+let wholeView = false; // more than 2 blades: home() frames the whole rotor so every blade and the nose cone are in view
+const HOME_T = new THREE.Vector3(0.56, -0.02, 0), HOME_W = new THREE.Vector3(0, -0.05, 0), HOME_D = new THREE.Vector3(0.9, 0.75, 1.1).normalize();
+// whole rotor: camera 60 deg above the disk plane (upstream side), so every blade and the nose cone are seen from above
+const EL_W = 60 * Math.PI / 180, HOME_DW = new THREE.Vector3(0.6 * Math.cos(EL_W), Math.sin(EL_W), 0.8 * Math.cos(EL_W)).normalize();
 
 export function createScene(canvas, opt = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -52,7 +55,11 @@ export function createScene(canvas, opt = {}) {
   const C0 = new THREE.Color(0x5a5a66), CP = new THREE.Color(0x7d6bff), CN = new THREE.Color(0xff6a3d), tmp = new THREE.Color();
   let bladeGeo = null, shade = null; // shade: r/R -> value in [-1, 1] (NaN = no colour)
   const hubMat = new THREE.MeshStandardMaterial({ color: 0x77777f, metalness: 0.1, roughness: 0.8 });
-  scene.add(new THREE.Mesh(new THREE.CylinderGeometry(7 / 63.5, 7 / 63.5, 9 / 63.5, 40), hubMat));
+  scene.add(new THREE.Mesh(new THREE.CylinderGeometry(HUB.r, HUB.r, HUB.h, 40), hubMat));
+  // kingfisher nose cone (shape concept only, not in BEMT or noise): smooth lathe on top of the hub, upstream side (+y)
+  const cone = new THREE.Mesh(new THREE.LatheGeometry(coneProfile(HUB, 40).map(([r, y]) => new THREE.Vector2(r, y)), 48),
+    new THREE.MeshStandardMaterial({ color: 0x5a5a66, metalness: 0.3, roughness: 0.45 })); // same look as the blades
+  cone.visible = false;
   const ribMat = new THREE.LineBasicMaterial({ color: 0xb7acff, transparent: true, opacity: 0.55 });
   const objs = [], objsB = [];
   let curBlade = null, layout = null, mode = 'rotor', single = true;
@@ -109,12 +116,13 @@ export function createScene(canvas, opt = {}) {
       velocity(prd[i], pz[i]);
       const bx = qr * Math.cos(pth[i]), by = -pz[i], bz = qr * Math.sin(pth[i]);
       const up = pz[i] < -0.08 ? 0.3 : 1, sp = Math.hypot(qv, om * qr * R_M - qw) / vmax; // upstream dimmer: blade stays visible
-      const w = up * Math.min(1, 0.06 + 0.94 * sp * sp) * 0.7, t2 = reborn ? 0 : tl, o = 6 * i;
+      const w = up * Math.min(1, 0.06 + 0.94 * sp * sp) * (wholeView ? 0.45 : 0.7), t2 = reborn ? 0 : tl, o = 6 * i;
       seg[o] = bx - (bx - ax) * t2; seg[o + 1] = by - (by - ay) * t2; seg[o + 2] = bz - (bz - az) * t2;
       seg[o + 3] = bx; seg[o + 4] = by; seg[o + 5] = bz;
       col[o] = col[o + 1] = col[o + 2] = 0; col[o + 3] = col[o + 4] = col[o + 5] = w * 0.9;
       head[3 * i] = bx; head[3 * i + 1] = by; head[3 * i + 2] = bz; hcol[3 * i] = hcol[3 * i + 1] = hcol[3 * i + 2] = w;
     }
+    const nd = wholeView ? Math.round(N * 0.45) : N; lg.setDrawRange(0, 2 * nd); pg.setDrawRange(0, nd); // whole rotor: fewer particles, the blades stay visible
     lg.attributes.position.needsUpdate = lg.attributes.color.needsUpdate = true;
     pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
   }
@@ -126,15 +134,16 @@ export function createScene(canvas, opt = {}) {
     geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
     geo.setIndex(m.indices); geo.computeVertexNormals();
     if (mat === bladeMat) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(m.positions.length), 3));
-    for (const s of [1, -1]) {
-      const mesh = new THREE.Mesh(geo, mat); if (s < 0) mesh.rotation.y = Math.PI;
+    const nB = blade.B || 2; // B blades equally spaced (360/B), all sharing one geometry
+    let lgeo = null;
+    if (withLines && blade.lines.length) {
+      const pts = []; for (const l of blade.lines) for (let i = 0; i < l.length - 1; i++) pts.push(new THREE.Vector3(...l[i]), new THREE.Vector3(...l[i + 1]));
+      lgeo = new THREE.BufferGeometry().setFromPoints(pts);
+    }
+    for (let k = 0; k < nB; k++) {
+      const mesh = new THREE.Mesh(geo, mat); mesh.rotation.y = k * 2 * Math.PI / nB;
       group.add(mesh); list.push(mesh);
-      if (withLines && blade.lines.length) {
-        const pts = []; for (const l of blade.lines) for (let i = 0; i < l.length - 1; i++) pts.push(new THREE.Vector3(...l[i]), new THREE.Vector3(...l[i + 1]));
-        const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), ribMat);
-        if (s < 0) lines.rotation.y = Math.PI;
-        group.add(lines); list.push(lines);
-      }
+      if (lgeo) { const lines = new THREE.LineSegments(lgeo, ribMat); lines.rotation.y = mesh.rotation.y; group.add(lines); list.push(lines); }
     }
     return geo;
   }
@@ -147,16 +156,23 @@ export function createScene(canvas, opt = {}) {
   }
   function setBlade(blade, base) {
     curBlade = blade;
+    const wv = (blade.B || 2) > 2; if (wv !== wholeView) { wholeView = wv; if (mode === 'rotor') home(); }
     bladeGeo = meshesFor(blade, rotor, objs, bladeMat, true); paint();
+    cone.visible = blade.spinner === 'kingfisher'; if (cone.parent !== rotor) rotor.add(cone);
     meshesFor(base || blade, rotorB, objsB, baseMat, false);
     const F = blade.feat || {};
     single = !(F.tub || F.ser || F.rib);
-    layout = smokeLayout(F, focusR(F));
-    insetModes = [...(F.tub ? ['end'] : []), ...(F.ser ? ['side'] : [])];
+    // tubercle dyes only when the window overlaps the tubercle span (V2: tubercles end at r/R 0.35, the window is further out)
+    const rf = focusR(F), tubIn = !!(F.tub && rf - 0.06 < F.tub.r1 && rf + 0.06 > F.tub.r0);
+    layout = smokeLayout(tubIn ? F : { ...F, tub: null }, rf);
+    const serIn = !!(F.ser && layout.rB > F.ser.r0 && layout.rA < (F.ser.sEnd || F.ser.r1));
+    insetModes = [...(tubIn ? ['end'] : []), ...(serIn ? ['side'] : [])];
     for (const k in olCache) delete olCache[k];
     smokeD.set(blade, layout, { alpha: alphaD }); smokeB.set(base || blade, layout, { alpha: alphaB });
     warm();
     if (mode === 'compare') cmpView();
+    return { // features that actually appear in the smoke window (the legend lists only these)
+      tub: layout.em.some(e => e.trough), rib: layout.em.some(e => e.tint === 'rib'), ser: serIn };
   }
   let lastSet = 0;
   function warm() { // fill the window with smoke at once (about 3 chords travelled); less while a slider is dragged
@@ -188,24 +204,30 @@ export function createScene(canvas, opt = {}) {
     rpm = sol.rpm;
     return vmax;
   }
-  let labNoise = null; // the model's noise result in words, under the design label (ring size alone was misread)
-  function setNoise(dB) {
-    smokeD.setAmp(isFinite(dB) ? Math.min(1.8, Math.max(0.55, Math.pow(10, dB / 20))) : 1); smokeB.setAmp(1); // capped so rings stay in the panel; the label gives the number
-    if (labNoise) { hud.remove(labNoise); labNoise.material.map.dispose(); labNoise.geometry.dispose(); labNoise = null; }
+  let ampNow = 1;
+  let labNoise = null, labNoiseB = null; // the model's noise levels in words, one per panel next to its rings (ring size alone was misread)
+  // dB: this design minus the original; lv: { base, des } in dB(A) (optional); extra: appended to the lower label
+  function setNoise(dB, extra = '', lv = null) {
+    ampNow = isFinite(dB) ? Math.min(1.8, Math.max(0.45, Math.pow(10, dB / 20))) : 1;
+    smokeD.setAmp(ampNow); smokeB.setAmp(1); // capped so rings stay in the panel; the labels give the numbers
+    for (const m of [labNoise, labNoiseB]) if (m) { hud.remove(m); m.material.map.dispose(); m.geometry.dispose(); }
+    labNoise = labNoiseB = null;
     if (!isFinite(dB)) return;
-    const t = Math.abs(dB) < 0.05 ? '噪音模型：和基準一樣（橘圈一樣大）'
-      : `噪音模型：比基準${dB > 0 ? '吵' : '安靜'} ${Math.abs(dB).toFixed(1)} dB(A)（橘圈${dB > 0 ? '較大' : '較小'}）`;
-    labNoise = label(t, '#ffb070');
+    const n = x => x.toFixed(1) + ' dB(A)', ok = lv && isFinite(lv.base) && isFinite(lv.des);
+    if (ok) labNoiseB = label(`橘圈＝噪音 ${n(lv.base)}`, '#ffa04a');
+    const t = (ok ? `橘圈＝噪音 ${n(lv.des)}\n` : '橘圈＝噪音\n') + (Math.abs(dB) < 0.005 ? '和原槳一樣'
+      : `比原槳${dB > 0 ? '吵' : '安靜'} ${Math.abs(dB).toFixed(2)}\u00a0dB（圈${dB > 0 ? '較大' : '較小'}）`) + (extra ? '\n' + extra : '');
+    labNoise = label(t, '#ffa04a');
   }
 
   // ---- labels drawn into the canvas, so a screenshot of the canvas carries them ----
   const hud = new THREE.Scene(), hudCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   function label(text, color) {
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'), fs = 26;
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), fs = 26, lh = fs + 8, ls = String(text).split('\n'); // a line break in the text = next line
     const font = `600 ${fs}px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif`;
-    g.font = font; cv.width = Math.ceil(g.measureText(text).width) + 24; cv.height = fs + 16;
-    g.font = font; g.fillStyle = 'rgba(5,5,7,.78)'; g.fillRect(0, 0, cv.width, cv.height);
-    g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 12, cv.height / 2 + 1);
+    g.font = font; cv.width = Math.ceil(Math.max(...ls.map(t => g.measureText(t).width))) + 24; cv.height = ls.length * lh + 8;
+    g.font = font; g.fillStyle = 'rgba(5,5,7,.82)'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = color; g.textBaseline = 'middle'; ls.forEach((t, k) => g.fillText(t, 12, 4 + k * lh + lh / 2 + 1));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false }));
     m.userData.w = cv.width / 2; m.userData.h = cv.height / 2; hud.add(m); return m;
@@ -235,14 +257,15 @@ export function createScene(canvas, opt = {}) {
     for (const m of [labTop, labBot]) { hud.remove(m); m.material.map.dispose(); m.geometry.dispose(); }
     labTop = label(top, '#d8d8e2'); labBot = label(bot, '#c9bfff');
   }
-  function drawHud(ms, w, h) {
+  let hudTop = 0; // px covered by the page's own view controls at the top-right: the top panel's labels sit right, below them
+  function drawHud(ms, w, h, top = 0, right = false) {
     hudCam.right = w; hudCam.top = h; hudCam.updateProjectionMatrix();
     for (const m of hud.children) m.visible = false;
-    let y = h - 8;
+    let y = h - 8 - (top < h - 70 ? top : 0);
     const k = Math.min(1, Math.max(0.75, w / 700)); // smaller text on a phone-width canvas, still readable
     for (const m of ms) { if (!m) continue; m.visible = true; const mw = m.userData.w * k, mh = m.userData.h * k; m.scale.set(mw, mh, 1);
       if (m.userData.right) { m.position.set(w - 6 - mw / 2, h - 6 - mh / 2, 0); continue; }
-      m.position.set(6 + mw / 2, y - mh / 2, 0); y -= mh + 3; }
+      m.position.set(right ? w - 6 - mw / 2 : 6 + mw / 2, y - mh / 2, 0); y -= mh + 3; }
     renderer.autoClear = false; renderer.clearDepth(); renderer.render(hud, hudCam); renderer.autoClear = true;
   }
 
@@ -259,8 +282,8 @@ export function createScene(canvas, opt = {}) {
   const frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[0.001, 0.001], [0.999, 0.001], [0.999, 0.999], [0.001, 0.999]].map(([a, b]) => new THREE.Vector3(a, b, 0))),
     new THREE.LineBasicMaterial({ color: 0x3a3a48, toneMapped: false }));
   inset.add(frame);
-  let insetModes = [];
-  const insetLab = { end: label('截面：從尾緣往前看（▲＝凹處）', '#c9c7d6'), side: label('側面：沿著葉展看（左前緣、右尾跡）', '#c9c7d6') };
+  let insetModes = [], showIns = false; // section insets behind a page toggle (off by default: clearer smoke panels)
+  const insetLab = { end: label('截面：從尾緣往前看（▲＝瘤突之間的凹處）', '#c9c7d6'), side: label('側面：沿著葉展看（左前緣、右尾跡）', '#c9c7d6') };
   for (const m of Object.values(insetLab)) m.visible = false;
   const olCache = {};
   function drawInset(sm, mode, px0, py0, w, h, key) {
@@ -282,7 +305,7 @@ export function createScene(canvas, opt = {}) {
     renderer.clearDepth(); renderer.render(hud, hudCam); lb.visible = false; renderer.autoClear = true;
   }
   function insets(sm, x, y, w, h2, key) { // bottom-left of a panel, one box per mode
-    if (!insetModes.length) return;
+    if (!showIns || !insetModes.length) return;
     const n = insetModes.length, narrow = w < 600; // fixed aspect (no stretched circles); on a phone the boxes share the full width
     let iw = narrow ? Math.round((w - 8 * (n + 1)) / n) : Math.min(Math.round(w * 0.27), 330), ih = Math.round(iw / 2.1);
     const hMax = Math.round(h2 * (narrow ? 0.42 : 0.46)); if (ih > hMax) { ih = hMax; iw = Math.round(ih * 2.1); }
@@ -305,8 +328,14 @@ export function createScene(canvas, opt = {}) {
   }
   function home() {
     if (mode === 'compare') return cmpView();
-    makeControls(new THREE.Vector3(0, 1, 0), HOME_T);
-    camera.position.copy(HOME_T).addScaledVector(HOME_D, 1.55); controls.update();
+    const t = wholeView ? HOME_W : HOME_T;
+    makeControls(new THREE.Vector3(0, 1, 0), t);
+    let d = 1.55;
+    if (wholeView) { // fit the disk (radius 1, seen at 60 deg: 2 wide, 2 sin 60 deg tall) with a margin
+      const w = canvas.clientWidth || 800, h = canvas.clientHeight || 500, tv = Math.tan(camera.fov * Math.PI / 360);
+      d = Math.max(1.05 / tv, 1.15 / (tv * w / h)) + 0.15;
+    }
+    camera.position.copy(t).addScaledVector(wholeView ? HOME_DW : HOME_D, d); controls.update();
   }
   function setMode(m) {
     mode = m; air.visible = disk.visible = m === 'rotor';
@@ -319,7 +348,7 @@ export function createScene(canvas, opt = {}) {
   new ResizeObserver(resize).observe(canvas);
 
   function render() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w = canvas.clientWidth, h = canvas.clientHeight, SHIFT = w < 600 ? 0.06 : 0.12; // share of the width
     if (!w || !h) return;
     if (mode === 'compare' && !single) {
       const h2 = Math.floor(h / 2);
@@ -329,16 +358,18 @@ export function createScene(canvas, opt = {}) {
         const y = top ? h - h2 : 0;
         renderer.setViewport(0, y, w, h2); renderer.setScissor(0, y, w, h2);
         rotor.visible = !top; rotorB.visible = top;
-        renderer.render(scene, camera);
+        camera.setViewOffset(w, h2, -Math.round(w * SHIFT), 0, w, h2); // blade moved right: the labels at the left stay off it
+        renderer.render(scene, camera); camera.clearViewOffset();
         insets(top ? smokeB : smokeD, 0, y, w, h2, top ? 'B' : 'D');
-        drawHud(top ? [labTop, labAx] : [labBot, labNoise, legend], w, h2);
+        drawHud(top ? [labTop, labNoiseB, labAx] : [labBot, labNoise, legend], w, h2, top ? hudTop : 0); // page text now sits outside the canvas
       }
       renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
     } else {
       camera.aspect = w / h; camera.updateProjectionMatrix();
       rotor.visible = true; rotorB.visible = false;
-      renderer.render(scene, camera);
-      if (mode === 'compare') drawHud([labTop, labAx], w, h);
+      if (mode === 'compare') camera.setViewOffset(w, h, -Math.round(w * SHIFT), 0, w, h);
+      renderer.render(scene, camera); camera.clearViewOffset();
+      if (mode === 'compare') drawHud([labTop, labAx], w, h, hudTop);
     }
     rotor.visible = true; rotorB.visible = false;
   }
@@ -377,7 +408,8 @@ export function createScene(canvas, opt = {}) {
     step(dt) { updSlow(); advance(dt); },
     hires(k) { renderer.setPixelRatio(k); resize(); },
     smoke: [smokeD, smokeB],
-    info: () => ({ mode, single, rf: layout && layout.rf, nD: smokeD.count(), nB: smokeB.count(), slow: Math.round(1 / (SLOW * slowF)) }),
+    info: () => ({ mode, single, rf: layout && layout.rf, nD: smokeD.count(), nB: smokeB.count(), slow: Math.round(1 / (SLOW * slowF)),
+                   blades: objs.filter(o => o.isMesh).length, bladesBase: objsB.filter(o => o.isMesh).length, cone: cone.visible, ringAmp: ampNow }),
   };
-  return { setBlade, setFlow, setShade, setNoise, setMode, setLabels, setLegend, home, mode: () => mode };
+  return { setBlade, setFlow, setShade, setNoise, setMode, setLabels, setLegend, home, mode: () => mode, setHudTop(px) { hudTop = Math.max(0, px | 0); }, setInsets(on) { showIns = !!on; } };
 }

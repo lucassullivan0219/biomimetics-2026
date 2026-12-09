@@ -19,7 +19,7 @@
      thrown up and pulled down as they travel (turbulent boundary layer, assumed from the riblet band on); over the
      grooves they stay in the grooves and these fluctuations are reduced. Our blade's boundary layer is mostly laminar (row R6).
    - The same dye is released at the same places in both panels, so every difference comes from the feature.
-   - sound rings: size and brightness follow 10^(dB difference / 20) from js/noise.js (both panels share the scale).
+   - sound rings: size follows 10^(dB difference / 20) from js/noise.js (both panels share the scale); drawn in the blade plane, solid orange.
    Speeds and amplitudes not given above are display choices (AI). Time runs in chord lengths travelled. */
 import * as THREE from 'three';
 
@@ -27,7 +27,7 @@ const X0 = -0.3, X1 = 1.9;           // release point (chords ahead of the LE) a
 const WL = 0.5, WP = 0.55;           // wake roll: wavelength (chords) and period (chords travelled); phase speed ~0.9 = the wake speed
 const COL = {
   smoke: [0.82, 0.85, 0.92], cyan: [0.3, 0.85, 1.0], pink: [1.0, 0.45, 0.78], red: [1.0, 0.3, 0.22],
-  seep: [0.35, 1.0, 0.5], edge: [1.0, 0.95, 0.75], rib: [1.0, 0.89, 0.3], ring: [1.0, 0.62, 0.2],
+  seep: [0.35, 1.0, 0.5], edge: [1.0, 0.95, 0.75], rib: [1.0, 0.89, 0.3], ring: [1.0, 0.5, 0.08],
 };
 const tri = (r, r0, half) => { const q = (((r - r0) / half) % 2 + 2) % 2; return q <= 1 ? q : 2 - q; };
 const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -74,10 +74,11 @@ export function createSmoke(parent, maxP = 24000, maxRings = 28) {
   const dots = new THREE.Points(pg, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, ...add }));
   const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ ...add, opacity: 0.9 }));
   dots.frustumCulled = lines.frustumCulled = false;
-  const rpos = new Float32Array(maxRings * RP * 6), rcol = new Float32Array(maxRings * RP * 6), rgeo = new THREE.BufferGeometry();
-  rgeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3)); rgeo.setAttribute('color', new THREE.BufferAttribute(rcol, 3));
-  const ringLines = new THREE.LineSegments(rgeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  ringLines.frustumCulled = false;
+  // rings: solid orange with alpha (RGBA), normal blending and drawn on top, so they stay orange over the white smoke; 3 loops = a thicker line
+  const RL = 3, rpos = new Float32Array(maxRings * RL * RP * 6), rcol = new Float32Array(maxRings * RL * RP * 8), rgeo = new THREE.BufferGeometry();
+  rgeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3)); rgeo.setAttribute('color', new THREE.BufferAttribute(rcol, 4));
+  const ringLines = new THREE.LineSegments(rgeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+  ringLines.frustumCulled = false; ringLines.renderOrder = 10;
   const group = new THREE.Group(); group.add(lines, dots, ringLines); parent.add(group);
   const hD = new Float32Array(maxP), yD = new Float32Array(maxP), rD = new Float32Array(maxP); // drawn h, local y / c, span (for the section insets)
 
@@ -262,15 +263,19 @@ export function createSmoke(parent, maxP = 24000, maxRings = 28) {
     let nr = 0;
     for (const g of rings) {
       const R = (0.04 + 0.22 * g.age) * g.sc.c * Math.max(0.3, Math.min(2.5, amp));
-      const a = Math.max(0, 1 - g.age / 1.6) * Math.min(1, 0.35 + 0.65 * amp) * 0.6 * bright;
-      let qx = 0, qy = 0, qz = 0;
-      for (let k = 0; k <= RP; k++) {
-        const t = k / RP * 6.283, dz = Math.cos(t) * R, dy = Math.sin(t) * R;
-        const zc = g.sc.zq - (1 - g.x) * g.sc.c2 + dz, yc = dy;
-        const X = g.r, Y = yc * g.sc.cb - zc * g.sc.sb, Z = zc * g.sc.cb + yc * g.sc.sb;
-        if (k) { const o = 6 * nr++; rpos[o] = qx; rpos[o + 1] = qy; rpos[o + 2] = qz; rpos[o + 3] = X; rpos[o + 4] = Y; rpos[o + 5] = Z;
-          for (let q = 0; q < 3; q++) rcol[o + q] = rcol[o + 3 + q] = COL.ring[q] * a; }
-        qx = X; qy = Y; qz = Z;
+      const a = Math.min(1, 1.6 * Math.max(0, 1 - g.age / 1.6)) * bright; // same opacity in both panels: the size carries the dB difference
+      // circle in the blade plane (chord x span) around the source, so it reads as a ring from the top view
+      for (let l = 0; l < RL; l++) {
+        const Rl = R * (1 + 0.025 * l) + 0.0015 * l;
+        let qx = 0, qy = 0, qz = 0;
+        for (let k = 0; k <= RP; k++) {
+          const t = k / RP * 6.283, dz = Math.cos(t) * Rl, dx = Math.sin(t) * Rl;
+          const zc = g.sc.zq - (1 - g.x) * g.sc.c2 + dz;
+          const X = g.r + dx, Y = -zc * g.sc.sb, Z = zc * g.sc.cb;
+          if (k) { const o = 6 * nr, oc = 8 * nr++; rpos[o] = qx; rpos[o + 1] = qy; rpos[o + 2] = qz; rpos[o + 3] = X; rpos[o + 4] = Y; rpos[o + 5] = Z;
+            for (let q = 0; q < 3; q++) rcol[oc + q] = rcol[oc + 4 + q] = COL.ring[q]; rcol[oc + 3] = rcol[oc + 7] = a; }
+          qx = X; qy = Y; qz = Z;
+        }
       }
     }
     pg.setDrawRange(0, n); lg.setDrawRange(0, nl * 2); rgeo.setDrawRange(0, nr * 2);

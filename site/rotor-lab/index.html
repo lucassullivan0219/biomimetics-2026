@@ -12,13 +12,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&display=swap">
 <style>
 /* VOICE: lab instrument at night, calm and exact.
-   IDEA: an audio-analyzer style console (layout after the Sonde example, which measured 224 / 1fr / 280 columns; here 236 / 1fr / 276 and rows 44 / 128 / 1fr / 208 to fit the cards strip, one 100vh grid),
+   IDEA: an audio-analyzer style console (layout after the Sonde example, which measured 224 / 1fr / 280 columns; here 236 / 1fr / 276 and rows 44 / 128 / 1fr / 236 to fit the cards strip, one 100vh grid),
          rebuilt in our own code for a rotor test bench.
    PICTURE: the spinning DA4002 in the middle with white airflow particles; blackwall point-cloud rotors on top.
    COLOUR and TYPE: near-black #09090C, ink #ECEAF3, violet signal #B7ACFF, blackwall crimson #D62834 on the cards,
          pass green #4FD1A5, fail coral #FF7A5C; Archivo for figures, the system CJK sans for Chinese.
    LAYOUT: no page scroll ever; left method, right rotor, top designs, centre rotor, bottom results. */
-:root{--bg:#09090c;--well:#050507;--panel:#111117;--ctl:#1b1b24;--ink:#eceaf3;--ink2:#a7a4b6;--ink3:#6f6c7e;
+:root{--bg:#09090c;--well:#050507;--panel:#111117;--ctl:#1b1b24;--ink:#eceaf3;--ink2:#a7a4b6;--ink3:#9a97ac;
   --line:rgba(236,234,243,.08);--sig:#b7acff;--sig-lo:#5442d6;--crim:#d62834;--ok:#4fd1a5;--bad:#ff7a5c;
   --colL:236px;--colR:276px;--gap:20px;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -26,7 +26,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 body{font:14px/1.45 Archivo,"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
 .app{height:100vh;height:100dvh;display:grid;grid-template-columns:var(--colL) minmax(0,1fr) var(--colR);
-  grid-template-rows:44px 128px minmax(0,1fr) 208px;grid-template-areas:"top top top" "l cards r" "l hero r" "l res r";
+  grid-template-rows:44px 128px minmax(0,1fr) 252px;grid-template-areas:"top top top" "l cards r" "l hero r" "l res r";
   column-gap:var(--gap);row-gap:10px;padding:0 20px 14px}
 .top{grid-area:top;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
 .top a{color:var(--ink2);text-decoration:none;font-size:13px}.top a:hover{color:var(--ink)}
@@ -55,6 +55,16 @@ aside.l{grid-area:l}aside.r{grid-area:r;overflow-y:auto;scrollbar-width:thin}
 .rr input::-moz-range-track{background:none}
 .rr input::-moz-range-thumb{pointer-events:auto;width:10px;height:10px;border-radius:50%;background:var(--sig);border:2px solid var(--panel);cursor:pointer}
 .note.n3{margin-top:0}
+/* V2 fixed spec list, copy button, rotor block of the triple */
+.spec{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:12px}.spec li{display:flex;justify-content:space-between;gap:6px;color:var(--ink2)}
+.spec li i{font-style:normal}.spec li b{color:var(--ink);font-weight:500;white-space:nowrap}
+.tg.cp{line-height:22px;padding:0 9px;color:var(--sig);border-color:rgba(183,172,255,.35);align-self:flex-start}
+.f3.rot{gap:7px}
+/* listening demo button in the results header */
+.sndw{display:inline-flex;align-items:center;flex:none}
+.snd{border:1px solid rgba(183,172,255,.35);background:var(--ctl);border-radius:5px;padding:0 7px;font-size:11px;line-height:17px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+.snd[aria-pressed=true]{background:#2b2a3a;color:var(--sig)}
+.sndc{font-size:10px;color:var(--ink2);margin-left:6px;white-space:nowrap}.snd:focus-visible{outline:2px solid var(--sig);outline-offset:1px}
 aside h2{font-size:13px;font-weight:600;margin:0 0 2px;color:var(--ink)}
 .ctl{display:flex;flex-direction:column;gap:4px}
 .ctl>span{display:flex;justify-content:space-between;color:var(--ink2);font-size:12px}
@@ -65,44 +75,50 @@ aside h2{font-size:13px;font-weight:600;margin:0 0 2px;color:var(--ink)}
 .seg button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--sig);outline-offset:1px}
 input[type=range]{width:100%;accent-color:var(--sig);height:18px;margin:0}
 .note{color:var(--ink3);font-size:11px;line-height:1.4;margin-top:auto}
+.note i[data-g]{text-decoration:underline dotted rgba(167,164,182,.5);text-underline-offset:2px}.note i[data-g]>.gq{display:none}
+.note i[data-g]:hover>.gq,.note i[data-g]:focus-within>.gq{display:inline-grid}
 .dyn{display:flex;flex-direction:column;gap:9px}
-.cards{grid-area:cards;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding-top:10px}
+.cards{grid-area:cards;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;padding-top:10px}
 .card{position:relative;border:1px solid var(--line);border-radius:9px;background:var(--well);cursor:pointer;padding:0;overflow:hidden}
 .card canvas{position:absolute;inset:0;width:100%;height:100%}
-.card span{position:absolute;left:8px;bottom:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.card span{position:absolute;left:8px;right:6px;bottom:6px;font-size:12px;line-height:1.25;white-space:pre-line;color:var(--ink2);pointer-events:none;text-align:left}
 .card[aria-pressed=true]{border-color:var(--crim);box-shadow:0 0 0 1px var(--crim) inset}
 .card[aria-pressed=true] span{color:var(--ink)}
 .card kbd{position:absolute;right:7px;top:5px;font:11px Archivo;color:var(--ink3)}
-.hero{grid-area:hero;position:relative;background:var(--well);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero .tag{position:absolute;left:14px;top:10px;font-size:15px;font-weight:600;pointer-events:none}
-.hero .sub{position:absolute;left:14px;top:32px;font-size:12px;color:var(--ink2);pointer-events:none;max-width:calc(100% - 330px);line-height:1.35}
-.hero .hint{position:absolute;right:12px;bottom:9px;font-size:11px;color:var(--ink3);pointer-events:none;text-align:right}
-.hero .legend{position:absolute;left:14px;bottom:9px;font-size:11px;color:var(--ink3);pointer-events:none;display:flex;align-items:center;gap:6px}
-.hero .legend.l2{bottom:27px}.hero .legend[hidden]{display:none}.hero .legend i.dv{background:linear-gradient(90deg,#ff6a3d,#5a5a66,#7d6bff)}
-.hero .hshade{position:absolute;right:12px;top:10px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}.hero .hshade .seg button{padding:4px 9px}
-.hero .hvx{position:absolute;right:12px;top:44px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}.hero .hvx .seg button,.hero .hvx .fb{padding:4px 9px}
-.hero .hvx .fb{all:unset;cursor:pointer;padding:4px 9px;border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--ink)}.hero .hvx .fb:hover{border-color:var(--ink3)}.hero .hvx .fb[hidden]{display:none}
-.hero .vxl{position:absolute;left:14px;top:74px;font-size:11px;color:var(--ink2);background:rgba(5,5,7,.72);border:1px solid var(--line);border-radius:8px;padding:6px 9px;pointer-events:auto;max-width:290px}
-.hero .vxl b{display:inline-block;font-size:11px;font-weight:600;color:#ffd2a0;margin-bottom:3px}
-.hero .vxl ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}.hero .vxl li{display:flex;gap:6px;align-items:baseline;line-height:1.35}
-.hero .vxl li i{flex:none;width:9px;height:9px;border-radius:50%;transform:translateY(1px)}.hero .vxl li i.sq{border-radius:2px}
-@media (max-width:900px){.hero .hshade{top:auto;bottom:50px}.hero .hvx{top:auto;bottom:84px}.hero .hint{display:none}.hero .vxl{display:none}.hero .sub{max-width:none}.hero .legend{white-space:nowrap;font-size:10px}.hero .legend i{width:44px}.hero .legend.l2{bottom:32px}}
-@media (max-height:760px){.hero .vxl ul{display:none}.hero .hint{display:none}}
+/* centre view: a text header and a caption footer OUTSIDE the canvas (solid backdrops), so particles and smoke never cover text */
+.hero{grid-area:hero;position:relative;background:var(--well);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.hero canvas{position:relative;display:block;width:100%;flex:1 1 0;min-height:0}
+.hhead{flex:none;display:flex;gap:12px;align-items:flex-start;padding:7px 12px 7px 14px;background:#0d0d12;border-bottom:1px solid var(--line)}
+.htxt{flex:1;min-width:0}
+.hero .tag{font-size:14px;font-weight:600;line-height:1.35;color:var(--ink)}
+.hero .sub{font-size:12px;color:var(--ink2);line-height:1.4;margin-top:2px}.hero .sub b{font-weight:500;color:#ffd2a0}
+.hctl{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hctl .row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}.hctl .row[hidden]{display:none}
+.hctl .seg button{padding:4px 9px;flex:1 0 auto}
+.hctl .evl{margin:0;padding:3px 9px}.hctl .evl[hidden]{display:none}.hctl .evl[aria-pressed=true]{background:#2b2a3a;color:var(--sig)}
+.vxu{position:absolute;left:12px;top:70px;z-index:2;list-style:none;margin:0;padding:7px 10px;display:grid;gap:2px;max-width:330px;font-size:11px;color:var(--ink2);background:#0b0b10;border:1px solid var(--line);border-radius:8px}
+.vxu[hidden]{display:none}.vxu li{display:flex;gap:6px;align-items:baseline;line-height:1.35}
+.vxu li i{flex:none;width:9px;height:9px;border-radius:50%;transform:translateY(1px)}.vxu li i.sq{border-radius:2px}.vxu li i.rg{background:none;border:2px solid;box-sizing:border-box}
+.hfoot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:4px 12px 5px 14px;background:#0d0d12;border-top:1px solid var(--line);font-size:11px;color:var(--ink3);min-height:28px}
+.hfoot .legs{display:flex;flex-direction:column;gap:2px;flex:none}
+.hero .hint{text-align:right;line-height:1.35}
+.hero .legend{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hero .legend[hidden]{display:none}.hero .legend i.dv{background:linear-gradient(90deg,#ff6a3d,#5a5a66,#7d6bff)}
+@media (max-height:760px){.hero .hint{display:none}}
 .hero .legend i{display:inline-block;width:70px;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.12),#fff)}
-.res{grid-area:res;display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:10px}
+.res{grid-area:res;display:grid;grid-template-columns:minmax(272px,.9fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:10px}
 .blk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative;overflow:hidden;display:flex;flex-direction:column}
-.blk h3{font-size:12px;font-weight:500;color:var(--ink2);margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
-.blk h3 span,.blk h3 em{overflow:hidden;text-overflow:ellipsis}
+.blk h3{font-size:12px;font-weight:500;color:var(--ink2);margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap}
+.blk h3 span,.blk h3 em{overflow:hidden;text-overflow:ellipsis}.blk h3 span[data-g=criteria]{flex:none}
 .blk h3 em{font-style:normal;color:var(--ink3)}
 .kpi{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px;margin-top:1px}
-.kpi th{font-weight:500;color:var(--ink3);text-align:right;padding:0 0 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi th:first-child{width:34%}
+.kpi th{font-weight:500;color:var(--ink3);text-align:right;padding:0 0 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi th:first-child{width:32%}
 .kpi th:first-child,.kpi td:first-child{text-align:left;padding-left:0;color:var(--ink2)}
 .kpi td{text-align:right;padding:1px 0 1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid var(--line)}
 .kpi td.v{color:var(--ink);font-size:13px}.kpi td.b{color:var(--ink3)}.kpi td small{font-size:10px;color:var(--ink3)}
 .kpi td.up{color:#8fd6a8}.kpi td.dn{color:#f0a0a8}.kpi td.z{color:var(--ink3)}
 .verdict{margin-top:auto;border-top:1px solid var(--line);padding-top:5px;column-gap:6px;display:grid;grid-template-columns:1fr auto;row-gap:2px;font-size:12px}
-.verdict span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.verdict b{font-weight:600;white-space:nowrap}.ok{color:var(--ok)}.bad{color:var(--bad)}.na{color:var(--ink3)}
+.verdict span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.verdict span.w2{white-space:normal;line-height:1.3}.verdict span.vg{display:flex;align-items:center}.verdict span.vg em{font-style:normal;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}.verdict b{font-weight:600;white-space:nowrap}.ok{color:var(--ok)}.bad{color:var(--bad)}.na{color:var(--ink3)}
 .fig{position:relative;flex:1}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig text{fill:var(--ink3);font-size:10px;font-family:Archivo,sans-serif}
 .gq{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1px solid var(--accent,#b7acff);color:var(--accent,#b7acff);font:600 10px/1 Archivo,sans-serif;cursor:pointer;opacity:0;vertical-align:1px;transition:opacity .15s;pointer-events:auto;flex:none}
@@ -126,29 +142,27 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
 .gd .nosrc{height:130px;border-radius:6px;background:#2a2a33;border:1px dashed rgba(236,234,243,.2);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;font-size:11px;color:#a7a4b6;text-align:center;padding:6px}
 .gd .nosrc b{font-size:15px;color:#ECEAF3}
 .evb,.evl{border:1px solid rgba(183,172,255,.35);background:rgba(183,172,255,.1);color:#cfc8ff;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;margin:0 0 8px}
-.evl{margin:6px 0 0;pointer-events:auto}.hero .vxl ul[hidden]{display:none}
+.evl{margin:6px 0 0;pointer-events:auto}
 .tabs{display:none}
 .scrim{display:none}
-@media (max-width:1100px){:root{--colL:206px;--colR:236px;--gap:14px}.cards{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media (max-height:760px){.app{grid-template-rows:40px 104px minmax(0,1fr) 198px}aside{gap:6px;padding:10px 12px}.note{display:none}}
+@media (max-width:1100px){:root{--colL:206px;--colR:236px;--gap:14px}.cards{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media (max-height:760px){.app{grid-template-rows:40px 104px minmax(0,1fr) 218px}.kpi td{line-height:13px}aside{gap:6px;padding:10px 12px}.note{display:none}}
 @media (max-width:900px){
-  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:44px 84px minmax(0,1fr) 236px;grid-template-areas:"top" "cards" "hero" "res";padding:0 10px 10px}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:44px 84px minmax(0,1fr) 252px;grid-template-areas:"top" "cards" "hero" "res";padding:0 10px 10px}
   .top .meta{display:none}.top .drawer-btn{display:inline-block;border:1px solid var(--line);background:var(--ctl);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer}
   .top .drawer-btn:first-of-type{margin-left:auto}
   aside{position:fixed;top:44px;bottom:0;width:min(300px,86vw);z-index:5;transition:transform .25s;overflow:auto}
   aside.l{left:0;transform:translateX(-105%)}aside.r{right:0;transform:translateX(105%)}
   body.open-l aside.l,body.open-r aside.r{transform:none}
   .scrim{position:fixed;inset:44px 0 0;background:rgba(0,0,0,.5);z-index:4}body.open-l .scrim,body.open-r .scrim{display:block}
-  .cards{gap:6px;padding-top:6px}.card span{font-size:10px;left:5px;bottom:3px}.card kbd{display:none}
+  .cards{gap:6px;padding-top:6px;display:flex;overflow-x:auto;scrollbar-width:none}.cards::-webkit-scrollbar{display:none}.card{flex:0 0 86px}.card span{font-size:10px;left:5px;bottom:3px}.card kbd{display:none} /* 7 cards: a strip that scrolls sideways */
   .res{grid-template-columns:minmax(0,1fr);grid-template-rows:28px minmax(0,1fr)}
   .tabs{display:flex}.res .blk{display:none}.res .blk.show{display:flex}
   /* phone: the page scrolls; the view gets its own height and the title and toggles sit above it, not on it */
   html,body{height:auto;overflow:auto}.app{height:auto;min-height:100dvh;grid-template-rows:44px 84px auto 320px}
-  .hero{display:flex;flex-direction:column}
-  .hero canvas{position:relative;inset:auto;order:3;flex:none;height:max(360px,min(130vw,600px,calc(100dvh - 60px)))}
-  .hero .tag,.hero .sub{position:static;max-width:none;padding:0 12px}.hero .tag{order:0;padding-top:8px}.hero .sub{order:1;padding-bottom:6px}
-  .hero .hvx,.hero .hshade{position:static;order:2;padding:0 12px 6px;flex-wrap:wrap}
-  .hero .legend{position:static;order:4;padding:4px 12px}
+  .hhead{flex-direction:column;align-items:stretch;padding:8px 12px}.hctl{align-items:flex-start}.hctl .row{flex-wrap:wrap}
+  .hero canvas{flex:none;height:max(360px,min(130vw,600px,calc(100dvh - 60px)))}
+  .hero .hint{display:none}.hero .legend{font-size:10px}.hero .legend i{width:44px}.vxu{max-width:calc(100% - 24px)}
 }
 @media (prefers-reduced-motion:reduce){aside{transition:none}}
 </style>
@@ -159,12 +173,12 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
     <a href="../">← 仿生科技</a>
     <h1>仿生旋翼實驗室</h1>
     <span class="meta" id="meta">載入模擬資料…</span>
-    <button class="drawer-btn" data-open="l" type="button">模擬方法</button>
+    <button class="drawer-btn" data-open="l" type="button">進階設定</button>
     <button class="drawer-btn" data-open="r" type="button">旋翼參數</button>
   </header>
 
-  <aside class="l" id="left" aria-label="模擬方法">
-    <h2><i data-g="bemt">模擬方法（BEMT）</i></h2>
+  <aside class="l" id="left" aria-label="進階：模擬方法">
+    <h2><i data-g="bemt">進階：模擬方法（可不動）</i></h2>
     <div class="ctl"><span><i data-g="preset">BEMT 版本</i></span><div class="seg" data-k="preset">
       <button data-v="current" aria-pressed="true">目前模型</button><button data-v="raw">原始</button><button data-v="custom">自訂</button></div></div>
     <div class="ctl"><span><i data-g="ncrit">n<sub>crit</sub>（轉捩敏感度）</i></span><div class="seg" data-k="nCrit"><button data-v="3" aria-pressed="true">3</button><button data-v="9">9</button></div></div>
@@ -172,44 +186,53 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
     <div class="ctl"><span><i data-g="snel">失速延遲（Snel）</i></span><div class="seg" data-k="snel"><button data-v="1" aria-pressed="true">開</button><button data-v="0">關</button></div></div>
     <div class="ctl"><span><i data-g="prandtl">葉尖／葉根損失（Prandtl）</i></span><div class="seg" data-k="tipLoss"><button data-v="1" aria-pressed="true">開</button><button data-v="0">關</button></div></div>
     <label class="ctl"><span><i data-g="stations">葉片分段數</i><b id="o-st">40</b></span><input type="range" id="st" min="10" max="60" step="2" value="40"></label>
-    <div class="ctl"><span><i data-g="noise">噪音模型</i></span><div class="seg" data-k="noise"><button data-v="amiet" aria-pressed="true">Amiet</button><button data-v="bpm">BPM</button></div></div>
+    <div class="ctl"><span><i data-g="noise">噪音模型</i></span><div class="seg" data-k="noise"><button data-v="amiet" aria-pressed="true" title="Amiet：尾緣噪音的理論模型（本頁主要模型）">Amiet</button><button data-v="bpm" title="BPM：NASA 的經驗公式（舊模型，對照用）">BPM</button></div></div>
     <div class="ctl"><span><i data-g="obs">麥克風位置（1 m）</i></span><div class="seg" data-k="obs"><button data-v="plane">槳盤面</button><button data-v="45below" aria-pressed="true">45°</button><button data-v="axis">正下方</button></div></div>
     <div class="ctl"><span><i data-g="mode">比較方式</i></span><div class="seg" data-k="mode"><button data-v="rpm" aria-pressed="true">同轉速</button><button data-v="thrust">同推力</button></div></div>
-    <p class="note">目前模型對 UIUC 實測：懸停推力 −1.7%、風洞功率 1% 內。Amiet 噪音對 Li 2018：5000–7000 RPM rms 0.6 dB，3000–4000 RPM 低估 3–6 dB。</p>
+    <p class="note">這一欄不用動也能看結論。目前模型對 UIUC 實測：懸停推力 −1.7%、風洞功率 1% 內。Amiet 噪音對 Li 2018：5000–7000 RPM rms 0.6 dB，3000–4000 RPM 低估 3–6 dB。</p>
   </aside>
 
   <section class="cards" id="cards" aria-label="仿生設計"></section>
 
   <section class="hero" id="hero" aria-label="旋翼與氣流">
+    <div class="hhead" id="h-head">
+      <div class="htxt">
+        <div class="tag" id="h-tag" data-g="product"><span id="h-name">最終產品 V2（3 葉靜音）</span></div>
+        <div class="sub" id="h-sub"></div>
+      </div>
+      <div class="hctl">
+        <div class="row" id="h-vx"><span data-g="vortex">視角</span><div class="seg" data-k="view"><button type="button" data-v="cmp" aria-pressed="true">煙線對照（近看）</button><button type="button" data-v="rotor">整顆旋翼</button></div></div>
+        <div class="row" id="h-shd" hidden><span data-g="shade">葉面上色</span><div class="seg" data-k="shade"><button type="button" data-v="dT" aria-pressed="true">推力差</button><button type="button" data-v="dQ">扭矩差</button><button type="button" data-v="off">關</button></div></div>
+        <div class="row" id="h-vxl"><button type="button" class="evl" id="h-vxt" aria-expanded="false">顏色說明 ▾</button><button type="button" class="evl" id="h-ins" aria-pressed="false" title="每格左下角的截面小圖：從尾緣往前看、沿葉展側看">截面小圖</button><button type="button" class="evl" id="h-ev">論文截圖</button></div>
+      </div>
+    </div>
     <canvas id="scene"></canvas>
-    <div class="tag" id="h-tag" data-g="da4002"><span id="h-name">基準 DA4002</span></div>
-    <div class="sub" id="h-sub"></div>
-    <div class="hshade"><span data-g="shade">葉面上色</span><div class="seg" data-k="shade"><button type="button" data-v="dT" aria-pressed="true">推力差</button><button type="button" data-v="dQ">扭矩差</button><button type="button" data-v="off">關</button></div></div>
-    <div class="hvx" id="h-vx"><span data-g="vortex">視角</span><div class="seg" data-k="view"><button type="button" data-v="cmp" aria-pressed="true">煙線對照（近看）</button><button type="button" data-v="rotor">整顆旋翼</button></div></div>
-    <div class="vxl" id="h-vxl" hidden><b data-g="vortex">怎麼看：比較上下兩格的煙（示意、非模擬）</b><ul id="h-vxl-u" hidden></ul><div><button type="button" class="evl" id="h-vxt" aria-expanded="false">每種顏色的意思 ▾</button> <button type="button" class="evl" id="h-ev">看論文截圖（證據）</button></div></div>
-    <div class="legend" id="h-flowl"><span data-g="flow">相對葉片的流速</span><i></i><span id="h-vmax"></span></div>
-    <div class="legend l2" id="h-shade"><span id="h-shade-t"></span><i class="dv"></i><span id="h-shade-r"></span></div>
-    <div class="hint" id="h-hint">視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow">慢動作 1:80</span>（渦流速度為示意；拉近會更慢）　灰色槳轂：尺寸無來源</div>
+    <ul class="vxu" id="h-vxl-u" hidden></ul>
+    <div class="hfoot">
+      <div class="legs"><div class="legend" id="h-flowl"><span data-g="flow">相對葉片的流速</span><i></i><span id="h-vmax"></span></div>
+      <div class="legend" id="h-shade"><span id="h-shade-t"></span><i class="dv"></i><span id="h-shade-r"></span></div></div>
+      <div class="hint" id="h-hint"></div>
+    </div>
   </section>
 
   <aside class="r" id="right" aria-label="旋翼參數">
     <h2>旋翼參數</h2>
     <label class="ctl"><span><i data-g="rpm">轉速</i><b id="o-rpm">5000 RPM</b></span><input type="range" id="rpm" min="3000" max="8000" step="50" value="5000"></label>
     <label class="ctl"><span><i data-g="vel">軸向來流 V</i><b id="o-v">0 m/s</b></span><input type="range" id="vel" min="0" max="12" step="0.5" value="0"></label>
-    <label class="ctl"><span><i data-g="db">槳距角偏移 Δβ</i><b id="o-db">0°</b></span><input type="range" id="db" min="-4" max="4" step="0.25" value="0"></label>
+    <label class="ctl"><span><i data-g="db">額外槳距偏移 Δβ</i><b id="o-db">0°</b></span><input type="range" id="db" min="-4" max="4" step="0.25" value="0"></label>
     <div class="dyn" id="dyn"></div>
-    <p class="note" id="r-note">固定：<i data-g="da4002">DA4002 5×3.75（UIUC 實測幾何）</i>、2 葉、直徑 127 mm、<i data-g="sda1075">SDA1075 翼型</i>。</p>
+    <p class="note" id="r-note">固定：<i data-g="da4002">DA4002 5×3.75（UIUC 實測幾何）</i>、直徑 127 mm、<i data-g="sda1075">SDA1075 翼型</i>。目前<i data-g="blades">葉片數</i> <span id="r-bl">2</span>。</p>
   </aside>
 
   <section class="res" aria-label="模擬結果">
     <div class="seg tabs" data-k="tab"><button data-v="0" aria-pressed="true">數字與判定</button><button data-v="1">展向推力</button><button data-v="2">噪音頻譜</button></div>
     <div class="blk show" id="b-kpi">
-      <h3><span data-g="criteria">結果比較</span><em id="k-cond"></em></h3>
+      <h3><span data-g="criteria">結果</span><span class="sndw" data-g="audio"><button type="button" class="snd" id="snd" aria-pressed="false" title="合成聲音：依模擬頻譜，非錄音（Amiet＋Gutin 模型）。按一下依序切換：關 → 原槳 → 目前設計">🔊 合成聲音</button><span class="sndc">依模擬頻譜，非錄音</span></span></h3>
       <table class="kpi" id="kpi"></table>
       <div class="verdict" id="verdict"></div>
     </div>
-    <div class="blk" id="b-span"><h3><span data-g="dtdr">展向推力分布 dT/dr（N/m）</span><em>灰虛線 = 基準</em></h3><div class="fig"><svg id="f-span"></svg></div></div>
-    <div class="blk" id="b-spec"><h3><span data-g="third">噪音頻譜 1/3 八度（dB(A)）</span><em id="spec-note">灰 = 基準</em></h3><div class="fig"><svg id="f-spec"></svg></div></div>
+    <div class="blk" id="b-span"><h3><span data-g="dtdr">推力分布（全葉合計，N/m）</span><em>白虛線＝原槳</em></h3><div class="fig"><svg id="f-span"></svg></div></div>
+    <div class="blk" id="b-spec"><h3><span data-g="third">噪音頻譜 dB(A)</span><em id="spec-note">灰＝原槳</em></h3><div class="fig"><svg id="f-spec"></svg></div></div>
   </section>
 </div>
 <div class="scrim" id="scrim"></div>
@@ -218,9 +241,10 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/bemt.js?v=20261209d"></script>
-<script src="js/design.js?v=20261209d"></script>
-<script src="js/noise.js?v=20261209d"></script>
-<script type="module" src="js/app.js?v=20261209d"></script>
+<script src="js/bemt.js?v=20261209q"></script>
+<script src="js/design.js?v=20261209q"></script>
+<script src="js/noise.js?v=20261209q"></script>
+<script src="js/audio.js?v=20261209q"></script>
+<script type="module" src="js/app.js?v=20261209q"></script>
 </body>
 </html>

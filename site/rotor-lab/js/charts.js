@@ -29,11 +29,11 @@ export const spanChart = svg => chart(svg, (s, W, H, { series, xlabel }) => {
 });
 
 /* bands: freq[], a: values (variant), b: values (baseline) in dB(A); empty when the table does not cover the case */
-export const specChart = svg => chart(svg, (s, W, H, { freq, a, b, msg }) => {
+export const specChart = svg => chart(svg, (s, W, H, { freq, a, b, msg, top: top0, bot: bot0 }) => {
   if (W < 40 || H < 30) return;
   const L = 30, Rm = 6, T = 6, Bm = 18, w = W - L - Rm, h = H - T - Bm;
   if (!a) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">${esc(msg || '')}</text>`; return; }
-  const all = a.concat(b || []), top = Math.ceil(Math.max(...all) / 10) * 10, bot = Math.max(top - 60, Math.floor(Math.min(...all) / 10) * 10);
+  const all = a.concat(b || []), top = top0 != null ? top0 : Math.ceil(Math.max(...all) / 10) * 10, bot = bot0 != null ? bot0 : Math.max(top - 60, Math.floor(Math.min(...all) / 10) * 10); // fixed range when given
   const Y = v => T + h - (Math.max(v, bot) - bot) / (top - bot) * h, n = freq.length, bw = w / n;
   let out = '';
   for (let v = bot; v <= top; v += 10) { const y = Y(v); out += `<line x1="${L}" x2="${W - Rm}" y1="${y}" y2="${y}" stroke="rgba(236,234,243,.06)"/><text x="${L - 4}" y="${y + 3}" text-anchor="end">${v}</text>`; }

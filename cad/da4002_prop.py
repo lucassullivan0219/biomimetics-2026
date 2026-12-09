@@ -47,6 +47,22 @@ Shark-skin riblet variant (models da4002_prop_riblets / da4002_blade_riblets; ri
   the riblets. Stations are the union of the serration and riblet break points; the serration cut x/c and the
   riblet depth are both triangle waves in r, so the ruled loft reproduces each pattern exactly.
 
+Free combination (build_custom_prop / custom_blade; product idea "V2", sim/product_v2_study.py, 2026-12-09):
+- B = 2, 3 or 4 equal blades at 360/B; pitch offset dbeta added to the twist of every station (rigid rotation of each
+  section about its quarter-chord radial line); tubercles (A2 lambda 7.5, any r/R range, amplitude ramped to 0 over
+  the last wavelength), serrations "L18" or "STE1" (any r/R range), suction-side riblets (any r/R range), TE thickness.
+- STE1 in CAD: depth 0.217 local chord and pitch 0.290 c(0.75R) = 3.32 mm (sim/serrations.py SETTINGS["STE1"], i.e.
+  Candeloro et al. 2026 Table 4 scaled by the inferred 13.8 mm chord; AI possible), literature span r/R 0.775-0.95.
+- TE thickness te_mm > 0.13 (the SDA1075 as drawn): the section is thickened with the serration's ramp (as
+  thickened() / sim/serrations.thickened_coords) on te_span, by default the serrated span, or r/R 0.35-0.95 with the
+  STE1 ramp when the blade has no teeth (= "base_0.4mm" of sim/product_v2_study.py, the same printed airfoil as V2).
+- 4 blades: hub diameter HUB_D_4B (16 mm) so the roots do not crowd (AI possible; 3 blades fit the 14 mm hub).
+- Kingfisher spinner (kingfisher_spinner): shape concept only, NOT in the BEMT or noise model (AI possible: inspired
+  by the kingfisher beak as used for the Shinkansen 500 nose; no source checked for this hub size). Spherically
+  blunted tangent ogive revolved about the axis: base diameter = hub diameter (tangent to the hub wall), apex height
+  SPINNER_H, tip radius SPINNER_TIP_R, hollow with a wall >= SPINNER_WALL; the cavity opens into the shaft bore so
+  resin can drain (SLA) and the shaft can pass.
+
 Run:  cad server start;  cad run cad/da4002_prop.py
 Check: cad model dfm "$ID" --process printing --technology fdm
 """
@@ -421,6 +437,225 @@ def da4002_prop_combo3():
     prop = hub + b1 + b2
     prop.label = f"da4002_combo3_tub_to_{COMBO_RT:g}_L18_riblets"
     prop.color = "#b5473a"
+    return prop
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Free combination of features, more blades, pitch offset, kingfisher spinner (added 2026-12-09, product idea V2)
+# ---------------------------------------------------------------------------------------------------------------
+# serration settings for CAD: (depth / local chord, pitch / c(0.75R), literature r0, r1); sim/serrations.py SETTINGS
+CAD_SERRATIONS = {
+    "L18": (0.10, 0.20, 0.30, 0.95),
+    "STE1": (3 / 13.8, 4 / 13.8, 0.95 - 20 / 114.3, 0.95),
+}
+TE_NATIVE_MM = 0.13  # SDA1075 TE at the 11.5 mm mid chord, as drawn ("thin")
+TE_SPAN_NO_TEETH = (0.35, 0.95)  # thickened span of a blade without teeth (sim/product_v2_study.py THICK_SPAN)
+HUB_D_4B = 16.0  # mm, hub for 4 blades
+SPINNER_H, SPINNER_TIP_R, SPINNER_WALL = 14.0, 1.2, 1.5  # mm
+
+
+def _ogive(rb: float, height: float, rn: float):
+    """Spherically blunted tangent ogive with base radius rb whose apex is at `height`.
+    Returns (rho, z_c, z_c_sphere, tangent point (r, z)) in the (r, z) meridian plane, base at z = 0."""
+    def apex(length):
+        rho = (rb * rb + length * length) / (2 * rb)
+        zc = math.sqrt((rho - rn) ** 2 - (rho - rb) ** 2)
+        return rho, zc, zc + rn
+
+    lo, hi = height, height + 3 * rn + 5
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if apex(mid)[2] < height:
+            lo = mid
+        else:
+            hi = mid
+    rho, zc, _ = apex(0.5 * (lo + hi))
+    d = math.hypot(rho - rb, zc)  # ogive centre (rb - rho, 0) to sphere centre (0, zc)
+    t = (rb - rho + rho * (rho - rb) / d, rho * zc / d)
+    return rho, zc, t
+
+
+def _ogive_r(z: float, rb: float, rho: float, zc: float, rn: float, zt: float) -> float:
+    """Outer radius of the blunted ogive at height z (0 above the apex)."""
+    if z <= zt:
+        return math.sqrt(max(rho * rho - z * z, 0.0)) - (rho - rb)
+    return math.sqrt(max(rn * rn - (z - zc) ** 2, 0.0))
+
+
+def kingfisher_spinner(base_d: float | None = None, height: float = SPINNER_H, tip_r: float = SPINNER_TIP_R,
+                       wall: float = SPINNER_WALL) -> bd.Solid:
+    """Kingfisher-beak-inspired nose cone (shape concept only, AI possible; not in the BEMT or noise model).
+
+    Spherically blunted tangent ogive revolved about +Z, base (z = 0) diameter base_d (default HUB_D) and tangent to a
+    cylinder of that diameter, apex at z = height, tip radius tip_r. Hollow: the cavity is the ogive arc offset inward
+    by `wall` (concentric arc), closed by a flat roof at the highest z that keeps every wall >= `wall`; it is open at
+    the base, so on the hub it joins the shaft bore. Profile is monotonic: r falls from base_d / 2 to 0."""
+    rb = (HUB_D if base_d is None else base_d) / 2
+    rho, zc, (rt, zt) = _ogive(rb, height, tip_r)
+    oc = (rb - rho, 0.0)  # ogive arc centre (r, z)
+
+    def arc_mid(c, rad, p, q):
+        a0, a1 = math.atan2(p[1] - c[1], p[0] - c[0]), math.atan2(q[1] - c[1], q[0] - c[0])
+        am = 0.5 * (a0 + a1)
+        return (c[0] + rad * math.cos(am), c[1] + rad * math.sin(am))
+
+    def v(p):
+        return bd.Vector(p[0], 0, p[1])
+
+    apex = (0.0, height)
+    outer = bd.Wire([
+        bd.Line(v((0, 0)), v((rb, 0))),
+        bd.ThreePointArc(v((rb, 0)), v(arc_mid(oc, rho, (rb, 0), (rt, zt))), v((rt, zt))),
+        bd.ThreePointArc(v((rt, zt)), v(arc_mid((0, zc), tip_r, (rt, zt), apex)), v(apex)),
+        bd.Line(v(apex), v((0, 0))),
+    ])
+    body = bd.Solid.revolve(bd.Face(outer), 360, bd.Axis.Z)
+
+    # cavity: inner arc radius rho - wall; roof height found so the 2D (meridian) wall stays >= wall
+    ri = rho - wall
+    prof = [(_ogive_r(height * k / 400, rb, rho, zc, tip_r, zt), height * k / 400) for k in range(401)]
+
+    def wall_ok(zr):
+        rr_ = math.sqrt(max(ri * ri - zr * zr, 0.0)) - (rho - rb)
+        pts = [(rr_ * k / 20, zr) for k in range(21)]  # roof
+        pts += [(math.sqrt(max(ri * ri - z * z, 0.0)) - (rho - rb), z) for z in (zr * k / 80 for k in range(81))]
+        return min(math.hypot(p[0] - q[0], p[1] - q[1]) for p in pts for q in prof) >= wall - 1e-3
+
+    lo, hi = 0.0, math.sqrt(ri * ri - (rho - rb) ** 2)
+    for _ in range(30):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if wall_ok(mid) else (lo, mid)
+    z_roof = min(lo, math.sqrt(ri * ri - (rho - rb + 0.3) ** 2))  # roof radius >= 0.3 mm (no zero-length edge)
+    r_roof = math.sqrt(ri * ri - z_roof * z_roof) - (rho - rb)
+    inner = bd.Wire([
+        bd.Line(v((0, -0.01)), v((rb - wall, -0.01))),
+        bd.Line(v((rb - wall, -0.01)), v((rb - wall, 0))),
+        bd.ThreePointArc(v((rb - wall, 0)), v(arc_mid(oc, ri, (rb - wall, 0), (r_roof, z_roof))), v((r_roof, z_roof))),
+        bd.Line(v((r_roof, z_roof)), v((0, z_roof))),
+        bd.Line(v((0, z_roof)), v((0, -0.01))),
+    ])
+    cavity = bd.Solid.revolve(bd.Face(inner), 360, bd.Axis.Z)
+    shell = body - cavity
+    return shell.solids()[0] if hasattr(shell, "solids") else shell
+
+
+def custom_blade(dbeta_deg: float = 0.0, tub: tuple[float, float] | None = None, ser: str | None = None,
+                 ser_r0: float | None = None, ser_r1: float | None = None, te_mm: float = TE_NATIVE_MM,
+                 rib: tuple[float, float] | None = None, te_span: tuple[float, float] | None = None) -> bd.Solid:
+    """One blade with any mix of features (same section rules as patterned_blade, ranges free, twist + dbeta_deg).
+
+    tub: tubercle r/R range or None; ser: "L18" / "STE1" / None, on ser_r0..ser_r1 (default: the setting's literature
+    span); rib: riblet r/R range or None; te_mm: TE thickness (> 0.13 thickens on te_span, see the module docstring)."""
+    foil = read_airfoil(AIRFOIL)
+    g = read_geom(GEOM)
+    rr, cc, bb = [x[0] for x in g], [x[1] for x in g], [x[2] for x in g]
+    thick = te_mm > TE_NATIVE_MM + 1e-9
+    pts: set[float] = set()
+    spans = []
+    if tub:
+        t0, t1 = max(tub[0], ROOT_IN), tub[1]
+        lam = TUB_LAM_C * TUB_C_REF * R
+        n = int(math.ceil((t1 - t0) * R / lam * TUB_PER_WAVE))
+        pts |= {round(t0 + (t1 - t0) * k / n, 6) for k in range(n + 1)}
+        spans.append((t0, t1))
+    if ser:
+        a_c, lam_c, d0, d1 = CAD_SERRATIONS[ser]
+        s0 = d0 if ser_r0 is None else ser_r0
+        s1 = d1 if ser_r1 is None else ser_r1
+        s_half = lam_c * SER_C_REF * R / 2 / R
+        m = 2 * int((s1 - s0) / s_half / 2)  # whole teeth, start and end on a tooth tip
+        s_end = s0 + m * s_half
+        pts |= {round(s0 + k * s_half, 6) for k in range(m + 1)}
+        spans.append((s0, s_end))
+        te_a_c = a_c
+        span_te = te_span or (s0, s1)
+    else:
+        te_a_c = CAD_SERRATIONS["STE1"][0]
+        span_te = te_span or TE_SPAN_NO_TEETH
+    if rib:
+        r_half = RIB_S / 2 / R
+        m = 2 * int((rib[1] - rib[0]) / r_half / 2)
+        rib_end = rib[0] + m * r_half
+        pts |= {round(rib[0] + k * r_half, 6) for k in range(m + 1)}
+        spans.append((rib[0], rib_end))
+    if thick:
+        pts |= {round(span_te[0], 6), round(min(span_te[1], TIP_END), 6)}
+    # plain UIUC stations outside every patterned span (inside, the pattern's own stations carry chord and twist)
+    for r, _, _ in blade_stations():
+        if all(not (lo - 0.005 <= r <= hi + 0.005) for lo, hi in spans):
+            pts.add(round(r, 6))
+    radii = []
+    for r in sorted(pts):
+        if not radii or r - radii[-1] > 2e-4:
+            radii.append(r)
+
+    wires = []
+    for r in radii:
+        c = (cc[0] if r <= rr[0] else interp(r, rr, cc)) * R
+        beta = (bb[0] if r <= rr[0] else interp(r, rr, bb)) + dbeta_deg
+        f = foil
+        in_ser = bool(ser) and s0 - 1e-9 <= r <= s_end + 1e-9
+        if thick and span_te[0] - 1e-9 <= r <= span_te[1] + 1e-9:
+            f = thickened(f, c, te_a_c, te_mm)
+        if rib and rib[0] - 1e-9 <= r <= rib_end + 1e-9:
+            f = lowered(f, c, RIB_H * tri(r, rib[0], r_half))
+        if in_ser:
+            x_cut = 1 - a_c * tri(r, s0, s_half)
+            if x_cut < 1 - 1e-6:
+                f = truncated(f, x_cut)
+                # drop airfoil points within 0.005 c of the cut: a point 1e-4 c from it made a sliver face (V2 mesh)
+                f = [f[0]] + [q for q in f[1:-1] if q[0] < x_cut - 0.005] + [f[-1]]
+        if tub and t0 + 1e-9 < r < t1 - 1e-9:
+            ramp = min(1.0, (t1 - r) * R / lam)
+            dc = 0.5 * TUB_A_C * c * ramp * math.sin(2 * math.pi * (r - t0) * R / lam)
+            wires.append(tubercle_section(r * R, c, beta, f, dc))
+        else:
+            wires.append(section(r * R, c, beta, f))
+    return bd.Solid.make_loft(wires, ruled=bool(tub or ser or rib))
+
+
+def build_custom_prop(n_blades: int = 2, dbeta_deg: float = 0.0, tub: tuple[float, float] | None = None,
+                      ser_setting: str | None = None, ser_r0: float | None = None, ser_r1: float | None = None,
+                      te_mm: float = TE_NATIVE_MM, rib: tuple[float, float] | None = None, spinner: str = "flat",
+                      te_span: tuple[float, float] | None = None):
+    """Whole rotor: n_blades (2, 3, 4) copies of custom_blade() at 360/B, hub (16 mm for 4 blades) with the shaft
+    bore, and spinner "flat" (plain hub top) or "kingfisher" (kingfisher_spinner() on the hub top)."""
+    if n_blades not in (2, 3, 4):
+        raise ValueError("n_blades must be 2, 3 or 4")
+    if spinner not in ("flat", "kingfisher"):
+        raise ValueError("spinner must be 'flat' or 'kingfisher'")
+    b1 = custom_blade(dbeta_deg, tub, ser_setting, ser_r0, ser_r1, te_mm, rib, te_span)
+    hub_d = HUB_D_4B if n_blades == 4 else HUB_D
+    prop = bd.Cylinder(hub_d / 2, HUB_H) - bd.Cylinder(BORE_D / 2, HUB_H)
+    for k in range(n_blades):
+        prop = prop + (bd.Rotation(0, 0, 360 * k / n_blades) * b1 if k else b1)
+    if spinner == "kingfisher":
+        prop = prop + bd.Pos(0, 0, HUB_H / 2) * kingfisher_spinner(hub_d)
+    return prop
+
+
+@model(name="da4002_5x3.75_baseline_te04")
+def da4002_prop_baseline_te04():
+    prop = build_custom_prop(2, 0.0, te_mm=0.4)
+    prop.label = "da4002_5x3.75_baseline_te04"
+    prop.color = "#d9822b"
+    return prop
+
+
+@model(name="da4002_5x3.75_serrations_STE1_te04")
+def da4002_prop_serrations_ste1_te04():
+    prop = build_custom_prop(2, 0.0, ser_setting="STE1", te_mm=0.4)
+    prop.label = "da4002_5x3.75_serrations_STE1_te04"
+    prop.color = "#3a9d5d"
+    return prop
+
+
+@model(name="bio_silent_rotor_v2_3B_p2_STE1_kingfisher")
+def bio_silent_rotor_v2():
+    prop = build_custom_prop(3, 2.0, tub=(0.15, 0.35), ser_setting="STE1", ser_r0=0.35, ser_r1=0.95, te_mm=0.4,
+                             rib=(0.45, 0.95), spinner="kingfisher")
+    prop.label = "bio_silent_rotor_v2_3B_p2_STE1_kingfisher"
+    prop.color = "#1f6f8b"
     return prop
 
 

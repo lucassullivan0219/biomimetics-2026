@@ -6,6 +6,10 @@
      NeuralFoil TE boundary layer (tables in data/lab.json, base SDA1075, n_crit 3);
    - serration PSD ratio (Lyu, Azarpeyvand & Sinayoko 2016 form) on serrated stations;
    - Gutin steady-loading tones from thrust and torque.
+   Blade count: rot.B (LabBEMT.Model.build: 2, 3 or 4) everywhere: broadband sum over B blades, Gutin harmonics at
+   m B rpm / 60 with J_mB; the twist rot.beta (pitch offset included) sets the blade-frame directivity.
+   For an audio synth: rotorNoise also returns the unweighted / A-weighted broadband and total band levels and the
+   Gutin tone list; LabNoise.audio(...) packs them (see there).
    Checked against Python (sim/noise.py) by sim/test_lab_bemt.mjs. Works in the browser (window.LabNoise) and Node. */
 (function (root) {
   'use strict';
@@ -299,7 +303,9 @@
   function observer(dist, belowDeg) { var b = belowDeg * PI / 180; return [dist * Math.cos(b), 0, -dist * Math.sin(b)]; }
 
   /* sol: LabBEMT.solve result; rot: its rotor; st: LabDesign.stations; obs: [x, y, z] m; model: 'amiet' | 'bpm'.
-     Returns {spl (total, per band), splA, dba, freq}. */
+     Returns {freq, spl (total per 1/3-octave band, dB re 20 uPa, unweighted), splA (A-weighted), dba (OASPL dB(A)),
+              broadband, broadbandA (per band, without tones), tones: [{f (Hz), spl (dB), splA (dB(A))}] Gutin
+              harmonics m = 1..10, bpf (Hz) = B rpm / 60, B}. */
   Model.prototype.rotorNoise = function (sol, rot, st, obs, model) {
     var o = this.N.opts, R = rot.R, B = rot.B, els = sol.els, n = els.length, amiet = model === 'amiet';
     var r = els.map(function (e) { return e.r; });
@@ -350,11 +356,26 @@
       var j = 0; while (j < ed.length && ed[j] < t[0]) j++; j -= 1; // numpy searchsorted (left) - 1
       if (j >= 0 && j < NB) tonal[j] += t[1] * t[1] / (P_REF * P_REF);
     });
-    var spl = [], splA = [];
-    for (var b = 0; b < NB; b++) { spl.push(10 * lg(p2[b] + tonal[b])); splA.push(spl[b] + AW[b]); }
-    return { freq: FREQ, spl: spl, splA: splA, dba: dbsum(splA) };
+    var spl = [], splA = [], bb = [], bbA = [];
+    for (var b = 0; b < NB; b++) {
+      spl.push(10 * lg(p2[b] + tonal[b])); splA.push(spl[b] + AW[b]);
+      bb.push(10 * lg(p2[b])); bbA.push(bb[b] + AW[b]);
+    }
+    var tl = tones.map(function (t) { var L = 20 * lg(t[1] / P_REF); return { f: t[0], spl: L, splA: L + aWeight(t[0]) }; });
+    return { freq: FREQ, spl: spl, splA: splA, dba: dbsum(splA), broadband: bb, broadbandA: bbA, tones: tl,
+             bpf: B * sol.omega / (2 * PI), B: B };
   };
 
-  var api = { Model: Model, observer: observer, FREQ: FREQ, fresnel: fresnel, besselJ: besselJ };
+  /* Everything an audio synth needs for the current design, in one object:
+     {freq: band centres (Hz, 24 bands 100 Hz-20 kHz, 1/3 octave), aWeight: A-weighting per band (dB),
+      broadband / broadbandA: band SPL without tones (dB, dB(A)), spl / splA: total band SPL,
+      tones: [{f, spl, splA}] Gutin harmonics (dB re 20 uPa at the observer), bpf (Hz), rpm, B, dba}. */
+  Model.prototype.audio = function (sol, rot, st, obs, model) {
+    var z = this.rotorNoise(sol, rot, st, obs, model);
+    return { freq: FREQ.slice(), aWeight: AW.slice(), broadband: z.broadband, broadbandA: z.broadbandA, spl: z.spl, splA: z.splA,
+             tones: z.tones, bpf: z.bpf, rpm: sol.rpm, B: z.B, dba: z.dba };
+  };
+
+  var api = { Model: Model, observer: observer, FREQ: FREQ, AW: AW, aWeight: aWeight, fresnel: fresnel, besselJ: besselJ };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabNoise = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -17,8 +17,13 @@ The page runs BEMT in the browser (site/rotor-lab/js/bemt.js), so this script ex
 - the inputs of the browser noise model (site/rotor-lab/js/noise.js, a port of sim/noise.py): NeuralFoil TE
   boundary-layer tables, TE geometry of every airfoil, baseline thrust/torque distribution for the serration factors;
 - design objects: every page variant as {tub, ser, rib} with r ranges (presets), plus custom fused designs;
+  designs may also carry B (blades, 2/3/4; default 2), dB (pitch offset added to every station's twist, deg;
+  default 0) and spinner ("flat" | "kingfisher"; shape only, not in BEMT or noise);
+- product presets "product_v2" (3 blades, +2 deg, tubercles A2L7.5 r/R 0.15-0.35, STE1 0.4 mm TE r/R 0.35-0.95,
+  riblets 300 um r/R 0.45-0.95, kingfisher spinner) and "product_v2_thin" (same, thin TE); see
+  sim/product_v2_study.py for the study and its assumptions;
 - reference BEMT solutions and reference noise (Amiet and BPM, three observers, 3000/5000/7000 RPM; Python on the
-  page's own station specs) for sim/test_lab_bemt.mjs.
+  page's own station specs, with the design's B and dB) for sim/test_lab_bemt.mjs.
 
 Run: uv run python sim/export_lab_data.py   (about 5-10 min on 4 cores)
 """
@@ -58,7 +63,7 @@ RIB_A = np.arange(-15.0, 25.01, 2.5)
 RIB_LRE = np.linspace(np.log10(3e3), np.log10(2e5), 8)
 
 # design variants shown on the page: id -> (kind, args)
-SER_TE = {"L18": ["thin", "0.4mm", "1.0mm", "1.5mm"], "STE1": ["thin", "1.0mm"], "STE2": ["thin"]}
+SER_TE = {"L18": ["thin", "0.4mm", "1.0mm", "1.5mm"], "STE1": ["thin", "0.4mm", "1.0mm"], "STE2": ["thin"]}
 VARIANTS: dict[str, tuple] = {"baseline": ("baseline",)}
 for s in tub.SETTINGS:
     VARIANTS[f"tub/{s}"] = ("tub", s)
@@ -71,6 +76,17 @@ for ser in ("L18-0.4mm", "STE1-thin"):
     for rt in ns.R_T:
         VARIANTS[f"combo/{ser}/{rt:g}"] = ("combo", ser, rt)
 VARIANTS["combo3"] = ("combo3",)
+
+# product presets (sim/product_v2_study.py V2): design objects with blades B, pitch offset dB and spinner shape
+V2_FEAT = {"tub": {"set": "A2L7.5", "r0": 0.15, "r1": 0.35},
+           "ser": {"set": "STE1", "r0": 0.35, "r1": 0.95, "k0": srr.SETTINGS["STE1"]["r0"], "k1": srr.SETTINGS["STE1"]["r1"]},
+           "rib": {"s": 300.0, "r0": 0.45, "r1": 0.95}}
+PRODUCTS = {
+    "product_v2": {"B": 3, "dB": 2.0, "spinner": "kingfisher", "tub": dict(V2_FEAT["tub"]),
+                   "ser": dict(V2_FEAT["ser"], te="0.4mm"), "rib": dict(V2_FEAT["rib"])},
+    "product_v2_thin": {"B": 3, "dB": 2.0, "spinner": "kingfisher", "tub": dict(V2_FEAT["tub"]),
+                        "ser": dict(V2_FEAT["ser"], te="thin"), "rib": dict(V2_FEAT["rib"])},
+}
 
 TUB_R1_FULL = 1.0  # tubercle preset covers every BEMT station (geometry stops at the tip section, 0.99)
 
@@ -113,6 +129,16 @@ CUSTOM = {
                  "ser": {"set": "STE2", "te": "thin", "r0": 0.45, "r1": 0.95, "k0": 0.425, "k1": 0.95},
                  "rib": None},
     "rib_full": {"tub": None, "ser": None, "rib": {"s": 100.0, "r0": 0.15, "r1": 0.99}},
+    # more blades, pitch offsets, STE1 with the 0.4 mm printed TE
+    "b4_v2": {"B": 4, "dB": 2.0, "spinner": "kingfisher", "tub": dict(V2_FEAT["tub"]),
+              "ser": dict(V2_FEAT["ser"], te="0.4mm"), "rib": dict(V2_FEAT["rib"])},
+    "b3_ste1_04": {"B": 3, "dB": 0.0, "spinner": "flat", "tub": None,
+                   "ser": {"set": "STE1", "te": "0.4mm", "r0": 0.775, "r1": 0.95, "k0": 0.775, "k1": 0.95}, "rib": None},
+    "b4_mix_m1": {"B": 4, "dB": -1.0, "spinner": "flat", "tub": {"set": "A4L15", "r0": 0.30, "r1": 0.70},
+                  "ser": {"set": "STE1", "te": "0.4mm", "r0": 0.60, "r1": 0.95, "k0": 0.775, "k1": 0.95},
+                  "rib": {"s": 200.0, "r0": 0.45, "r1": 0.95}},
+    "b2_ste1_04_p4": {"B": 2, "dB": 4.0, "spinner": "flat", "tub": None,
+                      "ser": {"set": "STE1", "te": "0.4mm", "r0": 0.35, "r1": 0.95, "k0": 0.775, "k1": 0.95}, "rib": None},
 }
 
 
@@ -139,7 +165,7 @@ def tabulate(fn, A, L) -> dict:
 
 
 def thick_needed():
-    out = {("L18", 0.4), ("L18", 1.0), ("L18", 1.5), ("STE1", 1.0)}  # every thickened TE the page offers
+    out = {("L18", 0.4), ("L18", 1.0), ("L18", 1.5), ("STE1", 0.4), ("STE1", 1.0)}  # every thickened TE the page offers
     for kind, *args in VARIANTS.values():
         if kind == "ser" and TE_MM[args[1]] is not None:
             out.add((args[0], TE_MM[args[1]]))
@@ -313,7 +339,8 @@ class SpecPolar:
         return self.kl * cl, cd
 
 
-def spec_rotor(sp: list, grid: dict, tabs: dict, ribt: dict, nc: float, dcd: float, snel: bool):
+def spec_rotor(sp: list, grid: dict, tabs: dict, ribt: dict, nc: float, dcd: float, snel: bool,
+               B: int = 2, dB: float = 0.0):
     from scipy.interpolate import RegularGridInterpolator
     A, L = np.array(grid["alpha"]), np.array(grid["log_re"])
     cache = {}
@@ -328,7 +355,14 @@ def spec_rotor(sp: list, grid: dict, tabs: dict, ribt: dict, nc: float, dcd: flo
     rot = v.make_rotor(pols[0])
     rot.polar = pols
     rot.snel = snel
+    rot.n_blades = int(B)
+    rot.beta_deg = rot.beta_deg + float(dB)
     return rot
+
+
+def bd(d: dict) -> tuple[int, float]:
+    """Blades and pitch offset of a design object (defaults 2 and 0)."""
+    return int(d.get("B") or 2), float(d.get("dB") or 0.0)
 
 
 REF_CASES = {"current@3": (3.0, DCD, True), "uncorrected@3": (3.0, 0.0, False), "current@9": (9.0, DCD, True)}
@@ -342,8 +376,9 @@ def init_ref(specs, grid, tabs, ribt):
 def ref_job(vid: str) -> dict:
     d = REF_DATA
     out = {}
+    B, dB = bd(d["designs"][vid])
     for cname, (nc, dcd, snel) in REF_CASES.items():
-        rot = spec_rotor(d["specs"][vid], d["grid"], d["tabs"], d["ribt"], nc, dcd, snel)
+        rot = spec_rotor(d["specs"][vid], d["grid"], d["tabs"], d["ribt"], nc, dcd, snel, B, dB)
         for rpm in REF_RPMS:
             s = bemt.solve(rot, 0.0, rpm)
             row = {"T": s["T"], "P": s["P"]}
@@ -388,7 +423,7 @@ def noise_ref_job(did: str) -> dict:
     """Reference noise for one design: BEMT on the page's own station spec (current model, n_crit 3),
     acoustic stations from design_stations; Amiet and BPM, three observers, REF_RPMS."""
     d = REF_DATA
-    rot = spec_rotor(d["specs"][did], d["grid"], d["tabs"], d["ribt"], 3.0, DCD, True)
+    rot = spec_rotor(d["specs"][did], d["grid"], d["tabs"], d["ribt"], 3.0, DCD, True, *bd(d["designs"][did]))
     st = design_stations(d["designs"][did], rot)
     out = {}
     for rpm in REF_RPMS:
@@ -450,6 +485,9 @@ def main() -> None:
     for k, dd in CUSTOM.items():
         designs[f"custom:{k}"] = dd
         specs[f"custom:{k}"] = design_spec(dd, rr)
+    for k, dd in PRODUCTS.items():
+        designs[k] = dd
+        specs[k] = design_spec(dd, rr)
 
     # the exported spec must reproduce the comparison scripts' rotors (current model, n_crit 3)
     check = {}
@@ -460,6 +498,14 @@ def main() -> None:
         b = bemt.solve(spec_rotor(specs[vid], grid, tabs, ribt, 3.0, DCD, True), 0.0, 5000.0)
         check[vid] = {"T_py": a["T"], "T_spec": b["T"], "P_py": a["P"], "P_spec": b["P"]}
         print(f"  {vid:24s} T {a['T']:.4f} / {b['T']:.4f}  P {a['P']:.3f} / {b['P']:.3f}", flush=True)
+    import product_v2_study as pv  # the study's own builder (direct polars) vs the page's tables
+    pv.SEC = rc.section()
+    for pid, dd in PRODUCTS.items():
+        rot_py, _ = pv.build(dict(dd, thick=None), "current")
+        a = bemt.solve(rot_py, 0.0, 5000.0)
+        b = bemt.solve(spec_rotor(specs[pid], grid, tabs, ribt, 3.0, DCD, True, *bd(dd)), 0.0, 5000.0)
+        check[pid] = {"T_py": a["T"], "T_spec": b["T"], "P_py": a["P"], "P_spec": b["P"]}
+        print(f"  {pid:24s} T {a['T']:.4f} / {b['T']:.4f}  P {a['P']:.3f} / {b['P']:.3f}", flush=True)
     worst = max(max(abs(c["T_spec"] / c["T_py"] - 1), abs(c["P_spec"] / c["P_py"] - 1)) for c in check.values())
     print(f"spec vs comparison-script rotors: worst {worst * 100:.2f} %", flush=True)
 
@@ -489,15 +535,19 @@ def main() -> None:
         "grid": grid,
         "tables": tabs,
         "riblet": {"alpha": r5(RIB_A), "log_re": r5(RIB_LRE), "tables": ribt, "cad": rb.RIB_CAD},
-        "variants": {vid: {"kind": VARIANTS[vid][0], "args": list(VARIANTS[vid][1:]), "stations": specs[vid],
-                           "design": designs[vid]} for vid in VARIANTS},
+        "variants": {**{vid: {"kind": VARIANTS[vid][0], "args": list(VARIANTS[vid][1:]), "stations": specs[vid],
+                              "design": designs[vid]} for vid in VARIANTS},
+                     **{pid: {"kind": "product", "args": [], "stations": specs[pid], "design": designs[pid]}
+                        for pid in PRODUCTS}},
         "custom_ref": {k: {"design": designs[k], "stations": specs[k]} for k in designs if k.startswith("custom:")},
         "features": {"tubercles": {k: {kk: s[kk] for kk in ("A_c", "lam_c")} for k, s in tub.SETTINGS.items()},
                      "tubercle_combo": ns.TUB,
                      "serrations": {k: {kk: s[kk] for kk in ("A_c", "lam_c", "r0", "r1")} for k, s in srr.SETTINGS.items()},
                      "te_mm": TE_MM, "c_ref_mm": srr.C_REF_MM,
                      "serration_dTdP": {k: [s_["dT"], s_["dP"]] for k, s_ in srr.SETTINGS.items()},
-                     "tubercle_settings": list(tub.SETTINGS), "riblet_s": RIB_S},
+                     "tubercle_settings": list(tub.SETTINGS), "riblet_s": RIB_S,
+                     "ser_te": SER_TE, "blades": [2, 3, 4], "dB_range": [-2.0, 4.0],
+                     "spinners": ["flat", "kingfisher"], "products": list(PRODUCTS)},
         "noise": {"freq": noise.FREQ.tolist(), "a_weight": np.round(noise.a_weight(noise.FREQ), 4).tolist(),
                   "observers": OBS, "distance_m": 1.0, **noise_inputs()},
         "check": check,

@@ -1,6 +1,6 @@
 /* Top strip: each design as a blackwall point cloud (crimson-magenta points, additive glow, a little jitter and grain),
-   turning slowly. Style after lucassullivan0219.github.io/codrone/js/blackwall.js (Lucas's own effect); 2D canvas. */
-import { buildBlade, bladePoints } from './blade.js?v=20261209d';
+   turning slowly. Style after lucassullivan0219.github.io/codrone/js/blackwall.js (same author's effect); 2D canvas. */
+import { buildBlade, bladePoints } from './blade.js?v=20261209q';
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches, DEBUG = /[?&]debug/.test(location.search);
 const COLS = [[214, 40, 52], [232, 48, 112], [255, 120, 150]]; // crimson, magenta (hue 330-345), hot core
@@ -11,7 +11,7 @@ export function createCards(host, lab, designs, onPick) {
     btn.className = 'card'; btn.type = 'button'; btn.dataset.id = d.id; btn.setAttribute('aria-pressed', 'false');
     btn.setAttribute('aria-label', d.name);
     btn.innerHTML = `<canvas></canvas><span></span><kbd>${i + 1}</kbd>`;
-    btn.querySelector('span').textContent = d.name;
+    btn.querySelector('span').textContent = d.card || d.name; // d.card: optional short label with a line break
     btn.addEventListener('click', () => onPick(d.id));
     host.appendChild(btn);
     return { d, btn, cv: btn.querySelector('canvas'), pts: [], phase: i * 0.9 };
@@ -23,13 +23,19 @@ export function createCards(host, lab, designs, onPick) {
     const it = items.find(x => x.d.id === id);
     if (!it) return;
     const all = bladePoints(buildBlade(lab, vid)), hot = all.filter(p => p[3] > 1), rest = all.filter(p => p[3] <= 1);
-    const keepHot = hot.length > MAXP / 3 ? hot.filter((_, i) => i % Math.ceil(hot.length / (MAXP / 3)) === 0) : hot;
-    const n = Math.max(1, Math.ceil(rest.length / (MAXP - keepHot.length)));
-    it.pts = rest.filter((_, i) => i % n === 0).concat(keepHot);
+    // thin out by a hash, not every n-th point: the point lists alternate between blades, so a fixed stride could keep one blade only
+    const keepHot = hot.length > MAXP / 3 ? hot.filter((_, i) => rnd(i * 13 + 5) < (MAXP / 3) / hot.length) : hot;
+    const fr = Math.min(1, (MAXP - keepHot.length) / Math.max(1, rest.length));
+    it.pts = rest.filter((_, i) => fr >= 1 || rnd(i * 17 + 3) < fr).concat(keepHot);
     it.ci = new Uint8Array(it.pts.length).map((_, i) => it.pts[i][3] === 0 ? 3 : it.pts[i][3] > 1 ? 2 : rnd(i) > 0.85 ? 1 : 0);
     it.sx = new Float32Array(it.pts.length); it.sy = new Float32Array(it.pts.length); it.bk = new Uint8Array(it.pts.length);
   }
-  function select(id) { items.forEach(it => it.btn.setAttribute('aria-pressed', String(it.d.id === id))); }
+  function select(id) {
+    items.forEach(it => it.btn.setAttribute('aria-pressed', String(it.d.id === id)));
+    const b = items.find(it => it.d.id === id); // phone: the strip scrolls sideways; keep the chosen card in view
+    if (b && host.scrollWidth > host.clientWidth) { const l = b.btn.offsetLeft - host.offsetLeft, w = b.btn.offsetWidth;
+      if (l < host.scrollLeft || l + w > host.scrollLeft + host.clientWidth) host.scrollLeft = l - (host.clientWidth - w) / 2; }
+  }
   const STY = []; // [colour][depth bucket] -> fillStyle, computed once
   for (let c = 0; c < 3; c++) { STY.push([]); for (let k = 0; k < NB; k++) { const dep = (k + 0.5) / NB, al = (0.18 + 0.5 * dep) * (c === 2 ? 1 : 0.8);
     STY[c].push(`rgba(${COLS[c][0]},${COLS[c][1]},${COLS[c][2]},${al.toFixed(3)})`); } }

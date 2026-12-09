@@ -51,10 +51,17 @@
     for (var r in R.tables) this.ribs[r] = new Grid2(R.alpha, R.log_re, R.tables[r]);
   }
 
-  /* opts: {nCrit: 3|9, dcd, snel, tipLoss, dBeta (deg), stations: n or 0 (= the exported 40)} */
+  /* vid: variant id in lab.variants, or station specs (LabDesign.stationSpec; may carry .B and .dB).
+     opts: {nCrit: 3|9, dcd, snel, tipLoss, dBeta (deg, user pitch offset), stations: n or 0 (= the exported 40),
+            design: {B, dB} (optional; else the variant's design or the specs' .B / .dB), B (overrides all)}.
+     Blades B (default lab.rotor.blades = 2) set the Prandtl loss and solidity; twist = beta + dBeta + design dB. */
   Model.prototype.build = function (vid, o) {
     var lab = this.lab, ro = lab.rotor, specs = Array.isArray(vid) ? vid : (lab.variants[vid] || {}).stations;
     if (!specs) throw new Error('unknown variant ' + vid);
+    o = o || {};
+    var des = o.design || (Array.isArray(vid) ? { B: vid.B, dB: vid.dB } : lab.variants[vid].design) || {};
+    var nB = +(o.B || des.B || ro.blades);
+    if ([2, 3, 4].indexOf(nB) < 0) throw new Error('blades must be 2, 3 or 4: ' + nB);
     var nc = o.nCrit || 3, self = this;
     var st = specs.map(function (s) {
       var t = self.tables[s[0] + '@' + nc];
@@ -74,8 +81,8 @@
       }
       rr = nr; cc = nc2; bb = nb; st = ns;
     }
-    var dB = o.dBeta || 0;
-    return { R: ro.radius, B: ro.blades, hub: ro.hub_r_over_R, rr: rr, cr: cc,
+    var dB = (o.dBeta || 0) + (+des.dB || 0);
+    return { R: ro.radius, B: nB, dB: dB, hub: ro.hub_r_over_R, rr: rr, cr: cc,
              beta: bb.map(function (b) { return b + dB; }), st: st,
              dcd: o.dcd == null ? lab.defaults.dcd : o.dcd, snel: o.snel !== false,
              cap: lab.defaults.snel_cap, tipLoss: o.tipLoss !== false, rho: ro.rho, nu: ro.nu };

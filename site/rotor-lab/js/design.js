@@ -3,7 +3,10 @@
      design = { tub: {set, r0, r1} | null,              tubercle setting (A2L7.5, A4L15, A4L7.5) on r0 <= r/R <= r1
                 ser: {set, te, r0, r1, k0, k1} | null,  serration (L18, STE1, STE2), TE thickness, range; the serration
                                                         factors k_l, k_d are computed on k0..k1 (sim/serrations.py)
-                rib: {s, r0, r1} | null }               riblet spacing (um) on the suction side, x/c 0.40-0.85
+                rib: {s, r0, r1} | null,                riblet spacing (um) on the suction side, x/c 0.40-0.85
+                B: 2 | 3 | 4,                           blades (optional, default 2): Prandtl loss, solidity, BPF
+                dB: deg,                                pitch offset added to every station's twist (optional, default 0)
+                spinner: 'flat' | 'kingfisher' }        hub shape (optional, default 'flat'); shape only, NOT in BEMT or noise
    Same rules as design_spec / design_stations in sim/export_lab_data.py (checked by sim/test_lab_bemt.mjs).
    Features may overlap at the same radius (fusion): tubercle polar on the (thickened) serration airfoil, times the
    serration factors, plus the riblet dCd. The effects are assumed independent: no measurement of the combination
@@ -43,11 +46,18 @@
 
   function inR(f, r) { return !!f && f.r0 <= r && r <= f.r1; }
 
-  /* per station [table, k_l, k_d, riblet key | null, riblet scale] on the stations rr (r/R) */
+  var BLADES = [2, 3, 4], DB_MIN = -2, DB_MAX = 4, SPINNERS = ['flat', 'kingfisher'];
+  function blades(d) { return d && BLADES.indexOf(+d.B) >= 0 ? +d.B : 2; }
+  function pitch(d) { return d && isFinite(+d.dB) ? Math.min(DB_MAX, Math.max(DB_MIN, +d.dB)) : 0; }
+  function spinner(d) { return d && SPINNERS.indexOf(d.spinner) >= 0 ? d.spinner : 'flat'; }
+
+  /* per station [table, k_l, k_d, riblet key | null, riblet scale] on the stations rr (r/R).
+     The returned array also carries .B and .dB (blades, pitch offset), so LabBEMT.Model.build(stationSpec(...), o)
+     uses the design's blade count and pitch without extra options. */
   function stationSpec(lab, d, rr) {
     var T = d.tub, S = d.ser, Rb = d.rib, k = [1, 1];
     if (S) k = serrK(lab, S.set, S.k0, S.k1);
-    return rr.map(function (r, i) {
+    var rows = rr.map(function (r, i) {
       var hasT = inR(T, r), hasS = inR(S, r), t = hasS ? lab.features.te_mm[S.te] : null, name;
       if (hasS && t != null) name = hasT ? 'tubthick/' + T.set + '/' + S.set + '/' + g(t) : 'thick/' + S.set + '/' + g(t);
       else name = hasT ? 'tub/' + T.set : 'base';
@@ -55,6 +65,8 @@
       if (inR(Rb, r)) { row[3] = g(Rb.s) + '/' + i; row[4] = ribScale(lab, hasS ? S : null); }
       return row;
     });
+    rows.B = blades(d); rows.dB = pitch(d);
+    return rows;
   }
 
   /* acoustic stations (noise.Station): TE thickness h (m), TE angle psi (deg), serration half length and wavelength (m) */
@@ -73,18 +85,26 @@
   function preset(lab, vid) { return lab.variants[vid].design; }
   function clone(d) { return JSON.parse(JSON.stringify(d)); }
 
-  /* URL hash part: t:A2L7.5:0.15:0.35|s:L18:0.4mm:0.35:0.95|r:300:0.45:0.95 ("-" = feature off) */
+  /* URL hash part: [b:3|db:2|sp:kingfisher|]t:A2L7.5:0.15:0.35|s:L18:0.4mm:0.35:0.95|r:300:0.45:0.95
+     ("-" = feature off). b / db / sp are written only when they differ from 2 / 0 / flat, so 2-blade designs keep
+     their old hash; old hashes decode to B 2, dB 0, spinner flat. */
   function encode(d) {
-    var f = function (x) { return (+x).toFixed(2).replace(/0$/, ''); };
-    return [d.tub ? 't:' + d.tub.set + ':' + f(d.tub.r0) + ':' + f(d.tub.r1) : 't-',
+    var f = function (x) { return (+x).toFixed(2).replace(/0$/, ''); }, head = [];
+    if (blades(d) !== 2) head.push('b:' + blades(d));
+    if (pitch(d) !== 0) head.push('db:' + g(Math.round(pitch(d) * 100) / 100));
+    if (spinner(d) !== 'flat') head.push('sp:' + spinner(d));
+    return head.concat([d.tub ? 't:' + d.tub.set + ':' + f(d.tub.r0) + ':' + f(d.tub.r1) : 't-',
             d.ser ? 's:' + d.ser.set + ':' + d.ser.te + ':' + f(d.ser.r0) + ':' + f(d.ser.r1) : 's-',
-            d.rib ? 'r:' + g(d.rib.s) + ':' + f(d.rib.r0) + ':' + f(d.rib.r1) : 'r-'].join('|');
+            d.rib ? 'r:' + g(d.rib.s) + ':' + f(d.rib.r0) + ':' + f(d.rib.r1) : 'r-']).join('|');
   }
   function decode(lab, str) { // custom designs use the serration's own (literature) span for k_l, k_d
-    var d = { tub: null, ser: null, rib: null }, F = lab.features;
+    var d = { tub: null, ser: null, rib: null, B: 2, dB: 0, spinner: 'flat' }, F = lab.features;
     try {
       str.split('|').forEach(function (p) {
         var a = p.split(':');
+        if (a[0] === 'b') d.B = blades({ B: +a[1] });
+        if (a[0] === 'db') d.dB = pitch({ dB: +a[1] });
+        if (a[0] === 'sp') d.spinner = spinner({ spinner: a[1] });
         if (a[0] === 't' && F.tubercles[a[1]]) d.tub = { set: a[1], r0: +a[2], r1: +a[3] };
         if (a[0] === 's' && F.serrations[a[1]] && a[2] in F.te_mm) { var s = F.serrations[a[1]];
           d.ser = { set: a[1], te: a[2], r0: +a[3], r1: +a[4], k0: s.r0, k1: s.r1 }; }
@@ -95,6 +115,7 @@
   }
 
   var api = { stationSpec: stationSpec, stations: stations, serrK: serrK, ribScale: ribScale, preset: preset,
-              clone: clone, encode: encode, decode: decode };
+              clone: clone, encode: encode, decode: decode, blades: blades, pitch: pitch, spinner: spinner,
+              BLADES: BLADES, DB_RANGE: [DB_MIN, DB_MAX], SPINNERS: SPINNERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabDesign = api;
 })(typeof window !== 'undefined' ? window : this);
