@@ -32,6 +32,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 進氣紊流 u′、前緣噪音、瘤突為何不降噪（敏感度） | BIO-20261210-0428, BIO-20261210-0036 |
 | 鯊魚皮溝槽、riblet、s+、層流、摩擦阻力、溝槽列印 | BIO-20261130-1936, BIO-20261130-1935, BIO-20261130-2003 |
 | 三合一槳（瘤突＋鋸齒＋溝槽）、溝槽 3D 模型 | BIO-20261130-2003, BIO-20261130-1405 |
+| 互動實驗室 rotor-lab：版面、設計命名、左右對照、全組合排行的篩選與紊流情境 | BIO-20261210-1452, BIO-20261209-0217, BIO-20261209-0301 |
 | 翠鳥 500 系新幹線、−70% / −30% 出處 | BIO-20261130-1937 |
 | 期末繳交、營運計畫書、宣傳單張、評分、報告長度、課程講義 | BIO-20261203-1806, BIO-20261203-1805, BIO-20261203-1807 |
 
@@ -93,3 +94,4 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261210-0036 | 2026-12-10 | source | valid | Leading-edge serration (tubercle) noise literature: Narayanan 2015 read in full; reduction needs inflow turbulence and f > U/4h — 9/7 dB in 2.5 % grid turbulence, Λ 6 mm; V2 tubercles f0 about 7-24 kHz | tubercles, leading-edge-serrations, turbulence, interaction-noise |
 | BIO-20261210-0052 | 2026-12-10 | result | superseded-by BIO-20261210-0428 | LE turbulence-interaction noise sensitivity — Amiet 1975 + von Karman (Tu 0.5-5 %, Lambda 1-20 mm) + Chaitanya 2017 tubercle reduction, off by default: at Tu >= 0.5 % LE noise is 9-12 dB above the clean total, V2 root tubercles 0.00-0.01 dB, 3B+2 deg benefit shrinks from 6.6 to 2.4-3.6 dB | noise, leading-edge, turbulence, tubercles, sensitivity |
 | BIO-20261210-0428 | 2026-12-10 | correction | valid | Noise-model audit fix: Amiet H cap 2.6 removes the separation artifact — V2 thin −3.84 dB(A) (was −6.88), half from bionic features (−1.79), V2 0.4 mm bluntness range −3.8…+1.9, sweep rank 85/601, LE u′ in m/s | noise, amiet, product-v2, sweep, correction |
+| BIO-20261210-1452 | 2026-12-10 | decision | valid | Rotor lab redesign: generated design names, no card strip, left editor, always-open ranking with scenarios, side-by-side views — ranking adds u′ 0.05–0.3 m/s columns; rounded serration spans snap back so ranking and page agree | rotor-lab, layout, naming, ranking, turbulence |

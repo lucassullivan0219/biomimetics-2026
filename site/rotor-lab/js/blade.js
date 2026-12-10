@@ -186,25 +186,7 @@ export function bladeMesh(blade) {
   return { positions: new Float32Array(pos), indices: idx };
 }
 
-/* Point cloud for the blackwall cards: ring points of all B blades (every station), hub ring points flagged 0,
-   the kingfisher nose cone (if any) as rings of grey points. */
 export const HUB = { r: 7 / 63.5, h: 9 / 63.5 }, CONE_H = 14 / 63.5;
-export function bladePoints(blade, hub = HUB) {
-  const pts = [], B = blade.B || 2, rot = [];
-  for (let k = 0; k < B; k++) { const a = k * 2 * Math.PI / B; rot.push([Math.cos(a), Math.sin(a)]); } // three.js rotation.y
-  const put = (p, w, dy = 0) => { for (const [c, s] of rot) pts.push([p[0] * c + p[2] * s, p[1] + dy, -p[0] * s + p[2] * c, w]); };
-  for (const { ring } of blade.rings) for (let i = 0; i < ring.length; i += 2) put(ring[i], 1);
-  for (const seg of blade.lines) for (const p of seg) put(p, 1.4, 0.002);
-  for (let k = 0; k < 48; k++) for (const y of [-hub.h / 2, 0, hub.h / 2]) {
-    const a = k / 48 * 2 * Math.PI;
-    pts.push([hub.r * Math.cos(a), y, hub.r * Math.sin(a), 0]);
-  }
-  if (blade.spinner === 'kingfisher') for (const [rq, y] of coneProfile(hub).filter((_, i) => i % 3 === 1)) {
-    const n = Math.max(6, Math.round(48 * rq / hub.r));
-    for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI; pts.push([rq * Math.cos(a), y, rq * Math.sin(a), 0]); }
-  }
-  return pts;
-}
 
 /* Kingfisher nose cone (concept only): lathe profile [[radius, y]] from the hub top (radius = hub) to a rounded tip,
    CONE_H tall: slender ogive r = r_hub (1 - t)^0.75 that ends in a small sphere-like cap. */

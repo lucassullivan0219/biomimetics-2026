@@ -1,64 +1,150 @@
-/* Ranking of every design combination (data/sweep.json, written by sim/sweep_lab_combos.mjs with the same JS models
-   as this page): each design trimmed to the baseline's thrust at 5000 RPM, noise 45 deg below at 1 m.
-   Opens from the header button #rk-btn; a row's 「看這組」 loads it in the triple card (custom) at equal thrust. */
+/* Right column: ranking of every design combination (data/sweep.json, written by sim/sweep_lab_combos.mjs with the same
+   JS models as this page): each design trimmed to the baseline's thrust at 5000 RPM, noise 45 deg below at 1 m.
+   Always open. Checkbox filters (blades, pitch, TE, each feature, validated RPM range) and scenario switches (comparison,
+   noise model, inflow turbulence u' at Lambda 5 mm, bluntness scenario, BEMT model). The noise model, u' and BEMT model
+   follow the left column (app.js calls setCurrent after every recompute); switching them here clicks the left column's
+   buttons, so both stay the same. A row click loads that design (onPick(hash)). */
 (function () {
   'use strict';
-  var btn = document.getElementById('rk-btn'), dlg = document.getElementById('rk');
-  if (!btn || !dlg) return;
-  var data = null, S = { b: 'all', te: 'all', sort: 'd_thin', n: 30 };
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var sg = function (x, d) { return x == null || !isFinite(x) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d); };
-  var TE = { thin: '薄', '0.4mm': '0.4 mm' };
-  var SORT = { d_thin: ['對薄尾緣原槳', 1], d_same: ['對同厚度原槳', 1], d_feat: ['仿生淨效果', 1], P: ['功率', 1] };
+  var TE = { thin: '薄尾緣', '0.4mm': '0.4 mm 尾緣' };
+  var TU = ['0', '0.05', '0.1', '0.2', '0.3'], TK = { '0.05': '005', '0.1': '01', '0.2': '02', '0.3': '03' };
+  var CMP = [['d_thin', '對薄尾緣原槳'], ['d_same', '對同厚度原槳'], ['d_feat', '仿生淨效果'], ['P', '同推力功率']];
+  var BL = [['lo', '樂觀'], ['0', '0 dB'], ['hi', '保守']];
+  var data = null, I = {}, host = null, onPick = null, cur = null, lastCur = null;
+  var S = { cmp: 'd_thin', noise: 'amiet', tu: '0', blunt: '0', bemt: 'current', lam: '5', bemtLeft: 'current' };
+  var FIL = { B: { 2: 1, 3: 1, 4: 1 }, dB: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }, te: { thin: 1, '0.4mm': 1 },
+              tub: { no: 1, root: 1, full: 1 }, ser: { no: 1, L18: 1, STE1: 1, STE2: 1 }, rib: { no: 1, yes: 1 }, val: 0 };
 
+  function cat(r) { // filter categories of a row
+    var t = r[I.tub], s = r[I.ser];
+    return { tub: t === '—' ? 'no' : /根部/.test(t) ? 'root' : 'full', ser: s === '—' ? 'no' : /STE1/.test(s) ? 'STE1' : s,
+             rib: r[I.rib] === '—' ? 'no' : 'yes' };
+  }
+  function nameOf(r) {
+    if (r[I.preset]) return '<b>V2</b> 最終設計（' + (r[I.te] === 'thin' ? '薄尾緣' : '0.4 mm 列印版') + '）';
+    var c = cat(r), f = [], sp = /s:[^:]+:[^:]+:([\d.]+):([\d.]+)/.exec(r[I.hash]);
+    if (c.tub !== 'no') f.push(c.tub === 'root' ? '瘤突 A2 λ7.5 根部' : '瘤突 ' + r[I.tub].replace(' 全展長', '').replace('A2L', 'A2 λ').replace('A4L', 'A4 λ') + ' 全展長');
+    if (c.ser !== 'no') f.push(r[I.ser] + ' 鋸齒' + (sp ? ' r/R ' + (+sp[1]).toFixed(2) + '–' + (+sp[2]).toFixed(2) : ''));
+    if (c.rib !== 'no') f.push('溝槽');
+    return r[I.B] + ' 葉 ' + (r[I.dB] ? '+' + r[I.dB] : '0') + '° · ' + (f.join('＋') || '無仿生構造') + (c.ser !== 'no' ? ' · ' + TE[r[I.te]] : '');
+  }
+  // which column answers the chosen scenario; null + reason when the sweep has no such column
+  function column() {
+    if (S.cmp === 'P') return S.bemt === 'raw' ? { k: 'u_P' } : { k: 'P' };
+    if (S.noise === 'bpm') {
+      if (S.tu !== '0' || S.bemt === 'raw') return { why: 'BPM 只算了乾淨進氣、目前 BEMT 模型' };
+      if (S.cmp === 'd_same') return { why: 'BPM 沒有算「對同厚度原槳」' };
+      return { k: S.cmp === 'd_thin' ? 'bpm_thin' : 'bpm_feat' };
+    }
+    if (S.tu !== '0') {
+      if (S.bemt === 'raw') return { why: '進氣紊流情境只用目前 BEMT 模型算' };
+      if (S.cmp === 'd_same') return { why: '進氣紊流情境沒有算「對同厚度原槳」' };
+      return { k: (S.cmp === 'd_thin' ? 't' : 'tf') + TK[S.tu] };
+    }
+    if (S.bemt === 'raw') return S.cmp === 'd_feat' ? { why: '原始 BEMT 模型沒有算「仿生淨效果」' } : { k: S.cmp === 'd_thin' ? 'u_thin' : 'u_same' };
+    return { k: S.cmp, blunt: S.cmp === 'd_thin' && S.blunt !== '0' };
+  }
+  function val(r, col) {
+    if (col.blunt && r[I.b_lo] != null) return r[S.blunt === 'lo' ? I.b_lo : I.b_hi];
+    var v = r[I[col.k]];
+    return col.k === 'd_same' && r[I.te] === 'thin' ? r[I.d_thin] : v; // thin TE: the same-TE baseline is the thin one
+  }
   function seg(k, opts) {
     return '<span class="rk-seg" data-k="' + k + '">' + opts.map(function (o) {
       return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (S[k] === o[0]) + '">' + o[1] + '</button>';
     }).join('') + '</span>';
   }
-  function render() {
-    var c = data.cols, I = {}; c.forEach(function (n, i) { I[n] = i; });
+  function boxes(k, label, opts) {
+    return '<div class="row"><b>' + label + '</b>' + opts.map(function (o) {
+      return '<label><input type="checkbox" data-f="' + k + '" data-v="' + o[0] + '"' + (FIL[k][o[0]] ? ' checked' : '') + '>' + o[1] + '</label>';
+    }).join('') + '</div>';
+  }
+  function controls() {
+    return '<div class="rkf">' +
+      '<div class="row"><b>比較</b>' + seg('cmp', CMP) + '</div>' +
+      '<div class="row"><b>情境</b>' + seg('noise', [['amiet', 'Amiet'], ['bpm', 'BPM']]) + seg('bemt', [['current', '目前 BEMT'], ['raw', '原始 BEMT']]) + '</div>' +
+      '<div class="row"><b>紊流 u′</b>' + seg('tu', TU.map(function (u) { return [u, u === '0' ? '無' : u]; })) + '</div>' +
+      '<div class="row"><b>鈍尾緣</b>' + seg('blunt', BL) + '</div>' +
+      boxes('B', '葉數', [['2', '2'], ['3', '3'], ['4', '4']]) +
+      boxes('dB', '槳距', [['0', '0°'], ['1', '+1'], ['2', '+2'], ['3', '+3'], ['4', '+4']]) +
+      boxes('te', '尾緣', [['thin', '薄'], ['0.4mm', '0.4 mm']]) +
+      boxes('tub', '瘤突', [['no', '無'], ['root', '根部 A2 λ7.5'], ['full', '全展長（3 種）']]) +
+      boxes('ser', '鋸齒', [['no', '無'], ['L18', 'L18'], ['STE1', 'STE1'], ['STE2', 'STE2']]) +
+      boxes('rib', '溝槽', [['no', '無'], ['yes', '有']]) +
+      '<div class="row"><label><input type="checkbox" data-f="val"' + (FIL.val ? ' checked' : '') + '>只看同推力轉速 ≥ 5000 RPM（噪音模型驗證範圍）</label></div></div>' +
+      '<p class="rk-n" id="rk-n"></p><div class="rk-w" id="rk-w"></div>';
+  }
+  function keyOf(r) { return r[I.preset] ? 'preset:' + r[I.preset] : r[I.hash]; }
+  function render(scroll) {
+    if (!data) return;
+    var col = column(), w = host.querySelector('#rk-w'), n = host.querySelector('#rk-n');
+    var notes = [];
+    if (S.tu !== '0' && S.lam !== '5') notes.push('<b>排行用 Λ 5 mm</b>（左欄是 Λ ' + esc(S.lam) + ' mm）');
+    if (S.bemtLeft === 'custom') notes.push('<b>左欄 BEMT 是自訂</b>，排行只有目前／原始兩種模型');
+    var scen = (S.noise === 'bpm' ? 'BPM' : 'Amiet') + (S.tu !== '0' ? '、u′ ' + S.tu + ' m/s（Λ 5 mm）' : '、乾淨進氣') + (S.bemt === 'raw' ? '、原始 BEMT' : '') + (col.blunt ? '、鈍尾緣' + (S.blunt === 'lo' ? '樂觀' : '保守') : '');
+    if (S.blunt !== '0' && !col.blunt) notes.push('鈍尾緣情境只用在「對薄尾緣原槳、Amiet、乾淨進氣、目前 BEMT」');
+    if (col.blunt) notes.push('鈍尾緣情境只改排行；中間結果用 0 dB 情境，三個情境的範圍在判定區');
+    if (!col.k) { n.innerHTML = notes.concat('這個情境沒有預先算好的資料：' + col.why + '。').join('；'); w.innerHTML = ''; return; }
     var rows = data.rows.filter(function (r) {
-      return (S.b === 'all' || r[I.B] === +S.b) && (S.te === 'all' || r[I.te] === S.te);
+      var c = cat(r);
+      return FIL.B[r[I.B]] && FIL.dB[r[I.dB]] && FIL.te[r[I.te]] && FIL.tub[c.tub] && FIL.ser[c.ser] && FIL.rib[c.rib] && (!FIL.val || r[I.rpm] >= 5000);
+    }).map(function (r) { return [r, val(r, col)]; }).filter(function (x) { return x[1] != null && isFinite(x[1]); });
+    rows.sort(function (a, b) { return a[1] - b[1]; });
+    var pos = -1; rows.forEach(function (x, i) { if (keyOf(x[0]) === cur) pos = i; });
+    var head = CMP.filter(function (c) { return c[0] === S.cmp; })[0][1];
+    var neg = { d_thin: '負數＝比薄尾緣 2 葉原槳安靜', d_same: '負數＝比同樣尾緣厚度的 2 葉原槳安靜', d_feat: '負數＝比同葉數、同槳距、同尾緣、沒有仿生構造的槳安靜', P: '負數＝比原槳省電' }[S.cmp];
+    n.innerHTML = notes.concat('情境：' + scen + '。' + rows.length + ' 組' + (pos >= 0 ? '，<b>本設計第 ' + (pos + 1) + ' 名</b>' : '，目前設計不在預先算好的組合裡（範圍或設定不同），或被篩掉了') +
+      '。' + neg + '；⚠＝轉速低於驗證範圍。全部是模擬、只看相對差值。').join('；');
+    w.innerHTML = '<table class="rk-t"><thead><tr><th>#</th><th class="f">設計</th><th title="' + head + '">' + {d_thin: '對薄尾緣', d_same: '對同厚度', d_feat: '仿生淨', P: '功率'}[S.cmp] + '</th>' + (S.cmp === 'P' ? '' : '<th>功率</th>') + '<th title="同推力轉速">RPM</th></tr></thead><tbody>' +
+      rows.map(function (x, i) {
+        var r = x[0], h = r[I.preset] ? (r[I.preset] === 'product_v2_thin' ? 'v2' : 'v2-print') : 'd=' + encodeURIComponent(r[I.hash]);
+        var warn = r[I.rpm] < 5000, k = keyOf(r);
+        return '<tr data-h="' + esc(h) + '" class="' + (r[I.preset] ? 'v2 ' : '') + (k === cur ? 'cur' : '') + '"><td>' + (i + 1) + '</td><td class="f">' + nameOf(r) + '</td><td class="k">' + sg(x[1], S.cmp === 'P' ? 1 : 2) + (S.cmp === 'P' ? '%' : '') +
+          '</td>' + (S.cmp === 'P' ? '' : '<td>' + sg(r[I[S.bemt === 'raw' ? 'u_P' : 'P']], 1) + '%</td>') + '<td' + (warn ? ' class="w" title="同推力轉速低於噪音模型驗證過的 5000–7000 RPM，實際降幅可能較小"' : '') + '>' + r[I.rpm] + (warn ? '⚠' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    if (scroll) { var t = w.querySelector('tr.cur'); if (t) w.scrollTop = Math.max(0, t.offsetTop - w.clientHeight / 2); }
+  }
+  function leftClick(k, v) { var b = document.querySelector('aside.l .seg[data-k="' + k + '"] button[data-v="' + v + '"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
+  function init(el, pick) {
+    host = el; onPick = pick;
+    fetch('data/sweep.json?v=20261211b').then(function (r) { return r.json(); }).then(function (j) {
+      data = j; j.cols.forEach(function (c, i) { I[c] = i; }); host.innerHTML = controls(); render(true);
+    }).catch(function () { host.textContent = '排行資料載入失敗。'; });
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest('.rk-seg button');
+      if (b) {
+        var k = b.parentNode.getAttribute('data-k'), v = b.getAttribute('data-v');
+        S[k] = v; host.querySelectorAll('.rk-seg[data-k="' + k + '"] button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        if (k === 'noise') leftClick('noise', v);
+        if (k === 'tu') leftClick('tu', v);
+        if (k === 'bemt') leftClick('preset', v);
+        render(true); return;
+      }
+      var tr = e.target.closest('tr[data-h]');
+      if (tr && onPick) onPick(tr.getAttribute('data-h'));
     });
-    var key = I[S.sort];
-    rows.sort(function (a, b) { return a[key] - b[key]; });
-    var v2 = rows.map(function (r, i) { return [r, i]; }).filter(function (x) { return x[0][I.preset]; });
-    var top = rows.slice(0, S.n).map(function (r, i) { return [r, i]; });
-    v2.forEach(function (x) { if (x[1] >= S.n) top.push(x); });
-    var tr = function (x) {
-      var r = x[0], hashOf = function (r) { return r[I.preset] ? (r[I.preset] === 'product_v2_thin' ? 'v2' : 'v2-print') : 'triple=' + encodeURIComponent(r[I.hash]); }, warn = r[I.rpm] < 5000 ? ' class="w" title="同推力轉速低於噪音模型驗證過的 5000–7000 RPM，實際降幅可能較小"' : '';
-      var feat = [r[I.tub] !== '—' ? '瘤突 ' + r[I.tub] : '', r[I.ser] !== '—' ? '鋸齒 ' + r[I.ser] : '', r[I.rib] !== '—' ? '溝槽' : ''].filter(Boolean).join('＋') || '無仿生構造';
-      return '<tr' + (r[I.preset] ? ' class="v2"' : '') + '><td>' + (x[1] + 1) + '</td><td>' + r[I.B] + '</td><td>' + (r[I.dB] ? '+' + r[I.dB] + '°' : '0°') + '</td><td class="f">' +
-        (r[I.preset] ? '<b>V2</b> ' : '') + esc(feat) + '</td><td>' + TE[r[I.te]] + '</td><td' + warn + '>' + r[I.rpm] + (warn ? ' ⚠' : '') + '</td><td>' + sg(r[I.P], 1) + '%</td><td class="k">' +
-        sg(r[I.d_thin], 2) + (r[I.b_lo] != null ? '<br><small>' + sg(r[I.b_lo], 1) + '～' + sg(r[I.b_hi], 1) + '</small>' : '') + '</td><td>' + (r[I.te] === 'thin' ? '同左' : sg(r[I.d_same], 2)) + '</td><td>' + sg(r[I.d_feat], 2) + '</td><td>' + sg(r[I.bpm_thin], 2) + '</td><td>' + sg(r[I.u_thin], 2) + '</td><td><a href="#' + esc(hashOf(r)) + '" data-h="' + esc(hashOf(r)) + '">看這組</a></td></tr>';
-    };
-    document.getElementById('rk-b').innerHTML =
-      '<div class="rk-ctl">' + seg('b', [['all', '全部葉數'], ['2', '2 葉'], ['3', '3 葉'], ['4', '4 葉']]) + seg('te', [['all', '全部尾緣'], ['thin', '薄尾緣（量產）'], ['0.4mm', '0.4 mm（列印）']]) +
-      seg('sort', [['d_thin', '依對薄尾緣原槳排序'], ['d_same', '依對同厚度原槳排序'], ['d_feat', '依仿生淨效果排序'], ['P', '依功率排序']]) + '</div>' +
-      '<p class="rk-n">共 ' + rows.length + ' 組，列出前 ' + Math.min(S.n, rows.length) + ' 名' + (v2.some(function (x) { return x[1] >= S.n; }) ? '，另加 V2 的名次' : '') + '。數字是 dB(A)，負數＝比原槳安靜；0.4 mm 有鋸齒的列，下方小字是鈍尾緣三情境（−10／0／+2.5 dB）的範圍，未實測。只看相對差值，絕對音量不可信。</p>' +
-      '<div class="rk-w"><table class="rk-t"><thead><tr><th>名次</th><th>葉數</th><th>槳距</th><th>仿生構造</th><th>尾緣</th><th title="和 2 葉原槳在 5000 RPM 推力相同時的轉速">同推力轉速</th><th>功率</th><th>對薄尾緣原槳</th><th title="和尾緣一樣厚、但沒有仿生構造的 2 葉原槳比">對同厚度原槳</th><th title="和同葉數、同槳距、同尾緣厚度、沒有仿生構造的槳比：只看仿生構造本身">仿生淨效果</th><th title="第二條噪音模型（BPM、同一套邊界層），對薄尾緣原槳">BPM 對照</th><th title="BEMT 不做阻力修正（ΔCd 0）的版本，對薄尾緣原槳">原始模型</th><th></th></tr></thead><tbody>' +
-      top.map(tr).join('') + '</tbody></table></div>';
+    host.addEventListener('change', function (e) {
+      var x = e.target.closest('input[data-f]'); if (!x) return;
+      var f = x.getAttribute('data-f');
+      if (f === 'val') FIL.val = x.checked ? 1 : 0; else FIL[f][x.getAttribute('data-v')] = x.checked ? 1 : 0;
+      render(true);
+    });
+    return api;
   }
-  function load() {
-    if (data) { render(); return; }
-    document.getElementById('rk-b').textContent = '載入中…';
-    fetch('data/sweep.json?v=20261211a').then(function (r) { return r.json(); }).then(function (j) { data = j; render(); })
-      .catch(function () { document.getElementById('rk-b').textContent = '排行資料載入失敗。'; });
+  // after every recompute: the current design's key and the left column's scenario
+  function setCurrent(key, ctx) {
+    var ch = key !== lastCur; cur = lastCur = key;
+    var s0 = S.noise + S.tu + S.bemt + S.lam + S.bemtLeft;
+    S.noise = ctx.noise; S.tu = TU.indexOf(String(ctx.tu)) >= 0 ? String(ctx.tu) : S.tu; S.lam = String(ctx.lam);
+    S.bemtLeft = ctx.bemt; if (ctx.bemt === 'current' || ctx.bemt === 'raw') S.bemt = ctx.bemt;
+    var sc = s0 !== S.noise + S.tu + S.bemt + S.lam + S.bemtLeft;
+    if (!data) return;
+    if (sc) host.querySelectorAll('.rk-seg').forEach(function (g) { var k = g.getAttribute('data-k');
+      g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(S[k] === x.getAttribute('data-v'))); }); });
+    if (ch || sc) render(true);
   }
-  btn.addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); load(); });
-  document.getElementById('rk-x').addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); });
-  dlg.addEventListener('click', function (e) {
-    var b = e.target.closest('.rk-seg button');
-    if (b) { S[b.parentNode.getAttribute('data-k')] = b.getAttribute('data-v'); render(); return; }
-    var a = e.target.closest('a[data-h]');
-    if (a) {
-      e.preventDefault();
-      var m = document.querySelector('.seg[data-k="mode"] button[data-v="thrust"]');
-      if (m && m.getAttribute('aria-pressed') !== 'true') m.click();
-      location.hash = a.getAttribute('data-h');
-      dlg.close ? dlg.close() : dlg.removeAttribute('open');
-    }
-    if (e.target === dlg) dlg.close();
-  });
+  var api = { init: init, setCurrent: setCurrent };
+  window.LabRank = api;
 })();
