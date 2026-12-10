@@ -12,7 +12,8 @@
   var TU = ['0', '0.05', '0.1', '0.2', '0.3'], TK = { '0.05': '005', '0.1': '01', '0.2': '02', '0.3': '03' };
   var CMP = [['d_thin', '對薄尾緣原槳'], ['d_same', '對同厚度原槳'], ['d_feat', '仿生淨效果'], ['P', '同推力功率']];
   var BL = [['lo', '樂觀'], ['0', '0 dB'], ['hi', '保守']];
-  var data = null, I = {}, host = null, onPick = null, cur = null, lastCur = null;
+  var data = null, I = {}, host = null, onPick = null, cur = null, lastCur = null, OFF = false;
+  function rpmOf(r) { return r[I[S.bemt === 'raw' ? 'u_rpm' : 'rpm']]; } // equal-thrust RPM of the BEMT model shown
   var S = { cmp: 'd_thin', noise: 'amiet', tu: '0', blunt: '0', bemt: 'current', lam: '5', bemtLeft: 'current' };
   var FIL = { B: { 2: 1, 3: 1, 4: 1 }, dB: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }, te: { thin: 1, '0.4mm': 1 },
               tub: { no: 1, root: 1, full: 1 }, ser: { no: 1, L18: 1, STE1: 1, STE2: 1 }, rib: { no: 1, yes: 1 }, val: 0 };
@@ -82,6 +83,7 @@
     var col = column(), w = host.querySelector('#rk-w'), n = host.querySelector('#rk-n');
     var notes = [];
     if (S.tu !== '0' && S.lam !== '5') notes.push('<b>排行用 Λ 5 mm</b>（左欄是 Λ ' + esc(S.lam) + ' mm）');
+    if (OFF) notes.push('<b>排行固定在 5000 RPM、懸停、45°、同推力</b>（左欄的操作條件不同，數字會和中間結果不一樣）');
     if (S.bemtLeft === 'custom') notes.push('<b>左欄 BEMT 是自訂</b>，排行只有目前／原始兩種模型');
     var scen = (S.noise === 'bpm' ? 'BPM' : 'Amiet') + (S.tu !== '0' ? '、u′ ' + S.tu + ' m/s（Λ 5 mm）' : '、乾淨進氣') + (S.bemt === 'raw' ? '、原始 BEMT' : '') + (col.blunt ? '、鈍尾緣' + (S.blunt === 'lo' ? '樂觀' : '保守') : '');
     if (S.blunt !== '0' && !col.blunt) notes.push('鈍尾緣情境只用在「對薄尾緣原槳、Amiet、乾淨進氣、目前 BEMT」');
@@ -89,7 +91,7 @@
     if (!col.k) { n.innerHTML = notes.concat('這個情境沒有預先算好的資料：' + col.why + '。').join('；'); w.innerHTML = ''; return; }
     var rows = data.rows.filter(function (r) {
       var c = cat(r);
-      return FIL.B[r[I.B]] && FIL.dB[r[I.dB]] && FIL.te[r[I.te]] && FIL.tub[c.tub] && FIL.ser[c.ser] && FIL.rib[c.rib] && (!FIL.val || r[I.rpm] >= 5000);
+      return FIL.B[r[I.B]] && FIL.dB[r[I.dB]] && FIL.te[r[I.te]] && FIL.tub[c.tub] && FIL.ser[c.ser] && FIL.rib[c.rib] && (!FIL.val || rpmOf(r) >= 5000);
     }).map(function (r) { return [r, val(r, col)]; }).filter(function (x) { return x[1] != null && isFinite(x[1]); });
     rows.sort(function (a, b) { return a[1] - b[1]; });
     var pos = -1; rows.forEach(function (x, i) { if (keyOf(x[0]) === cur) pos = i; });
@@ -100,16 +102,16 @@
     w.innerHTML = '<table class="rk-t"><thead><tr><th>#</th><th class="f">設計</th><th title="' + head + '">' + {d_thin: '對薄尾緣', d_same: '對同厚度', d_feat: '仿生淨', P: '功率'}[S.cmp] + '</th>' + (S.cmp === 'P' ? '' : '<th>功率</th>') + '<th title="同推力轉速">RPM</th></tr></thead><tbody>' +
       rows.map(function (x, i) {
         var r = x[0], h = r[I.preset] ? (r[I.preset] === 'product_v2_thin' ? 'v2' : 'v2-print') : 'd=' + encodeURIComponent(r[I.hash]);
-        var warn = r[I.rpm] < 5000, k = keyOf(r);
+        var rp = rpmOf(r), warn = rp != null && rp < 5000, k = keyOf(r);
         return '<tr data-h="' + esc(h) + '" class="' + (r[I.preset] ? 'v2 ' : '') + (k === cur ? 'cur' : '') + '"><td>' + (i + 1) + '</td><td class="f">' + nameOf(r) + '</td><td class="k">' + sg(x[1], S.cmp === 'P' ? 1 : 2) + (S.cmp === 'P' ? '%' : '') +
-          '</td>' + (S.cmp === 'P' ? '' : '<td>' + sg(r[I[S.bemt === 'raw' ? 'u_P' : 'P']], 1) + '%</td>') + '<td' + (warn ? ' class="w" title="同推力轉速低於噪音模型驗證過的 5000–7000 RPM，實際降幅可能較小"' : '') + '>' + r[I.rpm] + (warn ? '⚠' : '') + '</td></tr>';
+          '</td>' + (S.cmp === 'P' ? '' : '<td>' + sg(r[I[S.bemt === 'raw' ? 'u_P' : 'P']], 1) + '%</td>') + '<td' + (warn ? ' class="w" title="同推力轉速低於噪音模型驗證過的 5000–7000 RPM，實際降幅可能較小"' : '') + '>' + (rp == null ? '—' : rp) + (warn ? '⚠' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
     if (scroll) { var t = w.querySelector('tr.cur'); if (t) w.scrollTop = Math.max(0, t.offsetTop - w.clientHeight / 2); }
   }
   function leftClick(k, v) { var b = document.querySelector('aside.l .seg[data-k="' + k + '"] button[data-v="' + v + '"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
   function init(el, pick) {
     host = el; onPick = pick;
-    fetch('data/sweep.json?v=20261211b').then(function (r) { return r.json(); }).then(function (j) {
+    fetch('data/sweep.json?v=20261210c').then(function (r) { return r.json(); }).then(function (j) {
       data = j; j.cols.forEach(function (c, i) { I[c] = i; }); host.innerHTML = controls(); render(true);
     }).catch(function () { host.textContent = '排行資料載入失敗。'; });
     host.addEventListener('click', function (e) {
@@ -136,10 +138,11 @@
   // after every recompute: the current design's key and the left column's scenario
   function setCurrent(key, ctx) {
     var ch = key !== lastCur; cur = lastCur = key;
-    var s0 = S.noise + S.tu + S.bemt + S.lam + S.bemtLeft;
+    var s0 = S.noise + S.tu + S.bemt + S.lam + S.bemtLeft + OFF;
+    OFF = ctx.rpm != null && (+ctx.rpm !== 5000 || +ctx.V !== 0 || +ctx.dB !== 0 || ctx.obs !== '45below' || ctx.mode !== 'thrust');
     S.noise = ctx.noise; S.tu = TU.indexOf(String(ctx.tu)) >= 0 ? String(ctx.tu) : S.tu; S.lam = String(ctx.lam);
     S.bemtLeft = ctx.bemt; if (ctx.bemt === 'current' || ctx.bemt === 'raw') S.bemt = ctx.bemt;
-    var sc = s0 !== S.noise + S.tu + S.bemt + S.lam + S.bemtLeft;
+    var sc = s0 !== S.noise + S.tu + S.bemt + S.lam + S.bemtLeft + OFF;
     if (!data) return;
     if (sc) host.querySelectorAll('.rk-seg').forEach(function (g) { var k = g.getAttribute('data-k');
       g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(S[k] === x.getAttribute('data-v'))); }); });

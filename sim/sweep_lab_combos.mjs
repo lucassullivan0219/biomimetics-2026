@@ -88,10 +88,10 @@ console.log(`rows ${out.rows.length}, solved ${ok.length}, errors ${out.rows.len
 writeFileSync(p('out/lab_sweep.json'), JSON.stringify(out, null, 1));
 // compact table for the page
 const cols = ['B', 'dB', 'tub', 'ser', 'te', 'rib', 'preset', 'hash', 'rpm', 'T5000', 'P', 'd_thin', 'd_same', 'd_feat', 'u_thin', 'u_same',
-  'u_P', 'bpm_thin', 'bpm_feat', 'b_lo', 'b_hi', ...TU.map(u => 't' + TK(u)), ...TU.map(u => 'tf' + TK(u))];
+  'u_P', 'u_rpm', 'bpm_thin', 'bpm_feat', 'b_lo', 'b_hi', ...TU.map(u => 't' + TK(u)), ...TU.map(u => 'tf' + TK(u))];
 const U = r => r.uncorrected || {};
 const rows = ok.map(r => [r.B, r.dB, r.tub, r.ser, r.te, r.rib, r.preset, r.hash, r.current.rpm, r.current.T5000, r.current.P,
-  r.current.d_thin, r.current.d_same, r.current.d_feat, U(r).d_thin ?? null, U(r).d_same ?? null, U(r).P ?? null,
+  r.current.d_thin, r.current.d_same, r.current.d_feat, U(r).d_thin ?? null, U(r).d_same ?? null, U(r).P ?? null, U(r).rpm ?? null,
   r.current.bpm_thin ?? null, r.current.bpm_feat ?? null, r.current.b_lo ?? null, r.current.b_hi ?? null,
   ...TU.map(u => r.current['t' + TK(u)] ?? null), ...TU.map(u => r.current['tf' + TK(u)] ?? null)]);
 writeFileSync(p('../site/rotor-lab/data/sweep.json'), JSON.stringify({ run: out.run, rpm0: RPM0, observer: out.observer, base: out.models,

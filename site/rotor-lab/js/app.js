@@ -1,15 +1,15 @@
 /* Rotor lab: one state object; any input calls schedule() -> recompute() -> centre view and results. */
-import { createScene } from './scene.js?v=20261211b';
-import { buildBlade } from './blade.js?v=20261211b';
-import { GLOSSARY } from './glossary.js?v=20261211b';
-import { spanChart, specChart } from './charts.js?v=20261211b';
+import { createScene } from './scene.js?v=20261210c';
+import { buildBlade } from './blade.js?v=20261210c';
+import { GLOSSARY } from './glossary.js?v=20261210c';
+import { spanChart, specChart } from './charts.js?v=20261210c';
 
 const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise, LA = window.LabAudio;
 const $ = id => document.getElementById(id);
 const meta = $('meta');
 
 let lab;
-try { lab = await fetch('data/lab.json?v=20261211b').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+try { lab = await fetch('data/lab.json?v=20261210c').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
 catch (e) { meta.textContent = '模擬資料載入失敗：' + e.message; throw e; }
 const model = new B.Model(lab), nmodel = new NZ.Model(lab, B.Table);
 const F = lab.features;
@@ -24,7 +24,7 @@ const TE_LABEL = { thin: '薄', '0.4mm': '0.4 mm', '1.0mm': '1.0 mm', '1.5mm': '
 const PRESETS = { current: { dcd: lab.defaults.dcd, snel: true, nCrit: 3, tipLoss: true, stations: 40 },
                   raw: { dcd: 0, snel: false, nCrit: 3, tipLoss: true, stations: 40 } };
 const TUB_LABEL = { 'A2L7.5': 'A2 λ7.5', A4L15: 'A4 λ15', 'A4L7.5': 'A4 λ7.5' };
-const RMIN = 0.15, RMAX = 0.99, RGAP = 0.02;
+const RMIN = 0.15, RMAX = 0.99, RGAP = 0.02, rmax = f => (f === 'tub' ? 1 : RMAX); // tubercles may run to the tip (full-span ranking rows)
 const BASE_D = () => ({ B: 2, dB: 0, spinner: 'flat', tub: null, ser: null, rib: null });
 const V2_NAME = { product_v2_thin: 'V2 最終設計（薄尾緣）', product_v2: 'V2 最終設計（0.4 mm 列印版）' };
 // old links (7 design cards until 2026-12-10) -> the variant whose design they showed
@@ -123,7 +123,10 @@ const specsOf = v => (typeof v === 'string' ? v : D.stationSpec(lab, v, lab.roto
 const f2 = x => (+x).toFixed(2);
 const isV2 = () => S.dp === 'product_v2_thin' || S.dp === 'product_v2';
 const noFeat = d => !d.tub && !d.ser && !d.rib;
-const isBaseD = () => S.dp === 'baseline' || (!S.dp && noFeat(S.d) && D.blades(S.d) === 2 && !D.pitch(S.d));
+// isAeroBase: same numbers as the baseline (2 blades, 0°, no feature; the spinner is shape only)
+// isBaseD: the baseline itself (also the flat spinner): name 原槳, hash #baseline, no side-by-side view
+const isAeroBase = () => S.dp === 'baseline' || (!S.dp && noFeat(S.d) && D.blades(S.d) === 2 && !D.pitch(S.d));
+const isBaseD = () => isAeroBase() && (S.dp === 'baseline' || D.spinner(S.d) === 'flat');
 const sgn = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
 // the design's name from its parameters; short: for the table header, sound button and smoke labels
 function nameOf(short = false) {
@@ -146,13 +149,13 @@ function subLine() { // plain words under the headline: what is fixed, what is a
 function hashOf() {
   if (S.dp === 'product_v2_thin') return 'v2';
   if (S.dp === 'product_v2') return 'v2-print';
-  return isBaseD() && D.spinner(S.d) === 'flat' ? 'baseline' : 'd=' + D.encode(S.d);
+  return isBaseD() ? 'baseline' : 'd=' + D.encode(S.d);
 }
 // the hash keeps 2 decimals: a serration span within rounding of the setting's literature span is that span exactly
 // (0.425 vs 0.43 moved the last whole CAD tooth and changed the noise by 0.4 dB), so a ranking row loads with its own numbers
 function snapSer(d) { const s = d.ser; if (!s) return d; const L = F.serrations[s.set];
   if (Math.abs(s.r0 - L.r0) < 0.0051) s.r0 = L.r0; if (Math.abs(s.r1 - L.r1) < 0.0051) s.r1 = L.r1; return d; }
-function clampR(d) { snapSer(d); for (const k of ['tub', 'ser', 'rib']) if (d[k]) { d[k].r0 = Math.max(RMIN, Math.min(d[k].r0, RMAX - RGAP)); d[k].r1 = Math.min(1, Math.max(d[k].r1, d[k].r0 + RGAP)); } return d; } // r1 1.0 (full-span tubercles of the ranking) is kept
+function clampR(d) { snapSer(d); for (const k of ['tub', 'ser', 'rib']) if (d[k]) { d[k].r0 = Math.max(RMIN, Math.min(d[k].r0, rmax(k) - RGAP)); d[k].r1 = Math.min(1, Math.max(d[k].r1, d[k].r0 + RGAP)); } return d; } // r1 1.0 (full-span tubercles of the ranking) is kept
 function fromHash(h) { // sets S.dp / S.d from a URL hash; returns false when the hash is not a design
   if (h === 'v2' || h === 'v2-print') { S.dp = h === 'v2' ? 'product_v2_thin' : 'product_v2'; S.d = D.clone(D.preset(lab, S.dp)); return true; }
   if (h === 'baseline') { S.dp = 'baseline'; S.d = BASE_D(); return true; }
@@ -172,13 +175,13 @@ let subTxt = '', caveat = '';
 let autoThrust = false; // V2 is meant for the equal-thrust comparison: opening it switches the mode once
 // after any change of the design: header, editor, blade geometry, results
 function changed(geom = true, editor = true) {
-  if (isV2() && S.mode === 'rpm' && !changed.done) { S.mode = 'thrust'; autoThrust = true; syncSeg(); }
+  if (!isBaseD() && S.mode === 'rpm' && !changed.done) { S.mode = 'thrust'; autoThrust = true; syncSeg(); } // first open of a design link
   changed.done = true;
   $('h-tag').dataset.g = isBaseD() ? 'da4002' : S.dp ? 'product' : 'combo3';
   heroSub(); if (editor) renderDyn(); if (geom) setBlade(); schedule();
 }
 function heroSub() {
-  subTxt = subLine() + (autoThrust && isV2() ? '已設為同推力比較。' : '');
+  subTxt = subLine() + (autoThrust && !isBaseD() ? '已設為同推力比較。' : '');
   $('h-sub').innerHTML = (caveat ? `<b>${caveat}</b>` : '') + esc(subTxt); // headline and caveat: recompute() -> headline()
   placeVxl();
   const h = hashOf();
@@ -217,7 +220,8 @@ function viewUI() {
   scene.setMode(cmp ? 'compare' : 'rotor');
   $('h-vxl').hidden = !cmp; $('h-shd').hidden = cmp; if (!cmp) $('h-vxl-u').hidden = true;
   $('h-flowl').hidden = cmp; $('h-shade').hidden = cmp || S.shade === 'off' || !keys.length;
-  $('h-hint').innerHTML = cmp
+  $('h-hint').innerHTML = isBaseD() ? (cmp ? '近看一小段葉片（從上表面看）：只有原槳；左欄改任何設定就會變成左格＝原槳、右格＝本設計；煙線是依論文畫的示意，不是流場模擬' : '只有原槳；左欄改任何設定就會變成左＝原槳、右＝本設計；視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣；中央灰色圓柱＝槳轂（示意外形）') + '<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>'
+    : cmp
     ? '近看一小段葉片（從上表面看）：左格＝原槳、右格＝本設計，同一個鏡頭、同一處放煙；煙線是依論文畫的示意，不是流場模擬<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>'
     : '左＝原槳、右＝本設計，各用自己的 BEMT 氣流，同一個鏡頭；視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣；' + (curSpin === 'kingfisher' ? '中央灰色圓頂＝槳轂連同翠鳥鼻錐（從斜上方看；外形示意，不影響數字）' : '中央灰色圓柱＝槳轂（示意外形）') + '<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow"></span>';
   $('h-slow').textContent = slowTxt;
@@ -261,7 +265,7 @@ function rotorCtl() {
 }
 // per feature an on/off toggle, its setting and an r/R range (two sliders)
 function featCtl() {
-  const d = S.d, rr = (f, x) => `<div class="rr"><span class="fill" style="${fillOf(x)}"></span><input type="range" min="${RMIN}" max="${RMAX}" step="0.01" value="${Math.max(x.r0, RMIN)}" data-f="${f}" data-e="r0" aria-label="起點 r/R"><input type="range" min="${RMIN}" max="${RMAX}" step="0.01" value="${x.r1}" data-f="${f}" data-e="r1" aria-label="終點 r/R"></div>`;
+  const d = S.d, rr = (f, x) => `<div class="rr"><span class="fill" style="${fillOf(x, f)}"></span><input type="range" min="${RMIN}" max="${rmax(f)}" step="0.01" value="${Math.max(x.r0, RMIN)}" data-f="${f}" data-e="r0" aria-label="起點 r/R"><input type="range" min="${RMIN}" max="${rmax(f)}" step="0.01" value="${x.r1}" data-f="${f}" data-e="r1" aria-label="終點 r/R"></div>`;
   const tk = (key, cur, opts) => `<div class="seg" data-tk="${key}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === v}">${t}</button>`).join('')}</div>`;
   const head = (f, name, g) => `<span class="fh"><button type="button" class="tg" data-f="${f}" aria-pressed="${!!d[f]}">${d[f] ? '開' : '關'}</button><i data-g="${g}">${name}</i><b id="o3-${f}">${d[f] ? 'r/R ' + f2(Math.max(d[f].r0, RMIN)) + '–' + f2(d[f].r1) : ''}</b></span>`;
   let h = `<div class="f3${d.tub ? '' : ' off'}">${head('tub', '鯨魚瘤突', 'tubset')}`;
@@ -272,7 +276,7 @@ function featCtl() {
   if (d.rib) h += tk('rib.s', d.rib.s, F.riblet_s.map(s => [String(s), s + ' µm'])) + rr('rib', d.rib);
   return h + '</div><p class="note n3" data-g="fusion">重疊處：效果相乘／相加，沒有算交互作用</p>';
 }
-function fillOf(o) { const p = x => ((Math.min(Math.max(x, RMIN), RMAX) - RMIN) / (RMAX - RMIN) * 100).toFixed(1); return `left:${p(o.r0)}%;right:${(100 - p(o.r1)).toFixed(1)}%`; }
+function fillOf(o, f) { const M = rmax(f), p = x => ((Math.min(Math.max(x, RMIN), M) - RMIN) / (M - RMIN) * 100).toFixed(1); return `left:${p(o.r0)}%;right:${(100 - p(o.r1)).toFixed(1)}%`; }
 // a feature switched on starts like the matching rows of the ranking (same spans), so the current design can be found there
 const DEF = { tub: () => ({ set: 'A2L7.5', r0: 0.15, r1: 0.35 }), ser: () => serSpan({ set: 'L18', te: 'thin' }), rib: () => ({ s: 300, r0: 0.45, r1: 0.95 }) };
 function serSpan(s) { const L = F.serrations[s.set]; s.r0 = L.r0; s.r1 = L.r1; return s; } // the setting's literature span (exact, as in the ranking)
@@ -307,10 +311,11 @@ document.addEventListener('input', e => {
 document.addEventListener('input', e => {
   const x = e.target.closest('#dyn .rr input'); if (!x) return;
   const f = x.dataset.f, o = S.d[f], v = +x.value;
-  if (x.dataset.e === 'r0') { o.r0 = Math.min(v, RMAX - RGAP); if (o.r1 < o.r0 + RGAP) o.r1 = +(o.r0 + RGAP).toFixed(2); }
+  if (x.dataset.e === 'r0') { o.r0 = Math.min(v, rmax(f) - RGAP); if (o.r1 < o.r0 + RGAP) o.r1 = +(o.r0 + RGAP).toFixed(2); }
   else { o.r1 = Math.max(v, RMIN + RGAP); if (o.r0 > o.r1 - RGAP) o.r0 = +(o.r1 - RGAP).toFixed(2); }
+  if (f === 'ser') snapSer(S.d); // STE2 0.43 -> 0.425: the last whole tooth stays put and the ranking row matches
   const [i0, i1] = x.parentElement.querySelectorAll('input'); i0.value = o.r0; i1.value = o.r1;
-  x.parentElement.querySelector('.fill').setAttribute('style', fillOf(o));
+  x.parentElement.querySelector('.fill').setAttribute('style', fillOf(o, f));
   $('o3-' + f).textContent = 'r/R ' + f2(o.r0) + '–' + f2(o.r1);
   const wasV2 = isV2(); edit(); changed(false, wasV2); // the V2 note goes away when V2 becomes a free design
   if (!raf3) raf3 = requestAnimationFrame(() => { raf3 = 0; setBlade(); }); // geometry at most once per frame while dragging
@@ -386,7 +391,7 @@ function recompute() {
   const t0 = performance.now();
   const o = { nCrit: S.nCrit, dcd: S.dcd, snel: S.snel, tipLoss: S.tipLoss, dBeta: S.dB, stations: S.stations };
   const id = vid(), dV = designOf(id), dBase = designOf('baseline');
-  const isBase = isBaseD(); // 2 blades, 0°, no feature (a 3-blade rotor without features is compared too)
+  const isBase = isAeroBase(); // 2 blades, 0°, no feature, any spinner: same numbers (a 3-blade rotor without features is compared too)
   const rotB = model.build('baseline', o), rotV = model.build(specsOf(id), o);
   const sB = B.solve(rotB, S.V, S.rpm);
   const sV0 = isBase ? sB : B.solve(rotV, S.V, S.rpm);
@@ -501,7 +506,7 @@ function recompute() {
   meta.title = `BEMT ${ms.toFixed(0)} ms ＋ 噪音 ${(msN + msT).toFixed(0)} ms · ${S.preset === 'current' ? '目前模型（n_crit 3、ΔCd 0.0325、Snel）' : S.preset === 'raw' ? '原始模型' : '自訂模型'}`;
   headline(isBase, nVT && nB ? nVT.dba - nB.dba : NaN, dTE, te, sVT, pv, bl);
   // ranking: the row of this design (spinner is shape only, the sweep uses the flat hub), scenario from the left column
-  if (rank) rank.setCurrent(isV2() ? 'preset:' + S.dp : D.encode(isBase ? BASE_D() : { ...S.d, spinner: 'flat' }), { noise: S.noise, tu: S.tu, lam: S.lam, bemt: S.preset });
+  if (rank) rank.setCurrent(isV2() ? 'preset:' + S.dp : D.encode(isBase ? BASE_D() : { ...S.d, spinner: 'flat' }), { noise: S.noise, tu: S.tu, lam: S.lam, bemt: S.preset, rpm: S.rpm, V: S.V, dB: S.dB, obs: S.obs, mode: S.mode });
 }
 
 /* centre header: the conclusion in plain words (always the equal-thrust result, as criterion 2), then a caveat when

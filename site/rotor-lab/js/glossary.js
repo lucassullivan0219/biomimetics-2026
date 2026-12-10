@@ -20,7 +20,7 @@ export const GLOSSARY = {
 
   preset: { t: 'BEMT 版本：目前模型／原始／自訂', b: `
 <p><b>原始</b>：只用 NeuralFoil 算出的 2D 翼型曲線（n<sub>crit</sub> 3），不加任何修正。對 UIUC 實測，懸停推力低 13.5%、懸停功率低 27.8%〔SIM：本專案模擬〕。</p>
-<p><b>目前模型</b>：原始＋Snel 失速延遲（只改升力）＋阻力修正 ΔC<sub>d</sub> 0.0325。懸停推力差 −1.7%、風洞功率三個轉速都在 ±1.2% 內；但懸停功率仍低 12.5%，中段進速比推力仍低 5–8%〔SIM：同一張卡〕。這是專案採用的版本。</p>
+<p><b>目前模型</b>：原始＋Snel 失速延遲（只改升力）＋阻力修正 ΔC<sub>d</sub> 0.0325。懸停推力差 −1.7%、風洞功率三個轉速都在 ±1.2% 內；但懸停功率仍低 12.5%，中段進速比推力仍低 5–8%〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/validate_da4002.py" target="_blank" rel="noopener"><code>sim/validate_da4002.py</code></a> --ncrit 3 --dcd 0.0325 --snel〕。這是專案採用的版本。</p>
 <p><b>自訂</b>：你動了左側任何一個開關就會變成自訂。噪音也在瀏覽器裡用同一套模型（Amiet 尾緣噪音＋Gutin 旋轉音）即時重算，所以自訂時噪音數字會跟著變。</p>
 <p>比較仿生槳時看的是「相對基準的差」，兩個版本都算過，結論方向一致才算數〔AI likely：絕對值誤差大於設計間的差〕。</p>`,
     s: [UIUC] },
@@ -66,7 +66,7 @@ export const GLOSSARY = {
 <p>本頁主要模型只算「葉片自己的邊界層」在尾緣發出的聲音，也就是假設吸進來的空氣是乾淨的。如果進氣本身就亂（房間氣流、旁邊的槳、自己的尾流繞回來），亂流打到<b>前緣</b>會多出另一種寬頻噪音：前緣紊流交互作用噪音。文獻說瘤突能降噪，多半指的是這一種。</p>
 <p><b>怎麼描述紊流</b>：用兩個數字。u′＝環境速度擾動的均方根（m/s），整個槳用同一個值；Λ＝紊流渦旋的平均大小（積分長度尺度）。頻譜假設是均向紊流的 von Kármán 形式〔REF：<a href="https://arxiv.org/abs/1706.04509" target="_blank" rel="noopener">Lyu &amp; Azarpeyvand 2017</a> 式 3.1–3.2〕。房間裡的進氣紊流來自環境，不會因為葉尖轉得快而變大，所以用固定的 u′，不用「紊流強度 × 每段葉素的風速」〔AI likely〕。</p>
 <p><b>模型</b>：每段葉素各用 Amiet 1975 前緣理論算一次，再加總所有葉片與方位角。瘤突（波浪前緣）的降噪用 Chaitanya 等 2017 在最佳波長量到的上限 10 log<sub>10</sub>(f h/U)+10 dB（h＝瘤突振幅的一半），波長比 4 倍橫向紊流尺度短時，再扣掉相鄰波谷聲源同相疊加的損失；降噪量最多算到 12 dB〔REF：<a href="https://doi.org/10.1017/jfm.2017.141" target="_blank" rel="noopener">Chaitanya et al. 2017, JFM 818</a> 第 4.1–4.2 節；上限 12 dB 是本專案為了不外插太遠而設：AI possible〕。把平板風洞結果套到旋轉小槳是我們的簡化〔AI possible：葉片很小、轉速低，超出實驗範圍〕。</p>
-<p><b>核對</b>：同一套公式算 Narayanan 等 2015 的平板案例（Tu 2.5%、Λ 6 mm、60 m/s、正上方 1.2 m），峰值與干涉凹谷的頻率對得上，位準比論文圖 4 的 Amiet 曲線低 3–4 dB，原因還沒追出〔SIM：noise.py amiet_le_band_p2，2026-12-10〕。</p>
+<p><b>核對</b>：同一套公式算 Narayanan 等 2015 的平板案例（Tu 2.5%、Λ 6 mm、60 m/s、正上方 1.2 m），峰值與干涉凹谷的頻率對得上，位準比論文圖 4 的 Amiet 曲線低 3–4 dB〔SIM：noise.py amiet_le_band_p2，2026-12-10〕。稽核結論：同一座風洞的 Chaitanya 等 2017 回報的紊流尺度是 Λ 7.5 mm（不是 6 mm）；改用 7.5 mm，峰值附近（800–1000 Hz）升 1.8–2.2 dB、500 Hz 升 3.0 dB，可解釋大部分差距〔SIM：noise.py amiet_le_band_p2，Λ 6 → 7.5 mm，2026-12-10〕；其餘是公式少了二階背散射項，影響 ≤1 dB〔MINE：2026-12-10 稽核〕。</p>
 <p><b>結果</b>（同推力、45°、1 m、Λ 5 mm）〔SIM：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/le_noise_study.py" target="_blank" rel="noopener"><code>sim/le_noise_study.py</code></a>，2026-12-10〕：</p>
 <ul><li>2 葉基準槳乾淨進氣 27.7 dB(A)。前緣噪音單獨在 u′ 0.03／0.05／0.1／0.2／0.3 m/s 時約 21／25／31／37／41 dB(A)：u′ 到 0.1 m/s 左右，前緣噪音就變成主要聲源。</li>
 <li>V2 的瘤突只在葉根、半振幅約 0.12 mm：在任何 u′ 下效果都是 0.00 dB。葉根風速低，前緣噪音本來就小；瘤突波長（約 1.1 mm）也比紊流尺度小很多，相鄰聲源會同相疊加。</li>
