@@ -115,7 +115,7 @@
   function leftClick(k, v) { var b = document.querySelector('aside.l .seg[data-k="' + k + '"] button[data-v="' + v + '"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
   function init(el, gl, pick) {
     host = el; gloss = gl || gloss; onPick = pick;
-    fetch('data/sweep.json?v=20261210d').then(function (r) { return r.json(); }).then(function (j) {
+    fetch('data/sweep.json?v=20261210e').then(function (r) { return r.json(); }).then(function (j) {
       data = j; j.cols.forEach(function (c, i) { I[c] = i; }); host.innerHTML = controls(); gloss(host); render(true);
     }).catch(function () { host.textContent = '排行資料載入失敗。'; });
     host.addEventListener('click', function (e) {

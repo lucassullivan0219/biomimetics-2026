@@ -12,8 +12,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { bladeMesh, coneProfile, HUB } from './blade.js?v=20261210d';
-import { createSmoke, smokeLayout } from './smoke.js?v=20261210d';
+import { bladeMesh, coneProfile, HUB } from './blade.js?v=20261210e';
+import { createSmoke, smokeLayout } from './smoke.js?v=20261210e';
 
 export const SLOW = 1 / 80;
 const R_M = 0.0635; // DA4002 radius, m
@@ -88,10 +88,19 @@ export function createScene(canvas, opt = {}) {
       add(new THREE.BoxGeometry(L, 0.07, 0.16), ctr[0] + dx / 2, yA, ctr[1] + dz / 2, -Math.atan2(dz, dx));
       add(new THREE.CylinderGeometry(HUB.r * 1.5, HUB.r * 1.5, 0.22, 24), x, yA + 0.08, z); }
     for (const [x, z] of mpos.slice(1)) { const r = new THREE.Line(ringGeo, droneEdge); r.position.set(x, 0, z); G.add(r); }
+    // prop guard around this rotor with six struts (no source: sketch), so the frame is in view in the close view too
+    const gR = 1.1, gy = yA + 0.06, r0 = HUB.r * 1.5, guard = new THREE.Line(ringGeo, droneEdge);
+    guard.scale.setScalar(gR); guard.position.y = gy; G.add(guard);
+    add(new THREE.TorusGeometry(gR, 0.022, 6, 96).rotateX(Math.PI / 2), 0, gy, 0);
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) * Math.PI / 3;
+      add(new THREE.BoxGeometry(gR - r0, 0.035, 0.05), Math.cos(a) * (gR + r0) / 2, gy, Math.sin(a) * (gR + r0) / 2, -a); }
     G.visible = false; scene.add(G); return G;
   }
   const droneD = makeDrone(), droneB = makeDrone();
-  const droneW = rpm => 0.5 * Math.sqrt(Math.max(rpm, 1) / 5000);
+  // one clock per panel for the drone and the air (2026-12-10: separate clocks made the air look like a tornado on a
+  // merry-go-round): slow motion 1:80 x ROT_K, and x sqrt(5000/RPM) so faster rotors turn faster without a busy picture
+  const ROT_K = 0.35, tsc = A => SLOW * slowF * ROT_K * Math.sqrt(5000 / Math.max(A.rpm, 1));
+  const omOf = A => A.rpm / 60 * 2 * Math.PI;
 
   // ---- free airflow particles ("rotor" mode): streak (head + tail) and a dot; one set per rotor (design, baseline) ----
   const lin = (xs, ys, x) => { if (x <= xs[0]) return ys[0]; if (x >= xs[xs.length - 1]) return ys[ys.length - 1];
@@ -125,7 +134,7 @@ export function createScene(canvas, opt = {}) {
     qw = z > 0 ? ut * g * rd / qr : 0; // no swirl upstream of the disk (momentum theory)
   }
   A.step = function (dt) {
-    const k = dt * SLOW * slowF / R_M, vmax = A.flow.vmax, om = A.rpm / 60 * 2 * Math.PI;
+    const k = dt * tsc(A) / R_M, vmax = A.flow.vmax, om = omOf(A);
     const tl = 1.6 / 60 / Math.max(dt, 1e-3); // tail = 1.6 frames at 60 fps whatever the frame time
     for (let i = 0; i < N; i++) {
       velocity(prd[i], pz[i]);
@@ -457,7 +466,7 @@ export function createScene(canvas, opt = {}) {
   }
 
   function advance(dt) {
-    if (mode === 'rotor') { droneD.rotation.y -= droneW(airD.rpm) * dt; droneB.rotation.y -= droneW(airB.rpm) * dt; return stepAir(dt); }
+    if (mode === 'rotor') { droneD.rotation.y -= omOf(airD) * tsc(airD) * dt; droneB.rotation.y -= omOf(airB) * tsc(airB) * dt; return stepAir(dt); }
     const rf = layout ? layout.rf : 0.65; // chords travelled at the window, slowed like the rest
     const dT = Math.min(0.05, dt * lin(flow.rr, flow.W, rf) / (cAt(rf) * R_M) * SLOW * slowF);
     smokeD.step(dT); if (!single) smokeB.step(dT);
@@ -465,7 +474,9 @@ export function createScene(canvas, opt = {}) {
   }
   function updSlow() {
     const dist = camera.position.distanceTo(controls.target), f = Math.min(1, Math.max(0.004, Math.pow(dist / 1.55, 1.6)));
-    if (Math.abs(f / slowF - 1) > 0.02) { slowF = f; if (opt.onSlow) opt.onSlow(Math.round(1 / (SLOW * slowF))); }
+    if (Math.abs(f / slowF - 1) > 0.02) slowF = f;
+    const n = Math.round(1 / (mode === 'rotor' ? tsc(airD) : SLOW * slowF)); // the slow-motion factor shown under the view
+    if (n !== updSlow.n) { updSlow.n = n; if (opt.onSlow) opt.onSlow(n); }
   }
 
   let last = performance.now(), visible = true;

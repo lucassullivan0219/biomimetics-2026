@@ -1,15 +1,15 @@
 /* Rotor lab: one state object; any input calls schedule() -> recompute() -> centre view and results. */
-import { createScene } from './scene.js?v=20261210d';
-import { buildBlade } from './blade.js?v=20261210d';
-import { GLOSSARY } from './glossary.js?v=20261210d';
-import { spanChart, specChart } from './charts.js?v=20261210d';
+import { createScene } from './scene.js?v=20261210e';
+import { buildBlade } from './blade.js?v=20261210e';
+import { GLOSSARY } from './glossary.js?v=20261210e';
+import { spanChart, specChart } from './charts.js?v=20261210e';
 
 const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise, LA = window.LabAudio;
 const $ = id => document.getElementById(id);
 const meta = $('meta');
 
 let lab;
-try { lab = await fetch('data/lab.json?v=20261210d').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+try { lab = await fetch('data/lab.json?v=20261210e').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
 catch (e) { meta.textContent = '模擬資料載入失敗：' + e.message; throw e; }
 const model = new B.Model(lab), nmodel = new NZ.Model(lab, B.Table);
 const F = lab.features;
