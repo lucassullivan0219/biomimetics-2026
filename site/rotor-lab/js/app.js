@@ -1,15 +1,15 @@
 /* Rotor lab: one state object; any input calls schedule() -> recompute() -> centre view and results. */
-import { createScene } from './scene.js?v=20261210c';
-import { buildBlade } from './blade.js?v=20261210c';
-import { GLOSSARY } from './glossary.js?v=20261210c';
-import { spanChart, specChart } from './charts.js?v=20261210c';
+import { createScene } from './scene.js?v=20261210d';
+import { buildBlade } from './blade.js?v=20261210d';
+import { GLOSSARY } from './glossary.js?v=20261210d';
+import { spanChart, specChart } from './charts.js?v=20261210d';
 
 const B = window.LabBEMT, D = window.LabDesign, NZ = window.LabNoise, LA = window.LabAudio;
 const $ = id => document.getElementById(id);
 const meta = $('meta');
 
 let lab;
-try { lab = await fetch('data/lab.json?v=20261210c').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+try { lab = await fetch('data/lab.json?v=20261210d').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
 catch (e) { meta.textContent = '模擬資料載入失敗：' + e.message; throw e; }
 const model = new B.Model(lab), nmodel = new NZ.Model(lab, B.Table);
 const F = lab.features;
@@ -169,7 +169,7 @@ function fromHash(h) { // sets S.dp / S.d from a URL hash; returns false when th
 let slowTxt = '慢動作 1:80';
 const scene = createScene($('scene'), { onSlow: n => { slowTxt = '慢動作 1:' + n; $('h-slow').textContent = slowTxt; } });
 const span = spanChart($('f-span')), spec = specChart($('f-spec'));
-const rank = window.LabRank ? window.LabRank.init($('rk-b'), h => { if (fromHash(h)) { if (S.mode !== 'thrust') { S.mode = 'thrust'; syncSeg(); } changed(); } }) : null;
+const rank = window.LabRank ? window.LabRank.init($('rk-b'), glossify, h => { if (fromHash(h)) { if (S.mode !== 'thrust') { S.mode = 'thrust'; syncSeg(); } changed(); } }) : null;
 
 let subTxt = '', caveat = '';
 let autoThrust = false; // V2 is meant for the equal-thrust comparison: opening it switches the mode once
@@ -183,7 +183,6 @@ function changed(geom = true, editor = true) {
 function heroSub() {
   subTxt = subLine() + (autoThrust && !isBaseD() ? '已設為同推力比較。' : '');
   $('h-sub').innerHTML = (caveat ? `<b>${caveat}</b>` : '') + esc(subTxt); // headline and caveat: recompute() -> headline()
-  placeVxl();
   const h = hashOf();
   if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h);
 }
@@ -218,30 +217,28 @@ const CANVAS_KEY = { // the colour key drawn into the canvas: where each dye was
 function viewUI() {
   const cmp = S.view === 'cmp', keys = ['tub', 'ser', 'rib'].filter(k => curPresent[k]);
   scene.setMode(cmp ? 'compare' : 'rotor');
-  $('h-vxl').hidden = !cmp; $('h-shd').hidden = cmp; if (!cmp) $('h-vxl-u').hidden = true;
+  $('h-vxl').hidden = !cmp; $('h-shd').hidden = cmp;
   $('h-flowl').hidden = cmp; $('h-shade').hidden = cmp || S.shade === 'off' || !keys.length;
-  $('h-hint').innerHTML = isBaseD() ? (cmp ? '近看一小段葉片（從上表面看）：只有原槳；左欄改任何設定就會變成左格＝原槳、右格＝本設計；煙線是依論文畫的示意，不是流場模擬' : '只有原槳；左欄改任何設定就會變成左＝原槳、右＝本設計；視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣；中央灰色圓柱＝槳轂（示意外形）') + '<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>'
+  $('h-hint').innerHTML = isBaseD() ? (cmp ? '近看一小段葉片（從上表面看）：只有原槳；左欄改任何設定就會變成左格＝原槳、右格＝本設計；煙線是依論文畫的示意，不是流場模擬' : '只有原槳；左欄改任何設定就會變成左＝原槳、右＝本設計；鏡頭跟著槳轉：葉片不動，淡色無人機往反方向轉（畫面轉速已壓縮），粒子是流過葉片的空氣；中央灰色圓柱＝槳轂（示意外形）') + '<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>'
     : cmp
-    ? '近看一小段葉片（從上表面看）：左格＝原槳、右格＝本設計，同一個鏡頭、同一處放煙；煙線是依論文畫的示意，不是流場模擬<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>'
-    : '左＝原槳、右＝本設計，各用自己的 BEMT 氣流，同一個鏡頭；視角跟著旋翼轉：葉片不動，粒子是流過葉片的空氣；' + (curSpin === 'kingfisher' ? '中央灰色圓頂＝槳轂連同翠鳥鼻錐（從斜上方看；外形示意，不影響數字）' : '中央灰色圓柱＝槳轂（示意外形）') + '<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow"></span>';
+    ? '近看一小段葉片（從上表面看）：左格＝原槳、右格＝本設計，同一個鏡頭、同一處放煙；煙線是依論文畫的示意，不是流場模擬' + (curPresent.tubIn || curPresent.ser ? '；每格下方 1/3 是' + [curPresent.tubIn && '截面圖（從尾緣往前看）', curPresent.ser && '側面圖（沿葉展看）'].filter(Boolean).join('和') : '') + '<br>拖曳旋轉、滾輪縮放、雙擊回原位　<span id="h-slow"></span>'
+    : '左＝原槳、右＝本設計，各用自己的 BEMT 氣流，同一個鏡頭；鏡頭跟著槳轉：葉片不動，淡色無人機往反方向轉（槳實際的轉向和它相反；畫面轉速已壓縮），粒子是流過葉片的空氣；' + (curSpin === 'kingfisher' ? '中央灰色圓頂＝槳轂連同翠鳥鼻錐（從斜上方看；外形示意，不影響數字）' : '中央灰色圓柱＝槳轂（示意外形）') + '<br>拖曳旋轉、右鍵平移、滾輪縮放、雙擊回原位　<span id="h-slow"></span>';
   $('h-slow').textContent = slowTxt;
-  placeVxl();
-  $('h-vxl-u').innerHTML = [...CANVAS_KEY.all, ...keys.flatMap(k => CANVAS_KEY[k]), ...CANVAS_KEY.ring].map(([c, t, ring]) =>
+  keyHtml = [...CANVAS_KEY.all, ...keys.flatMap(k => CANVAS_KEY[k]), ...CANVAS_KEY.ring].map(([c, t, ring]) =>
     `<li><i class="${ring ? 'rg' : ''}" style="${ring ? 'border-color' : 'background'}:${c}"></i><span>${t}。${VX_MORE[c] || ''}${c === '#d2d8eb' && keys.includes('ser') ? VX_SER_WHITE : ''}</span></li>`).join('');
   $('h-ev').hidden = !keys.length && curB === 2;
 }
-function placeVxl() { // the colour list opens just below the header strip; the canvas itself carries no page text any more
-  $('h-vxl-u').style.top = ($('scene').offsetTop + 6) + 'px';
-  scene.setHudTop(0);
+// colour key: the same dialog as the "?" buttons, with every colour of the current design and the full smoke-line note
+let keyHtml = '';
+function openKey() {
+  const g = GLOSSARY.vortex, k = GLOSSARY.colorkey;
+  document.getElementById('gd-t').textContent = '煙線顏色說明';
+  document.getElementById('gd-b').innerHTML = (k ? k.b : '') + `<ul class="key">${keyHtml}</ul>` + '<h3 class="gh">煙線是怎麼畫的</h3>' + g.b;
+  document.getElementById('gd-s').innerHTML = (g.ev ? `<button type="button" class="evb" data-ev="${g.ev}">看論文截圖（證據）</button>` : '') +
+    (g.s && g.s.length ? '依據<ul>' + g.s.map(x => `<li>${x}</li>`).join('') + '</ul>' : '');
+  showGd();
 }
-new ResizeObserver(placeVxl).observe($('hero'));
-$('h-vxt').addEventListener('click', e => { // the list is folded by default: the canvas carries its own colour key, so the view stays clear
-  const u = $('h-vxl-u'), open = u.hidden; u.hidden = !open; e.currentTarget.setAttribute('aria-expanded', open);
-  e.currentTarget.textContent = open ? '顏色說明 ▴' : '顏色說明 ▾';
-});
-$('h-ins').addEventListener('click', e => { // section insets: on by default (2026-12-10)
-  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); scene.setInsets(on);
-});
+$('h-vxt').addEventListener('click', openKey);
 $('h-ev').addEventListener('click', () => openEvidence([...(curB !== 2 ? ['B'] : []), ...['tub', 'ser', 'rib'].filter(k => curFeat[k]).map(k => ({ tub: 'T', ser: 'S', rib: 'R' })[k])]));
 
 // ---------- design editor (left column) ----------
@@ -267,11 +264,11 @@ function rotorCtl() {
 function featCtl() {
   const d = S.d, rr = (f, x) => `<div class="rr"><span class="fill" style="${fillOf(x, f)}"></span><input type="range" min="${RMIN}" max="${rmax(f)}" step="0.01" value="${Math.max(x.r0, RMIN)}" data-f="${f}" data-e="r0" aria-label="起點 r/R"><input type="range" min="${RMIN}" max="${rmax(f)}" step="0.01" value="${x.r1}" data-f="${f}" data-e="r1" aria-label="終點 r/R"></div>`;
   const tk = (key, cur, opts) => `<div class="seg" data-tk="${key}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === v}">${t}</button>`).join('')}</div>`;
-  const head = (f, name, g) => `<span class="fh"><button type="button" class="tg" data-f="${f}" aria-pressed="${!!d[f]}">${d[f] ? '開' : '關'}</button><i data-g="${g}">${name}</i><b id="o3-${f}">${d[f] ? 'r/R ' + f2(Math.max(d[f].r0, RMIN)) + '–' + f2(d[f].r1) : ''}</b></span>`;
+  const head = (f, name, g) => `<span class="fh"><button type="button" class="tg" data-f="${f}" aria-pressed="${!!d[f]}">${d[f] ? '開' : '關'}</button><i data-g="${g}">${name}</i><b id="o3-${f}">${d[f] ? 'r/R ' + f2(Math.max(d[f].r0, RMIN)) + '–' + f2(d[f].r1) : ''}</b>${d[f] ? '<i class="qk" data-g="rr"></i>' : ''}</span>`;
   let h = `<div class="f3${d.tub ? '' : ' off'}">${head('tub', '鯨魚瘤突', 'tubset')}`;
   if (d.tub) h += tk('tub.set', d.tub.set, Object.keys(TUB_LABEL).map(k => [k, TUB_LABEL[k]])) + rr('tub', d.tub);
   h += `</div><div class="f3${d.ser ? '' : ' off'}">${head('ser', '貓頭鷹鋸齒', 'ser')}`;
-  if (d.ser) h += `<div class="two">${tk('ser.set', d.ser.set, ['L18', 'STE1', 'STE2'].map(k => [k, k]))}${tk('ser.te', d.ser.te, SER_TE[d.ser.set].map(t => [t, TE_LABEL[t] + (t === 'thin' ? '尾緣' : '')]))}</div>` + rr('ser', d.ser);
+  if (d.ser) h += `<div class="two">${tk('ser.set', d.ser.set, ['L18', 'STE1', 'STE2'].map(k => [k, k]))}<div class="tel"><i data-g="te">尾緣厚度</i>${tk('ser.te', d.ser.te, SER_TE[d.ser.set].map(t => [t, TE_LABEL[t] + (t === 'thin' ? '尾緣' : '')]))}</div></div>` + rr('ser', d.ser);
   h += `</div><div class="f3${d.rib ? '' : ' off'}">${head('rib', '鯊魚溝槽', 'ribs')}`;
   if (d.rib) h += tk('rib.s', d.rib.s, F.riblet_s.map(s => [String(s), s + ' µm'])) + rr('rib', d.rib);
   return h + '</div><p class="note n3" data-g="fusion">重疊處：效果相乘／相加，沒有算交互作用</p>';

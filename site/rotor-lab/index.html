@@ -111,9 +111,6 @@ input[type=range]{width:100%;accent-color:var(--sig);height:18px;margin:0}
 .hctl .row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}.hctl .row[hidden]{display:none}
 .hctl .seg button{padding:4px 9px;flex:1 0 auto}
 .hctl .evl{margin:0;padding:3px 9px}.hctl .evl[hidden]{display:none}.hctl .evl[aria-pressed=true]{background:#2b2a3a;color:var(--sig)}
-.vxu{position:absolute;left:12px;top:70px;z-index:2;list-style:none;margin:0;padding:7px 10px;display:grid;gap:2px;max-width:330px;font-size:11px;color:var(--ink2);background:#0b0b10;border:1px solid var(--line);border-radius:8px}
-.vxu[hidden]{display:none}.vxu li{display:flex;gap:6px;align-items:baseline;line-height:1.35}
-.vxu li i{flex:none;width:9px;height:9px;border-radius:50%;transform:translateY(1px)}.vxu li i.sq{border-radius:2px}.vxu li i.rg{background:none;border:2px solid;box-sizing:border-box}
 .hfoot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:4px 12px 5px 14px;background:#0d0d12;border-top:1px solid var(--line);font-size:11px;color:var(--ink3);min-height:28px}
 .hfoot .legs{display:flex;flex-direction:column;gap:2px;flex:none}
 .hero .hint{text-align:right;line-height:1.35}
@@ -137,7 +134,7 @@ input[type=range]{width:100%;accent-color:var(--sig);height:18px;margin:0}
 .verdict span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.verdict span.w2{white-space:normal;line-height:1.3}.verdict span.vg{display:flex;align-items:center}.verdict span.vg em{font-style:normal;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}.verdict b{font-weight:600;white-space:nowrap}.ok{color:var(--ok)}.bad{color:var(--bad)}.na{color:var(--ink3)}
 .fig{position:relative;flex:1}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig text{fill:var(--ink3);font-size:10px;font-family:Archivo,sans-serif}
-.gq{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1px solid var(--accent,#b7acff);color:var(--accent,#b7acff);font:600 10px/1 Archivo,sans-serif;cursor:pointer;opacity:0;vertical-align:1px;transition:opacity .15s;pointer-events:auto;flex:none}
+.gq{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1px solid var(--accent,#b7acff);color:var(--accent,#b7acff);font:600 10px/1 Archivo,sans-serif;cursor:pointer;opacity:.55;vertical-align:1px;transition:opacity .15s;pointer-events:auto;flex:none}
 [data-g]:hover>.gq,[data-g]:focus-within>.gq,.gq:focus-visible{opacity:1}.gq:focus-visible{outline:2px solid #b7acff;outline-offset:1px}
 .gq::before{content:"";position:absolute;inset:-8px}.gq{position:relative}
 @media (hover:none){.gq{opacity:.6;width:20px;height:20px}}
@@ -146,6 +143,13 @@ i[data-g]{font-style:normal}
 .kpi .gq,.blk h3 .gq{width:13px;height:13px;font-size:9px;margin-left:3px;vertical-align:0}.kpi td{line-height:15px}
 dialog.gd{max-width:min(640px,92vw);max-height:84vh;overflow:auto;background:#121218;color:#ECEAF3;border:1px solid rgba(236,234,243,.14);border-radius:12px;padding:18px 22px 16px;font-size:14px;line-height:1.65}
 dialog.gd::backdrop{background:rgba(5,5,7,.7)}
+.gd ul.key{list-style:none;padding:0;margin:6px 0 12px;display:grid;gap:6px}.gd ul.key li{display:flex;gap:8px;align-items:baseline}
+.gd ul.key li i{flex:none;width:11px;height:11px;border-radius:50%;transform:translateY(1px)}.gd ul.key li i.rg{background:none;border:2px solid;box-sizing:border-box}
+.gd h3.gh{font-size:14px;margin:14px 0 4px;color:var(--ink2,#c9c7d6)}
+i.qk{font-style:normal;display:inline-flex}i.qk>.gq{margin-left:2px}
+.tel{display:flex;align-items:center;gap:6px}.tel>i{flex:none;font-style:normal;font-size:11px;color:var(--ink3)}.tel>.seg{flex:1}
+.rk-t td.f{min-width:190px}.rk-t td.f .n1{display:block}.rk-t td.f .n2{display:flex;flex-wrap:wrap;gap:2px 3px;margin-top:2px}
+.rk-t .ch{display:inline-block;white-space:nowrap;font-size:10.5px;line-height:1.35;padding:0 5px;border-radius:4px;background:rgba(183,172,255,.12);color:var(--ink2)}.rk-t .ch.no{background:none;color:var(--ink3);padding:0}
 
 .gd h2{margin:0 36px 8px 0;font-size:18px;font-weight:600}.gd p{margin:0 0 10px}.gd code{font-size:12px;color:#cfc8ff}
 .gd a{color:#b7acff}.gd .src{border-top:1px solid rgba(236,234,243,.1);margin-top:12px;padding-top:8px;font-size:12px;color:#9a97a8}
@@ -178,7 +182,7 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
   html,body{height:auto;overflow:auto}.app{height:auto;min-height:100dvh;grid-template-rows:44px auto 320px}
   .hhead{flex-direction:column;align-items:stretch;padding:8px 12px}.hctl{align-items:flex-start}.hctl .row{flex-wrap:wrap}
   .hero canvas{flex:none;height:max(360px,min(130vw,600px,calc(100dvh - 60px)))}
-  .hero .hint{display:none}.hero .legend{font-size:10px}.hero .legend i{width:44px}.vxu{max-width:calc(100% - 24px)}
+  .hero .hint{display:none}.hero .legend{font-size:10px}.hero .legend i{width:44px}
 }
 @media (prefers-reduced-motion:reduce){aside{transition:none}}
 </style>
@@ -195,7 +199,7 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
 
   <aside class="l" id="left" aria-label="設計與參數">
     <div class="grp">
-      <h2><span data-g="combo3">設計</span><button type="button" class="lnk" id="reset" title="清掉所有仿生構造：2 葉、槳距 0°、平頂槳轂">重設為原槳</button></h2>
+      <h2><span data-g="combo3">設計</span><button type="button" class="lnk" id="reset" title="清掉所有仿生構造：2 葉、槳距 0°、平頂槳轂">重設為原槳</button><i class="qk" data-g="reset"></i></h2>
       <div class="dyn" id="dyn"></div>
     </div>
     <div class="grp">
@@ -232,11 +236,10 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
       <div class="hctl">
         <div class="row" id="h-vx"><span data-g="vortex">視角</span><div class="seg" data-k="view"><button type="button" data-v="cmp" aria-pressed="true">煙線對照（近看）</button><button type="button" data-v="rotor">整顆旋翼</button></div></div>
         <div class="row" id="h-shd" hidden><span data-g="shade">葉面上色</span><div class="seg" data-k="shade"><button type="button" data-v="dT" aria-pressed="true">推力差</button><button type="button" data-v="dQ">扭矩差</button><button type="button" data-v="off">關</button></div></div>
-        <div class="row" id="h-vxl"><button type="button" class="evl" id="h-vxt" aria-expanded="false">顏色說明 ▾</button><button type="button" class="evl" id="h-ins" aria-pressed="true" title="每格左下角的截面小圖：從尾緣往前看、沿葉展側看">截面小圖</button><button type="button" class="evl" id="h-ev">論文截圖</button></div>
+        <div class="row" id="h-vxl"><button type="button" class="evl" id="h-vxt" aria-haspopup="dialog">顏色說明</button><button type="button" class="evl" id="h-ev">論文截圖</button></div>
       </div>
     </div>
     <canvas id="scene"></canvas>
-    <ul class="vxu" id="h-vxl-u" hidden></ul>
     <div class="hfoot">
       <div class="legs"><div class="legend" id="h-flowl"><span data-g="flow">相對葉片的流速</span><i></i><span id="h-vmax"></span></div>
       <div class="legend" id="h-shade"><span id="h-shade-t"></span><i class="dv"></i><span id="h-shade-r"></span></div></div>
@@ -266,11 +269,11 @@ dialog.gd::backdrop{background:rgba(5,5,7,.7)}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script src="js/bemt.js?v=20261210c"></script>
-<script src="js/design.js?v=20261210c"></script>
-<script src="js/noise.js?v=20261210c"></script>
-<script src="js/audio.js?v=20261210c"></script>
-<script type="module" src="js/app.js?v=20261210c"></script>
-<script src="js/rank.js?v=20261210c"></script>
+<script src="js/bemt.js?v=20261210d"></script>
+<script src="js/design.js?v=20261210d"></script>
+<script src="js/noise.js?v=20261210d"></script>
+<script src="js/audio.js?v=20261210d"></script>
+<script type="module" src="js/app.js?v=20261210d"></script>
+<script src="js/rank.js?v=20261210d"></script>
 </body>
 </html>
