@@ -34,6 +34,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | 三合一槳（瘤突＋鋸齒＋溝槽）、溝槽 3D 模型 | BIO-20261130-2003, BIO-20261130-1405 |
 | 互動實驗室 rotor-lab：版面、設計命名、左右對照、全組合排行的篩選與紊流情境 | BIO-20261210-1452, BIO-20261209-0217, BIO-20261209-0301 |
 | 翠鳥 500 系新幹線、−70% / −30% 出處 | BIO-20261130-1937 |
+| 交付物階段、技術凍結、不列印、V2 退場、三構造版／貓頭鷹版 | BIO-20261212-1441 |
 | 期末繳交、營運計畫書、宣傳單張、評分、報告長度、課程講義 | BIO-20261203-1806, BIO-20261203-1805, BIO-20261203-1807 |
 
 ## Cards
@@ -90,7 +91,7 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261209-1510 | 2026-12-09 | result | valid | CAD for V2 and two 0.4 mm-TE baselines exported and watertight; known thin spots at tip and root — all meshes closed, V2 125.81 mm, 3295 mm3, root 0.33 mm below hub | cad, product-v2, printing, watertight, dfm |
 | BIO-20261209-1511 | 2026-12-09 | source | valid | Blade-count evidence (section B): Li 2024, Candeloro 2022, Zawodny 2016 read in full, with annotated crops — no paper measured 2/3/4 blades on a 5-inch prop at equal thrust | blade-count, evidence, rotor-lab, refs |
 | BIO-20261210-0030 | 2026-12-10 | result | superseded-by BIO-20261210-0428 | Full-combination sweep (902 designs): blade count and pitch dominate; bionic features add at most ~0.6 dB; V2 ranks 201/601 among thin-TE designs — 4 blades +4 deg is quietest (−10.7 dB(A)) | sweep, blade-count, pitch, tubercles, equal-thrust, noise, product-v2 |
-| BIO-20261210-0045 | 2026-12-10 | decision | valid | Keep V2 as the final product and state its sweep ranking openly — rank 201/601 explained on the page, guide and lab | product-v2, decision, sweep |
+| BIO-20261210-0045 | 2026-12-10 | decision | superseded-by BIO-20261212-1441 | Keep V2 as the final product and state its sweep ranking openly — rank 201/601 explained on the page, guide and lab | product-v2, decision, sweep |
 | BIO-20261210-0036 | 2026-12-10 | source | valid | Leading-edge serration (tubercle) noise literature: Narayanan 2015 read in full; reduction needs inflow turbulence and f > U/4h — 9/7 dB in 2.5 % grid turbulence, Λ 6 mm; V2 tubercles f0 about 7-24 kHz | tubercles, leading-edge-serrations, turbulence, interaction-noise |
 | BIO-20261210-0052 | 2026-12-10 | result | superseded-by BIO-20261210-0428 | LE turbulence-interaction noise sensitivity — Amiet 1975 + von Karman (Tu 0.5-5 %, Lambda 1-20 mm) + Chaitanya 2017 tubercle reduction, off by default: at Tu >= 0.5 % LE noise is 9-12 dB above the clean total, V2 root tubercles 0.00-0.01 dB, 3B+2 deg benefit shrinks from 6.6 to 2.4-3.6 dB | noise, leading-edge, turbulence, tubercles, sensitivity |
 | BIO-20261210-0428 | 2026-12-10 | correction | valid | Noise-model audit fix: Amiet H cap 2.6 removes the separation artifact — V2 thin −3.84 dB(A) (was −6.88), half from bionic features (−1.79), V2 0.4 mm bluntness range −3.8…+1.9, sweep rank 85/601, LE u′ in m/s | noise, amiet, product-v2, sweep, correction |
@@ -98,3 +99,4 @@ Rewrite this table freely. One row per topic: the words people use for it, and t
 | BIO-20261210-1530 | 2026-12-10 | correction | valid | Rotor lab fixes after the redesign: one blade.js module, side-by-side for any non-baseline design, spinner-aware baseline, raw-BEMT RPM in the ranking — slider sync, condition notice, glossary wording; no sweep rerun | rotor-lab, ranking, bugfix, raw-bemt |
 | BIO-20261210-1559 | 2026-12-10 | decision | valid | Rotor lab readability: crisp canvas text, colour key as a dialog, section band in the bottom third, two-line ranking names, visible "?" everywhere, faint reference drone — drone turns at 0.5 rad/s x sqrt(RPM/5000), sizes without source | rotor-lab, readability, glossary, ranking, reference-drone |
 | BIO-20261210-2136 | 2026-12-10 | decision | valid | Rotor lab: one slow-motion clock for drone and air, prop guard for the close view — drone and particles share a per-panel clock (1:80 x 0.35 x sqrt(5000/RPM)); sketched prop guard keeps the drone visible close up | rotor-lab, visualisation, reference-drone |
+| BIO-20261212-1441 | 2026-12-12 | decision | valid | Technical work frozen; no printing; owl, humpback and shark must all appear; V2 retired — two 4-blade +4 deg presets (three-feature −5.04, owl −5.05 dB(A)) replace V2 on the site | deliverables, scope, freeze, printing, product-v2 |

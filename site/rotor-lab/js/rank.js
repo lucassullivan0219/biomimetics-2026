@@ -29,7 +29,7 @@
     var t = /t:A(\d+)L([\d.]+):([\d.]+):([\d.]+)/.exec(h), sv = /s:([^:|]+):[^:]+:([\d.]+):([\d.]+)/.exec(h), rb = /r:(\d+):([\d.]+):([\d.]+)/.exec(h);
     var chips = (t ? ch('瘤突 A' + t[1] + ' λ' + t[2] + ' ' + f2(t[3]) + '–' + f2(t[4])) : '') + (sv ? ch(sv[1] + ' 鋸齒 ' + f2(sv[2]) + '–' + f2(sv[3])) : '') +
       (rb ? ch('溝槽 ' + rb[1] + ' µm ' + f2(rb[2]) + '–' + f2(rb[3])) : '');
-    var l1 = r[I.preset] ? '<b>V2 最終設計</b> · ' + (r[I.te] === 'thin' ? '薄尾緣' : '0.4 mm 列印版') + ' · 3 葉 +2°'
+    var l1 = FIN[h] ? '<b>' + FIN[h] + '</b> · ' + r[I.B] + ' 葉 +' + r[I.dB] + '° · ' + TE[r[I.te]]
       : '<b>' + r[I.B] + ' 葉 ' + (r[I.dB] ? '+' + r[I.dB] : '0') + '°</b> · ' + TE[r[I.te]];
     return '<span class="n1">' + l1 + '</span><span class="n2">' + (chips || ch('無仿生構造', 'no')) + '</span>';
   }
@@ -80,7 +80,9 @@
       '<div class="row"><label><input type="checkbox" data-f="val"' + (FIL.val ? ' checked' : '') + '>只看同推力轉速 ≥ 5000 RPM（噪音模型驗證範圍）</label><i class="qk" data-g="valid"></i></div></div>' +
       '<p class="rk-n" id="rk-n"></p><div class="rk-w" id="rk-w"></div>';
   }
-  function keyOf(r) { return r[I.preset] ? 'preset:' + r[I.preset] : r[I.hash]; }
+  function keyOf(r) { return r[I.hash]; }
+  // the two final designs (same hashes as NAMED in js/app.js)
+  var FIN = { 'b:4|db:4|t:A2L7.5:0.15:0.35|s:STE1:thin:0.78:0.95|r:300:0.45:0.95': '最終設計・三構造版', 'b:4|db:4|t-|s:STE1:thin:0.78:0.95|r-': '最終設計・貓頭鷹版' };
   function render(scroll) {
     if (!data) return;
     var col = column(), w = host.querySelector('#rk-w'), n = host.querySelector('#rk-n');
@@ -104,9 +106,9 @@
       '。' + neg + '；⚠＝轉速低於驗證範圍。全部是模擬、只看相對差值。').join('；');
     w.innerHTML = '<table class="rk-t"><thead><tr><th>#</th><th class="f"><span data-g="rkname">設計</span></th><th title="' + head + '">' + {d_thin: '對薄尾緣', d_same: '對同厚度', d_feat: '仿生淨', P: '功率'}[S.cmp] + '</th>' + (S.cmp === 'P' ? '' : '<th>功率</th>') + '<th title="同推力轉速">RPM</th></tr></thead><tbody>' +
       rows.map(function (x, i) {
-        var r = x[0], h = r[I.preset] ? (r[I.preset] === 'product_v2_thin' ? 'v2' : 'v2-print') : 'd=' + encodeURIComponent(r[I.hash]);
+        var r = x[0], h = 'd=' + encodeURIComponent(r[I.hash]);
         var rp = rpmOf(r), warn = rp != null && rp < 5000, k = keyOf(r);
-        return '<tr data-h="' + esc(h) + '" class="' + (r[I.preset] ? 'v2 ' : '') + (k === cur ? 'cur' : '') + '"><td>' + (i + 1) + '</td><td class="f">' + nameOf(r) + '</td><td class="k">' + sg(x[1], S.cmp === 'P' ? 1 : 2) + (S.cmp === 'P' ? '%' : '') +
+        return '<tr data-h="' + esc(h) + '" class="' + (FIN[r[I.hash]] ? 'fin ' : '') + (k === cur ? 'cur' : '') + '"><td>' + (i + 1) + '</td><td class="f">' + nameOf(r) + '</td><td class="k">' + sg(x[1], S.cmp === 'P' ? 1 : 2) + (S.cmp === 'P' ? '%' : '') +
           '</td>' + (S.cmp === 'P' ? '' : '<td>' + sg(r[I[S.bemt === 'raw' ? 'u_P' : 'P']], 1) + '%</td>') + '<td' + (warn ? ' class="w" title="同推力轉速低於噪音模型驗證過的 5000–7000 RPM，實際降幅可能較小"' : '') + '>' + (rp == null ? '—' : rp) + (warn ? '⚠' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
     gloss(w);
@@ -115,8 +117,8 @@
   function leftClick(k, v) { var b = document.querySelector('aside.l .seg[data-k="' + k + '"] button[data-v="' + v + '"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
   function init(el, gl, pick) {
     host = el; gloss = gl || gloss; onPick = pick;
-    fetch('data/sweep.json?v=20261210e').then(function (r) { return r.json(); }).then(function (j) {
-      data = j; j.cols.forEach(function (c, i) { I[c] = i; }); host.innerHTML = controls(); gloss(host); render(true);
+    fetch('data/sweep.json?v=20261212a').then(function (r) { return r.json(); }).then(function (j) {
+      data = j; j.cols.forEach(function (c, i) { I[c] = i; }); j.rows = j.rows.filter(function (r) { return !r[I.preset]; }); /* retired V2 presets */ host.innerHTML = controls(); gloss(host); render(true);
     }).catch(function () { host.textContent = '排行資料載入失敗。'; });
     host.addEventListener('click', function (e) {
       var b = e.target.closest('.rk-seg button');

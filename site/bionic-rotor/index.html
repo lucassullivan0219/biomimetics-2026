@@ -86,11 +86,11 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
   <h1>仿生靜音旋翼</h1>
   <p class="lead">把組內票數最高的六個仿生構想，融合在同一支無人機旋翼上：讓城市裡的無人機飛得更安靜，推力也不打折。</p>
 
-  <p class="oneline"><b>目標：</b>跟基準槳同推力時，噪音降 2 dB 以上，而且推力損失小於 5%。<span class="tag">AGREED 2026-11-25</span><br><b>結論：</b>2 葉仿生槳沒有一支同時過兩個標準（大鋸齒 STE2 −3.0 dB 但推力少 12%；推力過關的最好是 STE1 −1.2 dB）；最終產品 V2（3 葉、槳距 +2°、三種仿生構造）同推力降 3.8 dB，約一半來自葉片數和槳距、一半來自仿生構造（主要是貓頭鷹鋸齒）；列印版 0.4 mm 對同厚度基準降 2.9 dB，對原本薄尾緣的槳落在 −3.8 到 +1.9 dB，要靠實測定錨。<span class="tag">SIM 2026-12-10</span> 只看相對差值；12/10 修正過一次噪音模型的分離假象（見步驟 16）。<span class="tag">AI likely</span></p>
+  <p class="oneline"><b>目標：</b>跟基準槳同推力時，噪音降 2 dB 以上，而且推力損失小於 5%。<span class="tag">AGREED 2026-11-25</span><br><b>結論：</b>2 葉仿生槳沒有一支同時過兩個標準（大鋸齒 STE2 −3.0 dB 但推力少 12%；推力過關的最好是 STE1 −1.2 dB）；最終設計（4 葉、槳距 +4°）同推力降 5.0 dB，其中 3.6 dB 來自葉片數和槳距、1.4 dB 來自貓頭鷹鋸齒；三構造版（再加葉根鯨魚瘤突和鯊魚溝槽）和只有鋸齒的貓頭鷹版結果相同。<span class="tag">SIM 2026-12-10</span> 只看相對差值；12/10 修正過一次噪音模型的分離假象（見步驟 13）。<span class="tag">AI likely</span></p>
 
   <div class="tbl core"><table>
     <tr><th>設計（仿生來源）</th><th>推力損失 &lt; 5%（5,000 RPM）</th><th>同推力噪音（1 m、45°，Amiet 模型）</th></tr>
-    <tr><td><b>最終產品 V2</b>（3 葉 +2°，見步驟 16）</td><td>同推力比較</td><td><b>−3.8 dB 過</b>（仿生淨效果 −1.8 dB）；列印版 0.4 mm −2.9 dB 過（對同厚度基準），對薄尾緣原槳 −3.8～+1.9 dB 待實測</td></tr>
+    <tr><td><b>最終設計</b>（4 葉 +4°，三構造版／貓頭鷹版）</td><td>同推力比較</td><td><b>−5.0 dB 過</b>（仿生淨效果 −1.4 dB）；<a href="../rotor-lab/#final">在互動實驗室打開</a></td></tr>
     <tr><td>鋸齒 L18，理想薄尾緣（貓頭鷹）</td><td>過（−2.7%）</td><td>−0.67 dB，沒過</td></tr>
     <tr><td>鋸齒 L18，列印版尾緣 0.4 mm</td><td>過（+2.0%）</td><td>−0.05 dB，沒過（跟同樣 0.4 mm 尾緣的基準槳比）</td></tr>
     <tr><td>鋸齒 STE1（貓頭鷹）</td><td>過（−3.1%）</td><td>−1.2 dB，沒過（正下方 −1.4 dB）</td></tr>
@@ -100,7 +100,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
     <tr><td>組合槳：瘤突到 r/R 0.35 ＋ L18 0.4 mm</td><td>過（+1.8%）</td><td>跟 L18 0.4 mm 幾乎相同（對同厚度基準 −0.1 dB），沒過</td></tr>
     <tr><td>三合一槳：組合槳 ＋ 溝槽</td><td>過（+1.8%）</td><td>跟組合槳相同（差 −0.005 dB），沒過</td></tr>
   </table></div>
-  <p><small>推力是用目前模型（Snel ＋ ΔCd 0.0325）算出的；噪音是把轉速調到跟基準槳同推力後比較的差值。12/10 修正噪音模型（形狀因子上限 2.6）後重算；詳細數據在步驟 11–14，V2 在步驟 16。<span class="tag">SIM noise_study.py --te amiet、riblet_compare.py、product_v2_study.py 2026-12-10</span></small></p>
+  <p><small>推力是用目前模型（Snel ＋ ΔCd 0.0325）算出的；噪音是把轉速調到跟基準槳同推力後比較的差值。12/10 修正噪音模型（形狀因子上限 2.6）後重算；詳細數據在步驟 11–14，最終設計的數字來自 900 組全組合排行。<span class="tag">SIM noise_study.py --te amiet、riblet_compare.py、sweep_lab_combos.mjs 2026-12-10</span></small></p>
 
   <h2>3D 模型：基準槳、瘤突槳、鋸齒槳、溝槽槳、組合槳、三合一槳</h2>
   <div class="viewer" id="viewer" role="application" aria-label="螺旋槳 3D 模型，可拖曳旋轉、縮放">
@@ -114,7 +114,6 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
       <button id="vCombo3" type="button" aria-pressed="false" data-model="combo3">三合一槳</button>
       <button id="vBase04" type="button" aria-pressed="false" data-model="base04">基準槳 0.4 mm</button>
       <button id="vSte1" type="button" aria-pressed="false" data-model="ste1">鋸齒槳 STE1</button>
-      <button id="vV2" type="button" aria-pressed="false" data-model="v2">最終產品 V2</button>
       <button id="vFull" type="button">全螢幕</button>
       <button id="vReset" type="button">重設視角</button>
       <button id="vSpin" type="button" aria-pressed="false">自動旋轉</button>
@@ -122,7 +121,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
     </div>
     <div class="vhint">拖曳：旋轉 · 滾輪或雙指：縮放 · 右鍵或雙指拖曳：平移</div>
   </div>
-  <p><small><b>基準槳</b>是 UIUC 設計並 3D 列印測試過的 5 吋雙葉槳，用真實翼型和實測的弦長、扭角建出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.step">STEP</a>（CAD 用）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.3mf">3MF</a>（切片軟體用）、<a href="models/da4002_5x3.75.glb">GLB</a>。<br><b>瘤突槳</b>是同一支槳在前緣加上鯨魚瘤突（高度 = 弦長 3%，間距 = 弦長 11%，約 0.34 mm 高、1.24 mm 一個）。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.step">STEP</a>（18 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.3mf">3MF</a>、<a href="models/da4002_5x3.75_tubercles_A2L7.5.glb">GLB</a>。按「網格線」或放大前緣可以看到波浪。<br><b>鋸齒槳</b>是同一支槳在尾緣切出貓頭鷹式鋸齒（深度 = 弦長 10%，間距 = 弦長 20%，約 1.1 mm 深、2.3 mm 一個，r/R 0.30–0.95 共 18 齒），鋸齒段的尾緣加厚到 0.4 mm 讓它印得出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_serrations_L18.glb">GLB</a>。<br><b>組合槳</b>是槳根 r/R 0.15–0.35 加瘤突（A2λ7.5，最後一個波長逐漸變平）、外段 0.35–0.95 加 L18 鋸齒（尾緣 0.4 mm），見步驟 13。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_combo_tub0.35_L18.glb">GLB</a>。<br><b>溝槽槳</b>是同一支槳在吸力面加上鯊魚皮式的順流向 V 形溝槽（間距 0.30 mm、深 0.15 mm，r/R 0.45–0.95、弦長 40–85%，每片約 210 條），見步驟 14。溝槽很細，要放大到槳葉表面才看得到。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_riblets_s0.3_h0.15.step">STEP</a>（16 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_riblets_s0.3_h0.15.3mf">3MF</a>、<a href="models/da4002_5x3.75_riblets_s0.3_h0.15.glb">GLB</a>。<br><b>三合一槳</b>是組合槳再加上同樣的溝槽：槳根瘤突（鯨魚）＋外段尾緣鋸齒（貓頭鷹）＋吸力面溝槽（鯊魚），見步驟 14。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo3_tub0.35_L18_riblets.step">STEP</a>（21 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo3_tub0.35_L18_riblets.3mf">3MF</a>、<a href="models/da4002_5x3.75_combo3_tub0.35_L18_riblets.glb">GLB</a>（14 MB）。<br><b>基準槳 0.4 mm</b>是基準槳在 r/R 0.35–0.95 把尾緣加厚到 0.4 mm，用來跟列印版仿生槳公平比較（同樣的鈍尾緣）。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_baseline_te04.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_baseline_te04.3mf">3MF</a>、<a href="models/da4002_5x3.75_baseline_te04.glb">GLB</a>。<br><b>鋸齒槳 STE1</b>是較深較寬的貓頭鷹鋸齒（深度 = 弦長 22%、間距 3.3 mm，r/R 0.775–0.93），尾緣 0.4 mm。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_STE1_te04.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_STE1_te04.3mf">3MF</a>、<a href="models/da4002_5x3.75_serrations_STE1_te04.glb">GLB</a>。<br><b>最終產品 V2</b>是 3 葉、槳距 +2° 的完整產品：槳根 r/R 0.15–0.35 瘤突（鯨魚）、外段 0.35–0.93 STE1 鋸齒（貓頭鷹，尾緣 0.4 mm）、吸力面 0.45–0.95 溝槽（鯊魚）、流線鼻錐（翠鳥，高 14 mm，只是外形，沒有進模擬），見步驟 16。網格檢查：封閉、無破面，直徑 125.8 mm。<span class="tag">OBS sim/verify_cad_meshes.py 2026-12-09</span>下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/bio_silent_rotor_v2_3B_p2_STE1_kingfisher.step">STEP</a>（30 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/bio_silent_rotor_v2_3B_p2_STE1_kingfisher.3mf">3MF</a>、<a href="models/bio_silent_rotor_v2_3B_p2_STE1_kingfisher.glb">GLB</a>（18 MB）。</small></p>
+  <p><small><b>基準槳</b>是 UIUC 設計並 3D 列印測試過的 5 吋雙葉槳，用真實翼型和實測的弦長、扭角建出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.step">STEP</a>（CAD 用）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75.3mf">3MF</a>（切片軟體用）、<a href="models/da4002_5x3.75.glb">GLB</a>。<br><b>瘤突槳</b>是同一支槳在前緣加上鯨魚瘤突（高度 = 弦長 3%，間距 = 弦長 11%，約 0.34 mm 高、1.24 mm 一個）。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.step">STEP</a>（18 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_tubercles_A2L7.5.3mf">3MF</a>、<a href="models/da4002_5x3.75_tubercles_A2L7.5.glb">GLB</a>。按「網格線」或放大前緣可以看到波浪。<br><b>鋸齒槳</b>是同一支槳在尾緣切出貓頭鷹式鋸齒（深度 = 弦長 10%，間距 = 弦長 20%，約 1.1 mm 深、2.3 mm 一個，r/R 0.30–0.95 共 18 齒），鋸齒段的尾緣加厚到 0.4 mm 讓它印得出來。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_serrations_L18.glb">GLB</a>。<br><b>組合槳</b>是槳根 r/R 0.15–0.35 加瘤突（A2λ7.5，最後一個波長逐漸變平）、外段 0.35–0.95 加 L18 鋸齒（尾緣 0.4 mm），見步驟 13。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo_tub0.35_L18.3mf">3MF</a>、<a href="models/da4002_5x3.75_combo_tub0.35_L18.glb">GLB</a>。<br><b>溝槽槳</b>是同一支槳在吸力面加上鯊魚皮式的順流向 V 形溝槽（間距 0.30 mm、深 0.15 mm，r/R 0.45–0.95、弦長 40–85%，每片約 210 條），見步驟 14。溝槽很細，要放大到槳葉表面才看得到。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_riblets_s0.3_h0.15.step">STEP</a>（16 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_riblets_s0.3_h0.15.3mf">3MF</a>、<a href="models/da4002_5x3.75_riblets_s0.3_h0.15.glb">GLB</a>。<br><b>三合一槳</b>是組合槳再加上同樣的溝槽：槳根瘤突（鯨魚）＋外段尾緣鋸齒（貓頭鷹）＋吸力面溝槽（鯊魚），見步驟 14。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo3_tub0.35_L18_riblets.step">STEP</a>（21 MB）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_combo3_tub0.35_L18_riblets.3mf">3MF</a>、<a href="models/da4002_5x3.75_combo3_tub0.35_L18_riblets.glb">GLB</a>（14 MB）。<br><b>基準槳 0.4 mm</b>是基準槳在 r/R 0.35–0.95 把尾緣加厚到 0.4 mm，用來跟列印版仿生槳公平比較（同樣的鈍尾緣）。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_baseline_te04.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_baseline_te04.3mf">3MF</a>、<a href="models/da4002_5x3.75_baseline_te04.glb">GLB</a>。<br><b>鋸齒槳 STE1</b>是較深較寬的貓頭鷹鋸齒（深度 = 弦長 22%、間距 3.3 mm，r/R 0.775–0.93），尾緣 0.4 mm。下載：<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_STE1_te04.step">STEP</a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/raw/main/cad/exports/da4002_5x3.75_serrations_STE1_te04.3mf">3MF</a>、<a href="models/da4002_5x3.75_serrations_STE1_te04.glb">GLB</a>。</small></p>
   <details>
     <summary>這個模型怎麼做的、做了哪些假設、能不能直接印</summary>
     <h3>工具：text-to-cad（build123d 參數化 CAD 腳本）</h3>
@@ -623,7 +622,7 @@ uv run python sim/export_site_data.py</pre>
 
   <details data-charts="noise">
     <summary>步驟 13　噪音預測：同推力比較、組合槳、尾緣厚度——Amiet 模型通過 Li 2018 驗證；推力過關的 2 葉槳都沒到 −2 dB<span class="tag">SIM 2026-11-30，12/10 修正</span></summary>
-    <p><b>12/10 修正：</b>噪音模型加上形狀因子上限 H 2.6（原因見步驟 16），下面的表和圖已重算；文字裡 11/30 的數字（例如 −0.55、−1.36、+7.9 dB、約 22 dB(A)）是修正前的值，只留做紀錄。修正後（同推力、1 m、45°）：L18 薄尾緣 −0.67 dB、STE1 −1.2 dB、STE2 −3.0 dB（推力少 12%，不合格）；0.4 mm 鈍尾緣讓 2 葉基準多約 3 dB，L18 0.4 mm 對同厚度基準 −0.05 dB；基準槳 27.7 dB(A)。<span class="tag">SIM noise_study.py --te amiet、product_v2_study.py 2026-12-10</span></p>
+    <p><b>12/10 修正：</b>噪音模型加上形狀因子上限 H 2.6（原因：這個小槳的吸力面在翼型工具裡常被算成分離，形狀因子 H 3–11，尾緣噪音源跟著消失，變成「分離越嚴重越安靜」、噪音對轉速的冪次約 11.6；加上限後冪次回到 4.9，Li 2018 驗證一樣通過），下面的表和圖已重算；文字裡 11/30 的數字（例如 −0.55、−1.36、+7.9 dB、約 22 dB(A)）是修正前的值，只留做紀錄。修正後（同推力、1 m、45°）：L18 薄尾緣 −0.67 dB、STE1 −1.2 dB、STE2 −3.0 dB（推力少 12%，不合格）；0.4 mm 鈍尾緣讓 2 葉基準多約 3 dB，L18 0.4 mm 對同厚度基準 −0.05 dB；基準槳 27.7 dB(A)。<span class="tag">SIM noise_study.py --te amiet、product_v2_study.py 2026-12-10</span></p>
     <p><b>更新（11/30 晚，修正前的數字）：</b>尾緣紊流噪音改用 <b>Amiet 尾緣理論 + Rozenberg 壁壓頻譜</b>，邊界層改用 NeuralFoil。這個模型在 Li 2018 的 5,000–7,000 RPM 驗證通過（平均誤差 −0.1 dB，均方根 0.6 dB；舊的 BPM 是 1.2 dB）。新模型下，同推力、1 m、45°：L18（理想薄尾緣）−0.55 dB(A)、STE1 −1.36 dB(A)、STE1 在正下方 −2.3 dB(A)；<b>45° 仍沒有一組到 −2 dB</b>。另一個新發現：基準槳的寬頻噪音變得很小（22 dB(A)），所以<b>尾緣加厚造成的鈍尾緣噪音反而變成主角</b>：L18 0.4 mm 比理想基準槳吵 +7.9 dB，但跟「一樣 0.4 mm 尾緣的基準槳」比只差 −0.2 dB。也就是說，實測時基準槳和鋸齒槳要用同樣的尾緣厚度列印，比較才公平。下面的表和圖都已換成新模型；舊 BPM 結果留在表裡一欄當對照。<span class="tag">SIM</span><span class="tag">AI likely</span></p>
     <details><summary>舊 BPM 版的一句話（保留做紀錄）</summary>
     <p>在 BEMT 後面接上翼型噪音模型（BPM）、鋸齒修正和槳葉通過頻率的調性噪音（Gutin），把每一組調到跟基準槳同推力再比噪音：最好的是 L18 尾緣 1 mm（−0.8 dB(A)，但這個「好」來自很可疑的推力增加，而且在槳盤面反而 +2.2 dB），一般列印版 L18（0.4 mm）−0.3 dB，組合槳 −0.25 dB，都離 −2 dB 很遠。同一個模型套在 Li 2018 的條件上，只預測出最多 1.2 dB 的降噪，論文量到 7.5 dB，所以這個噪音模型目前<b>不能當主要證據</b>。<span class="tag">SIM</span><span class="tag">AI likely</span></p>
@@ -744,7 +743,7 @@ uv run python sim/export_site_data.py</pre>
       <tr><td>STE2</td><td>沒過（−12% / −20%）</td><td>過（−3.0 dB），但推力標準沒過</td></tr>
       <tr><td>組合槳（瘤突到 0.35 + L18 0.4 mm）</td><td>過（+1.8% / +1.9%）</td><td>沒過（跟 L18 0.4 mm 一樣）</td></tr>
     </table></div>
-    <p><small>範圍：每次只改一個假設的最小到最大（下面「敏感度」）。STE1 −1.2 dB 是鋸齒算到 CAD 最後一個完整齒的值（步驟 16 的 −1.15 dB 同一設計）。<span class="tag">SIM noise_study.py --te amiet、product_v2_study.py 2026-12-10</span></small></p>
+    <p><small>範圍：每次只改一個假設的最小到最大（下面「敏感度」）。STE1 −1.2 dB 是鋸齒算到 CAD 最後一個完整齒的值。<span class="tag">SIM noise_study.py --te amiet、product_v2_study.py 2026-12-10</span></small></p>
     <details><summary>判定（舊 BPM 版，保留做紀錄）</summary>
     <div class="tbl"><table>
       <tr><th>設定</th><th>推力損失 &lt; 5%（5,000 RPM）</th><th>同推力 −2 dB（1 m、45°）</th></tr>
@@ -774,7 +773,7 @@ uv run python sim/export_site_data.py</pre>
       <li>BPM 在 Re 0.2–2.2 萬是外插；第 5 節公式來自 OpenFAST 的實作，還沒跟原文逐式對照。<span class="tag">OPEN：需取得 RP-1218 原文逐式核對</span></li>
       <li>鋸齒修正是 Lyu 模型的簡化版，只會降噪不會增噪；實測常見高頻反而變吵。<span class="tag">AI possible</span></li>
       <li>沒有馬達、非定常負載、地面反射，所以絕對 dB 不能跟實測比，只能看差值。<span class="tag">AI likely</span></li>
-      <li><b>進氣紊流沒算進主模型：</b>主模型假設吸進來的空氣是乾淨的，只算尾緣噪音。另外做了前緣紊流噪音的敏感度分析：Amiet 1975 前緣理論加 von Kármán 紊流頻譜，環境紊流用固定的速度擾動 u′ 0.03–0.3 m/s、尺度 Λ 1–20 mm，瘤突降噪用 Chaitanya 等 2017 量到的上限（最多 12 dB）。結果（Λ 5 mm）：u′ 到 0.1 m/s 左右，前緣噪音就變成主要聲源；V2 葉根瘤突的效果是 0.00 dB；V2 對 2 葉基準的同推力降幅從乾淨進氣的 3.8 dB，縮到 u′ 0.05 m/s 的 2.8 dB、0.1 m/s 的 2.1 dB、0.3 m/s 的 1.5 dB。<span class="tag">SIM le_noise_study.py 2026-12-10</span> 懸停小槳實際吸進多少紊流沒有量測資料，所以本頁主數字不改；實測的降噪若明顯小於模擬，進氣紊流是第一個要查的原因。<span class="tag">AI likely：前緣噪音隨 u′² 增加</span> 公式、核對與完整數字在<a href="../rotor-lab/">旋翼實驗室</a>左欄「進氣紊流 u′」的說明。</li>
+      <li><b>進氣紊流沒算進主模型：</b>主模型假設吸進來的空氣是乾淨的，只算尾緣噪音。另外做了前緣紊流噪音的敏感度分析：Amiet 1975 前緣理論加 von Kármán 紊流頻譜，環境紊流用固定的速度擾動 u′ 0.03–0.3 m/s、尺度 Λ 1–20 mm，瘤突降噪用 Chaitanya 等 2017 量到的上限（最多 12 dB）。結果（Λ 5 mm）：u′ 到 0.1 m/s 左右，前緣噪音就變成主要聲源；葉根瘤突的效果是 0.00 dB；最終設計（三構造版）對 2 葉基準的同推力降幅從乾淨進氣的 5.0 dB，縮到 u′ 0.05 m/s 的 4.0 dB、0.1 m/s 的 3.3 dB、0.3 m/s 的 2.8 dB。<span class="tag">SIM le_noise_study.py、sweep_lab_combos.mjs 2026-12-10</span> 懸停小槳實際吸進多少紊流沒有量測資料，所以本頁主數字不改；實測的降噪若明顯小於模擬，進氣紊流是第一個要查的原因。<span class="tag">AI likely：前緣噪音隨 u′² 增加</span> 公式、核對與完整數字在<a href="../rotor-lab/">旋翼實驗室</a>左欄「進氣紊流 u′」的說明。</li>
       <li>代理槳只是把 DA4002 放大，跟 Li、Candeloro 的真實槳形不同。<span class="tag">AI possible</span></li>
     </ul>
     <p><small>程式：<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise.py"><code>sim/noise.py</code></a>、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_study.py"><code>sim/noise_study.py</code></a>（4 核心約 8.5 分鐘；<code>--te amiet</code> 約 7 分鐘）、<a href="https://github.com/lucassullivan0219/biomimetics-2026/blob/main/sim/noise_amiet_valid.py"><code>sim/noise_amiet_valid.py</code></a>（Li 2018 驗證）。</small></p>
@@ -824,7 +823,7 @@ uv run python sim/export_site_data.py</pre>
       <li><b>天花板：</b>就算不合物理地把所有摩擦都打 8 折，懸停同推力功率也只 −1.0%、噪音 −0.02 dB(A)。<span class="tag">SIM</span></li>
       <li><b>對成功標準：</b>推力損失 &lt; 5%：過（沒有損失）；同推力 −2 dB：沒有幫助。<span class="tag">SIM</span></li>
       <li><b>真正可能有影響的是模型沒算的部分：</b>溝槽可能讓轉捩提早或延後、改變分離泡大小（Han 等在 Re 1.7–3.6 萬量到 −4～−16% 就可能是這個原因）。方向不確定，而且 Sareen 等提醒貼在層流區的溝槽可能提早轉捩、反而增阻。要知道只能實測或做 LES。<span class="tag">OPEN：BEMT 看不到這個效應，需要實測或 LES</span></li>
-      <li><b>結論：</b>鯊魚皮的原理（紊流摩擦、平板最佳 s⁺ ≈ 15）→ 換算到我們的槳：吸力面大多是層流或分離，只有後段一小段是紊流；用紊流平板摩擦係數估算，300 µm 的溝在外側葉展 s⁺ 約 20–54，超過最佳值 → 模擬結果幾乎為 0 → 結論「鯊魚皮適合大 Re 的飛機、船體，縮小到 5 吋、低雷諾數就不成立；小槳較適合貓頭鷹鋸齒」。這是一個有數字的負面結論，V2 上的溝槽是外形示範。<span class="tag">SIM riblets.py 2026-12-10</span><span class="tag">AI likely</span></li>
+      <li><b>結論：</b>鯊魚皮的原理（紊流摩擦、平板最佳 s⁺ ≈ 15）→ 換算到我們的槳：吸力面大多是層流或分離，只有後段一小段是紊流；用紊流平板摩擦係數估算，300 µm 的溝在外側葉展 s⁺ 約 20–54，超過最佳值 → 模擬結果幾乎為 0 → 結論「鯊魚皮適合大 Re 的飛機、船體，縮小到 5 吋、低雷諾數就不成立；小槳較適合貓頭鷹鋸齒」。這是一個有數字的負面結論，最終設計三構造版上的溝槽是外形示範。<span class="tag">SIM riblets.py 2026-12-10</span><span class="tag">AI likely</span></li>
     </ul>
     <h3>3D 溝槽槳和三合一槳：三種構想合併的模型和模擬</h3>
     <ul>
@@ -868,35 +867,6 @@ uv run python sim/export_site_data.py</pre>
       <li>用 SLA 列印基準槳和 L18 鋸齒槳（尾緣同為 0.4 mm），在 3,000–7,000 RPM 量推力和噪音（總聲壓級和高頻段），檢驗「同推力 −2 dB」。<span class="tag">OPEN</span></li>
       <li>可同時量 A2λ7.5 瘤突槳和三合一槳；溝槽槳先印試片，確認 0.15 mm 的溝槽印得出來。<span class="tag">OPEN</span></li>
     </ul>
-  </details>
-
-  <details>
-    <summary>步驟 16　最終產品 V2：3 葉低轉速靜音槳<span class="tag">SIM 2026-12-10</span><span class="tag">AI</span></summary>
-    <p>2 葉槳換什麼仿生構造都沒到 −2 dB，所以改從「同推力下降低轉速」下手：葉片從 2 片加到 3 片、槳距加 2°，推力分到更多葉片上，轉速就能降約 14%。尾緣噪音大約跟速度的 5 次方成正比（模型算出 4.9），轉速降一點，噪音就降一些；再加上三種仿生構造。<span class="tag">SIM noise_amiet_valid.py 2026-12-10</span>文獻上，同推力下葉片數從 2 加到 4，懸停效率上升、OASPL 下降；這個結果來自大型旋翼的 CFD，不是 5 吋槳的實測。<span class="tag">REF：Li et al. 2024, Phys. Fluids 36:027142, doi:10.1063/5.0190338</span></p>
-    <p><b>模型修正（12/10）：</b>12/09 的版本裡，V2 薄尾緣是 −6.9 dB。複查發現噪音模型有一個假象：這個小槳的吸力面在翼型工具裡常被算成分離（形狀因子 H 3–11），壁面摩擦趨近 0，尾緣噪音源跟著消失，變成「分離越嚴重越安靜」，噪音對轉速的冪次變成約 11.6。把 H 上限設為 2.6 後，冪次回到 4.9，Li 2018 驗證一樣通過（5,000–7,000 RPM rms 0.6 dB），但 V2 的降幅變成約一半。另外加了第二條模型（BPM，同一套邊界層）交叉比對，以及「仿生淨效果」和「鈍尾緣三情境」兩個欄位。<span class="tag">SIM noise_amiet_valid.py、product_v2_study.py 2026-12-10</span></p>
-    <div class="tbl"><table>
-      <tr><th>設計（同推力，1 m、45°、A 權重）</th><th>轉速 RPM</th><th>對薄尾緣 2 葉基準</th><th>對同厚度 2 葉基準</th><th>仿生淨效果</th></tr>
-      <tr><td>2 葉基準槳，薄尾緣</td><td>5,000</td><td>0</td><td>0</td><td>—</td></tr>
-      <tr><td>2 葉基準槳，尾緣 0.4 mm</td><td>4,912</td><td>+3.00 dB</td><td>0</td><td>—</td></tr>
-      <tr><td>2 葉 STE1，薄尾緣</td><td>5,068</td><td>−1.15 dB</td><td>同左</td><td>−1.15 dB</td></tr>
-      <tr><td>3 葉，槳距 +2°，薄尾緣（無仿生）</td><td>4,209</td><td>−2.05 dB</td><td>同左</td><td>—</td></tr>
-      <tr><td><b>V2，薄尾緣</b></td><td>4,308</td><td><b>−3.84 dB</b>（BPM −3.13）</td><td>同左</td><td><b>−1.79 dB</b></td></tr>
-      <tr><td><b>V2，尾緣 0.4 mm（SLA 列印）</b></td><td>4,233</td><td>+0.12 dB；鈍尾緣三情境 −3.78／+0.12／+1.91</td><td><b>−2.88 dB</b>（BPM −3.05）</td><td>−0.44 dB</td></tr>
-      <tr><td>4 葉 V2，薄尾緣</td><td>3,885</td><td>−4.68 dB</td><td>同左</td><td>−1.83 dB</td></tr>
-      <tr><td>4 葉 V2，尾緣 0.4 mm</td><td>3,804</td><td>−0.85 dB；三情境 −4.75／−0.85／+0.94</td><td>−3.85 dB</td><td>−0.52 dB</td></tr>
-    </table></div>
-    <p><small>目前模型（n<sub>crit</sub> 3＋Snel＋ΔCd 0.0325），同推力目標是 2 葉基準槳 5,000 RPM 的懸停推力（0.28 N）。「仿生淨效果」＝和同葉片數、同槳距、同尾緣厚度、沒有任何仿生構造的槳比。原始模型（ΔCd 0）方向一致：V2 薄尾緣 −3.43 dB、仿生淨效果 −1.43 dB；0.4 mm 對同厚度基準 −2.43 dB。功率（同推力，對 2 葉基準）：V2 薄尾緣 −0.7%（目前模型）到 +4.2%（原始模型），所以功率只能報這個範圍。程式內建檢查：同推力誤差 &lt; 0.5%、葉片越多轉速越低、旋轉音頻率 = 葉片數 × 轉速 / 60。<span class="tag">SIM product_v2_study.py 2026-12-10</span></small></p>
-    <h3>怎麼解讀</h3>
-    <ul>
-      <li><b>降噪大約一半來自葉片數和槳距，一半來自仿生構造。</b>3 葉 +2° 不加仿生構造是 −2.05 dB；V2 的仿生淨效果是 −1.79 dB，主要來自尾緣鋸齒（瘤突在槳根、溝槽在層流區，模型裡幾乎沒有效果）。兩條噪音模型方向一致（BPM：V2 −3.13 dB、仿生淨效果 −1.10 dB）。<span class="tag">SIM</span></li>
-      <li><b>V2 不是模擬裡最安靜的組合。</b>把葉片數 2／3／4、槳距 0～+4°、瘤突、鋸齒、溝槽、尾緣厚度的 902 種組合都調到同推力來比，V2 薄尾緣在 601 組薄尾緣設計裡排第 85；最安靜的是 4 葉 +4° 加大鋸齒 STE2（−5.3 dB）。只看仿生淨效果，V2 在 902 組裡排第 17。保留 V2 是因為它把三種仿生構造都放上去、3 葉也比 4 葉好印，排名在互動實驗室的「全組合排行」可以自己查。<span class="tag">SIM sweep_lab_combos.mjs 2026-12-10</span> <span class="tag">MINE 2026-12-10</span></li>
-      <li><b>列印版 0.4 mm 必須靠實測定錨。</b>跟同樣 0.4 mm 列印的 2 葉槳比，V2 安靜 2.9 dB。但跟原本薄尾緣的 2 葉槳比，結果取決於鋸齒會讓鈍尾緣噪音變大還是變小，這一點沒有可以定錨的資料：三個情境給出 −3.8 到 +1.9 dB，跨過 0。<span class="tag">SIM</span><span class="tag">AI possible：情境值是本專案假設</span></li>
-      <li><b>只看相對差值。</b>不同噪音模型的絕對音量可以差 15 dB 以上，所以只比較同推力下和基準槳的差。<span class="tag">AI likely</span></li>
-      <li><b>旋轉音不當結論。</b>Gutin 旋轉音只算穩態負載，從 2 葉換 3 葉時這部分在模型裡掉很多，但實測只少約 10 dB；本槳的總噪音以寬頻為主，結論幾乎不受影響。<span class="tag">REF：Li et al. 2024</span><span class="tag">AI likely</span></li>
-      <li><b>轉速在驗證範圍外。</b>V2 約 4,200–4,300 RPM，噪音模型只在 5,000–7,000 RPM 通過 Li 2018 驗證，在 3,000–4,000 RPM 會低估 3–6 dB，所以 V2 的降幅可能偏樂觀。<span class="tag">AI likely</span></li>
-      <li><b>其他假設：</b>3、4 葉沿用 2 葉的瘤突和鋸齒翼型修正；鋸齒算到 CAD 最後一個完整齒（r/R 0.9252）。低雷諾數的層流渦流脫落單音可能是另一個噪音來源，也可能是鋸齒額外的好處，模型算不準，要靠實測。翠鳥鼻錐只是外型概念，沒有進模擬。<span class="tag">AI possible</span></li>
-    </ul>
-    <p>可以直接打開<a href="../rotor-lab/#v2">互動實驗室的 V2</a>，在左欄自己調葉片數、槳距和仿生構造（名稱會跟著參數改），中間左右對照原槳和 V2，右邊的全組合排行點一列就能換設計；也能按一下聽原槳和 V2 的聲音差別（模擬頻譜合成，不是錄音）。</p>
   </details>
 
   <h2>背景資料</h2>
@@ -994,7 +964,7 @@ function resize() {
 }
 new ResizeObserver(resize).observe(box);
 
-const MODELS = { base: { url: 'models/da4002_5x3.75.glb', size: '約 8 MB' }, tub: { url: 'models/da4002_5x3.75_tubercles_A2L7.5.glb', size: '約 5 MB' }, ser: { url: 'models/da4002_5x3.75_serrations_L18.glb', size: '約 3 MB' }, combo: { url: 'models/da4002_5x3.75_combo_tub0.35_L18.glb', size: '約 2.5 MB' }, rib: { url: 'models/da4002_5x3.75_riblets_s0.3_h0.15.glb', size: '約 9 MB' }, combo3: { url: 'models/da4002_5x3.75_combo3_tub0.35_L18_riblets.glb', size: '約 14 MB' }, base04: { url: 'models/da4002_5x3.75_baseline_te04.glb', size: '約 9 MB' }, ste1: { url: 'models/da4002_5x3.75_serrations_STE1_te04.glb', size: '約 5 MB' }, v2: { url: 'models/bio_silent_rotor_v2_3B_p2_STE1_kingfisher.glb', size: '約 18 MB' } };
+const MODELS = { base: { url: 'models/da4002_5x3.75.glb', size: '約 8 MB' }, tub: { url: 'models/da4002_5x3.75_tubercles_A2L7.5.glb', size: '約 5 MB' }, ser: { url: 'models/da4002_5x3.75_serrations_L18.glb', size: '約 3 MB' }, combo: { url: 'models/da4002_5x3.75_combo_tub0.35_L18.glb', size: '約 2.5 MB' }, rib: { url: 'models/da4002_5x3.75_riblets_s0.3_h0.15.glb', size: '約 9 MB' }, combo3: { url: 'models/da4002_5x3.75_combo3_tub0.35_L18_riblets.glb', size: '約 14 MB' }, base04: { url: 'models/da4002_5x3.75_baseline_te04.glb', size: '約 9 MB' }, ste1: { url: 'models/da4002_5x3.75_serrations_STE1_te04.glb', size: '約 5 MB' } };
 const cache = {};
 let current = null;
 const loader = new GLTFLoader();

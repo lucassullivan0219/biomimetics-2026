@@ -12,8 +12,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { bladeMesh, coneProfile, HUB } from './blade.js?v=20261210e';
-import { createSmoke, smokeLayout } from './smoke.js?v=20261210e';
+import { bladeMesh, coneProfile, HUB } from './blade.js?v=20261212a';
+import { createSmoke, smokeLayout } from './smoke.js?v=20261212a';
 
 export const SLOW = 1 / 80;
 const R_M = 0.0635; // DA4002 radius, m
@@ -197,7 +197,7 @@ export function createScene(canvas, opt = {}) {
     meshesFor(base || blade, rotorB, objsB, baseMat, false);
     const F = blade.feat || {};
     single = isBase; // any change from the baseline (also 3 blades +2° without features) is compared side by side
-    // tubercle dyes only when the window overlaps the tubercle span (V2: tubercles end at r/R 0.35, the window is further out)
+    // tubercle dyes only when the window overlaps the tubercle span (root tubercles end at r/R 0.35, the window is further out)
     const rf = focusR(F), tubIn = !!(F.tub && rf - 0.06 < F.tub.r1 && rf + 0.06 > F.tub.r0);
     layout = smokeLayout(tubIn ? F : { ...F, tub: null }, rf);
     const serIn = !!(F.ser && layout.rB > F.ser.r0 && layout.rA < (F.ser.sEnd || F.ser.r1));
