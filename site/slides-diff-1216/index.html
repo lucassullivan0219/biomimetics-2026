@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第18組-1216簡報修改補充說明 · 仿生科技</title>
+<meta name="description" content="第 18 組期末簡報修改補充說明（33 頁整併為 17 主頁加 6 附錄頁）：每頁修改依據、模擬數據、財務算式與交給組長統一美編清單。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+html, body { max-width: 100%; overflow-x: clip; }
+main { width: 100%; max-width: 920px; }
+h1 { font-size: 1.85rem; line-height: 1.3; overflow-wrap: break-word; }
+h2 {
+  font-size: 1.25rem;
+  color: var(--fg);
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 2.2em 0 .6em;
+  padding-bottom: .35em;
+  border-bottom: 1px solid var(--line);
+}
+h3 { font-size: 1.05rem; margin: 1.4em 0 .45em; }
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 1.2em 0 1.6em;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.toc a {
+  font-size: .9rem;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--fg);
+  background: var(--bg);
+}
+.toc a:hover { border-color: var(--accent); color: var(--accent); }
+.callout {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 1em 0 1.5em;
+}
+.callout ol { margin: .4em 0 0; padding-left: 1.3em; }
+.callout li { margin-bottom: .35em; }
+.tbl-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: .8em 0 1.4em;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+  min-width: 620px;
+}
+th, td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  background: var(--bg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+tr:last-child td { border-bottom: none; }
+ul, ol { padding-left: 1.4em; margin: .4em 0 1em; }
+li { margin-bottom: .4em; }
+code {
+  font-size: .88em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--line);
+}
+@media (max-width: 600px) {
+  main { padding: 28px 16px; }
+  h1 { font-size: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← 返回仿生科技首頁</a>
+  <h1>第18組-1216簡報修改補充說明</h1>
+  <p class="lead">33 頁整併為 17 主頁＋6 頁 QA 附錄｜本頁為 10 張手機對照圖（<code>card_01</code> 至 <code>card_10</code>）的完整修改依據、數據算式、參考文獻與交給美編統一處理清單。</p>
+
+  <div class="callout">
+    <strong>本次修改三項原則</strong>
+    <ol>
+      <li><strong>有明確理由才改</strong>：每項更動均標註來源分類——「與他頁衝突」、「技術模擬限制」、「技術與營運成本」、「課程格式規定」或「補齊評分缺口」。</li>
+      <li><strong>沒有明確問題就維持原狀</strong>：各組原本的配色（含 E 組藍灰色系）、插圖、正確文案與既有頁尾設定均完整保留；僅為視覺風格統一而無技術錯誤的項目，統一收錄於 <a href="#sec-9">§9 交給組長／美編統一處理清單</a>。</li>
+      <li><strong>不刪組員辛苦找的資料</strong>：6 頁完整研究佐證與分析圖表移入 QA 附錄（<code>A1</code>–<code>A6</code>），並 100% 保留於 2027/01/15 繳交之「營運計畫書」。</li>
+    </ol>
+  </div>
+
+  <nav class="toc" aria-label="章節導覽">
+    <a href="#sec-0">§0 頁數去向總表</a>
+    <a href="#sec-1">§1 封面與痛點</a>
+    <a href="#sec-2">§2 A組技術（p.3–7）</a>
+    <a href="#sec-3">§3 B組市場競品（p.8–9）</a>
+    <a href="#sec-4">§4 C/D組商模製程（p.10,11,15）</a>
+    <a href="#sec-5">§5 E組定價（p.12）</a>
+    <a href="#sec-6">§6 E組財務（p.13）</a>
+    <a href="#sec-7">§7 E組募資（p.14）</a>
+    <a href="#sec-8">§8 團隊與附錄（p.16–23）</a>
+    <a href="#sec-9">§9 美編待辦清單</a>
+  </nav>
+
+  <h2 id="sec-0">§0. 全份簡報去向總表（33 頁 → 17 主頁＋6 附錄頁）</h2>
+  <p>12/23 線上報告時間為 <strong>15 分鐘簡報＋5 分鐘問答</strong>，評分項目中「時間掌控」佔 10%。原簡報共 33 頁，包含未刪除的舊版範本頁、草稿佔位頁與重複定價／財務頁，若全數報告每頁平均不到 27 秒，極易超時。經清理後精簡為 <strong>17 頁主簡報（預估 14 分 15 秒）＋6 頁 QA 附錄</strong>（原 33 頁 ＝ 14 主頁原稿＋6 附錄原稿＋13 刪除頁）。</p>
+
+  <h3>A. 17 頁主簡報對應表</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>新頁碼</th><th>分組</th><th>頁面主題</th><th>來源原頁</th><th>修改程度</th><th>章節</th></tr></thead>
+      <tbody>
+        <tr><td><strong>p.1</strong></td><td>共用</td><td>封面（靜翼仿生 HushBlade）</td><td>原 p.2</td><td>微調副標與頁碼</td><td><a href="#sec-1">§1</a></td></tr>
+        <tr><td><strong>p.2</strong></td><td>共用</td><td>痛點：無人機噪音＝營運許可</td><td>原 p.5</td><td>新增「醫療社區」第 4 列</td><td><a href="#sec-1">§1</a></td></tr>
+        <tr><td><strong>p.3</strong></td><td>A 組</td><td>四種生物，跨尺度精準分工</td><td>原 p.6</td><td>保留原版面，更新第 4 列跨尺度定位</td><td><a href="#sec-2">§2.1</a></td></tr>
+        <tr><td><strong>p.4</strong></td><td>A 組</td><td>902 組模擬驗證：4 葉加鋸齒降 5 dB</td><td>全新（代原 p.9、11）</td><td>補齊 AI 翼型＋BEMT＋雙軌聲學與 902 組排行</td><td><a href="#sec-2">§2.2</a></td></tr>
+        <tr><td><strong>p.5</strong></td><td>A 組</td><td>同推力降轉速 24%，噪音降 5 dB（動態圖）</td><td>全新</td><td>嵌入 4 葉三構造版無聲循環流場動態圖</td><td><a href="#sec-2">§2.3</a></td></tr>
+        <tr><td><strong>p.6</strong></td><td>A 組</td><td>參數化 3D 設計與薄尾緣門檻</td><td>重建（代原 p.10）</td><td>更新為 4 葉 +4° 參數與 0.4 mm 鈍尾緣說明</td><td><a href="#sec-2">§2.4</a></td></tr>
+        <tr><td><strong>p.7</strong></td><td>A 組</td><td>三層專利佈局策略</td><td>全新</td><td>補齊原 p.1 分組表「專利布局」專頁</td><td><a href="#sec-2">§2.5</a></td></tr>
+        <tr><td><strong>p.8</strong></td><td>B 組</td><td>目標市場與市場規模（整併原 p.15、16）</td><td>整併原 p.15、16</td><td>完整保留 B 組 42,016 架與 TAM/SAM/SOM，納醫療</td><td><a href="#sec-3">§3.1</a></td></tr>
+        <tr><td><strong>p.9</strong></td><td>B 組</td><td>市售競品與替代方案比較</td><td>原 p.18 升級</td><td>併入環形槳與主動降噪，同步 4 葉 −5.0 dB</td><td><a href="#sec-3">§3.2</a></td></tr>
+        <tr><td><strong>p.10</strong></td><td>C 組</td><td>商業模式</td><td>原 p.13</td><td>僅微調 2 處卡片字樣，對齊醫療與 AI 模擬</td><td><a href="#sec-4">§4.1</a></td></tr>
+        <tr><td><strong>p.11</strong></td><td>D 組</td><td>生產營運與法規</td><td>原 p.21</td><td>SLA 改 CNC 薄尾緣驗證、補 EASA C1、統一字型</td><td><a href="#sec-4">§4.2</a></td></tr>
+        <tr><td><strong>p.12</strong></td><td>E 組</td><td>定價策略（保留原 p.28 價目體系）</td><td>原 p.28 升級</td><td>補「成本售價比」與／組／支單位、換 4 葉圖、清「？」</td><td><a href="#sec-5">§5</a></td></tr>
+        <tr><td><strong>p.13</strong></td><td>E 組</td><td>財務金融規劃（保留原 p.30 配色與原文）</td><td>原 p.30 重建</td><td>統一 180 萬啟動資金與 135→550→1,400 萬財測</td><td><a href="#sec-6">§6</a></td></tr>
+        <tr><td><strong>p.14</strong></td><td>E 組</td><td>募資方式：分階段籌資與預購群募</td><td>原 p.29</td><td>目標 20–30 萬改 180 萬分階段、清標題框與右下 ⋮</td><td><a href="#sec-7">§7</a></td></tr>
+        <tr><td><strong>p.15</strong></td><td>C 組</td><td>未來成長動能（五年藍圖）</td><td>原 p.24</td><td>微調第 1、2 階段文字，對齊跨尺度產品線</td><td><a href="#sec-4">§4.3</a></td></tr>
+        <tr><td><strong>p.16</strong></td><td>共用</td><td>團隊成員介紹（全體 29 名組員）</td><td>原 p.1</td><td>移至收尾前、補指導教授、歸還誤放定價講稿</td><td><a href="#sec-8">§8</a></td></tr>
+        <tr><td><strong>p.17</strong></td><td>共用</td><td>感謝聆聽與提問</td><td>原 p.33</td><td>同步 5.0 dB 與醫療低空結語</td><td><a href="#sec-8">§8</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>B. 6 頁 QA 附錄（保留組員完整佐證，簡報不佔時間、問答直接切換）</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>附錄頁</th><th>來源原頁</th><th>內容摘要</th><th>微調說明</th></tr></thead>
+      <tbody>
+        <tr><td><strong>A1</strong>（p.18）</td><td>原 p.7</td><td>前人研究①：Li et al. (2018) 尾緣鋸齒實測</td><td>僅將「高頻」改為「懸停高頻窄頻峰值」與頁碼改 A1</td></tr>
+        <tr><td><strong>A2</strong>（p.19）</td><td>原 p.8</td><td>前人研究②：Wei et al. (2024) 仿生槳文獻</td><td>僅將「尚無前例」改為「市售跨尺度參數化平台尚無前例」</td></tr>
+        <tr><td><strong>A3</strong>（p.20）</td><td>原 p.17</td><td>市場分析③：市場規模敏感度（B 組）</td><td>僅修正錯字「機對→機隊」與頁碼改 A3</td></tr>
+        <tr><td><strong>A4</strong>（p.21）</td><td>原 p.19</td><td>市場分析⑤：德國 n=819 調查與本組問卷（B 組）</td><td>僅更新頁碼為 A4，其餘一字未改</td></tr>
+        <tr><td><strong>A5</strong>（p.22）</td><td>原 p.31</td><td>SWOT 分析（E 組）</td><td>標題清 <code>-2</code>、弱點第 1 條更新為已完成模擬待實測</td></tr>
+        <tr><td><strong>A6</strong>（p.23）</td><td>原 p.32</td><td>參考文獻（原 [1]–[13]＋補齊 [14]–[17]）</td><td>補入大翅鯨、鯊魚皮與多片翼論文出處</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>C. 刪除的 13 頁未完稿／重複／衝突頁去向</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>原頁碼</th><th>原頁標題</th><th>刪除原因分類</th><th>詳細說明</th></tr></thead>
+      <tbody>
+        <tr><td><strong>p.3</strong></td><td>團隊分工（重複草稿）</td><td>與他頁衝突</td><td>與原 p.1 完整 29 人名單重複，且仍留有舊草稿文字</td></tr>
+        <tr><td><strong>p.4</strong></td><td>大綱頁</td><td>時間掌控</td><td>15 分鐘共 17 主頁，目錄已由各頁標題承載，省下 45 秒</td></tr>
+        <tr><td><strong>p.9</strong></td><td>前人研究③（舊 2 葉總結）</td><td>技術模擬限制</td><td>內容已更新並併入新 p.4（902 組模擬與雙軌聲學驗證）</td></tr>
+        <tr><td><strong>p.10</strong></td><td>舊版 2 葉 3D 模型</td><td>技術模擬限制</td><td>為舊版 2 葉、鋸齒 0.35–0.95R，已由新 p.6（4 葉 +4°）取代</td></tr>
+        <tr><td><strong>p.11</strong></td><td>舊版 2 葉流程與模擬</td><td>技術模擬限制</td><td>舊流程仍寫 3D 列印打樣且數據已撤回，由新 p.4 取代</td></tr>
+        <tr><td><strong>p.12</strong></td><td>測試規劃（待補草稿）</td><td>技術模擬限制</td><td>本學期技術定案不再列印與實體測試，實測規劃併入 p.11 與計畫書</td></tr>
+        <tr><td><strong>p.14</strong></td><td>市場分析（空白佔位頁）</td><td>草稿未完成</td><td>原為草稿佔位頁，核心內容由 B 組原 p.15–19 完成</td></tr>
+        <tr><td><strong>p.20</strong></td><td>競爭分析（舊版範本頁）</td><td>與他頁衝突</td><td>與 B 組原 p.18 重複；其中「環形旋翼」論點已併入新 p.9</td></tr>
+        <tr><td><strong>p.22</strong></td><td>定價策略（舊版範本頁）</td><td>與他頁衝突</td><td>出現第三套衝突價格（與原 p.26、p.28 互相衝突），統一採原 p.28 體系</td></tr>
+        <tr><td><strong>p.23</strong></td><td>財務規劃（舊版範本頁）</td><td>與他頁衝突</td><td>第 3 年營收 3,520 萬與原 p.30（550 萬）相差 6.4 倍，且超過台灣 SAM</td></tr>
+        <tr><td><strong>p.25</strong></td><td>里程碑（舊版範本頁）</td><td>與他頁衝突</td><td>與 C 組原 p.24 五年成長藍圖重複，保留較完整的原 p.24（新 p.15）</td></tr>
+        <tr><td><strong>p.26、p.27</strong></td><td>商業模式定價草稿／競品草稿</td><td>與他頁衝突</td><td>原 p.26 的「B2C NT$1,000」與原 p.28「NT$390」衝突；原 p.27「主動降噪」論點已併入新 p.9</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="sec-1">§1. 開場封面與痛點（原 p.2 → 新 p.1；原 p.5 → 新 p.2）</h2>
+  <ul>
+    <li><strong>修改理由分類</strong>：對接評分項目「迫切的臨床／應用需求點」與智慧醫電／高齡照護應用場景，並同步最終技術定位。</li>
+    <li><strong>原 p.2 → 新 p.1（封面）</strong>：副標題更新為「讓城市與醫療低空無人機安靜下來的仿生旋翼」；下方標示「全組成員詳見第 16 頁　2026/12/23」，頁碼改為 <code>1</code>。深藍主視覺與標題維持原狀。</li>
+    <li><strong>原 p.5 → 新 p.2（痛點）</strong>：完整保留原簡報 3 列實證（都柏林居民投訴／Irish Times、NASA 2017 聽測煩躁度、EASA 噪音上限），僅微調列高並新增與原版同色圓角標籤的第 4 列：<strong>醫療社區</strong>（急診藥品、檢體與 AED 低空送進醫院與高齡住宅區，對低噪要求最迫切）。底部珊瑚色結語條同步納入「社區與醫療接受度」。</li>
+  </ul>
+
+  <h2 id="sec-2">§2. A 組技術頁（新 p.3–p.7）</h2>
+
+  <h3>§2.1 原 p.6 → 新 p.3（四種生物，跨尺度精準分工）</h3>
+  <ul>
+    <li><strong>修改理由分類</strong>：技術模擬限制（修正舊版「四種構造在 5 吋全部有效」的誤導）。</li>
+    <li><strong>物理與模擬依據</strong>（本組 902 組等推力模擬資料集與 12/12 技術定案紀錄；互動數據見 <a href="../rotor-lab/">仿生旋翼實驗室</a>）：
+      <ul>
+        <li>基準為 5 吋 UIUC DA4002（弦長約 10 mm，懸停雷諾數 Re ≈ 1.9 × 10⁴）。</li>
+        <li><strong>貓頭鷹尾緣鋸齒（STE1，r/R 0.78–0.95）</strong>：5 吋同推力薄尾緣單獨貢獻 <strong>−1.43 dB(A)</strong>，為 5 吋仿生降噪主力。</li>
+        <li><strong>大翅鯨前緣瘤突（A2 λ7.5，r/R 0.15–0.35）</strong>：有效前緣波浪頻率 f₀ &gt; 14 kHz，而 5 吋懸停 96.4–98.5% 噪音能量位於 12.5 kHz 以下，模擬貢獻 <strong>0.00 dB(A)</strong>；在大型／強風無人機（高弦長、高紊流）文獻實測可降前緣噪音 7–9 dB 並延遲失速（Narayanan et al., 2015；Hansen et al., 2010）。</li>
+        <li><strong>鯊魚皮微溝槽（r/R 0.45–0.95）</strong>：5 吋低雷諾數下葉面幾乎無附著紊流邊界層，摩擦阻力佔比僅 0–0.55%，模擬減噪 <strong>&lt; 0.01 dB(A)</strong>；在大型高 Re 翼面文獻減阻 4–5%（Sareen et al., 2014；Choi et al., 1993）。</li>
+        <li><strong>翠鳥鼻錐</strong>：外形源於日本 500 系新幹線（微氣壓波減阻約 30%），本專案目前僅作為外觀識別與整流罩概念，未進入流場模擬。</li>
+      </ul>
+    </li>
+    <li><strong>修改做法</strong>：保留原 p.6 完整四欄卡片與四動物配色，僅更新標題與最底一列「適用尺度與定位」。</li>
+  </ul>
+
+  <h3>§2.2 新 p.4（902 組模擬驗證：4 葉加鋸齒降 5 dB）</h3>
+  <ul>
+    <li><strong>氣動驗證（BEMT + NeuralFoil）</strong>：對照 UIUC DA4002 5×3.75 風洞實測（5,039 RPM），懸停推力係數誤差 <strong>−1.7%</strong>、功率誤差 <strong>&lt; 1%</strong>。</li>
+    <li><strong>聲學雙軌驗證（Amiet H 上限 2.6／BPM）</strong>：對照 Li et al. (2018) 實測 5,000–7,000 RPM，rms 誤差分別為 <strong>0.62 dB</strong> 與 <strong>0.69 dB</strong>，速度冪次 n = 4.94 與 5.11（符合氣動聲學 5 次方律）。</li>
+    <li><strong>902 組等推力掃描結果</strong>（同推力 0.28 N、距離 1 m、旋轉面下 45°、A 加權）：
+      <ul>
+        <li>2 葉原槳 DA4002（薄 0.13 mm）：5,000 RPM，基準 <strong>0.00 dB(A)</strong>。</li>
+        <li>4 葉 +4° 無仿生（薄 0.13 mm）：3,728 RPM，<strong>−3.61 dB(A)</strong>，耗功 −0.14%。</li>
+        <li>4 葉 +4° 貓頭鷹版（薄 0.13 mm）：第 5 名，3,778 RPM，<strong>−5.05 dB(A)</strong>（仿生淨效果 −1.43 dB），耗功 +0.30%。</li>
+        <li>4 葉 +4° 三構造版（薄 0.13 mm）：第 8 名，3,779 RPM，<strong>−5.04 dB(A)</strong>（仿生淨效果 −1.43 dB），耗功 +0.38%。</li>
+        <li>第 1 名 STE2（−5.30 dB）：因單槳懸停推力掉 12–20%（超過本組 5% 上限），主動捨棄。</li>
+        <li>4 葉 +4° 三構造版（0.4 mm 3D 列印鈍尾緣）：基準降噪跌至 <strong>−1.81 dB(A)</strong>（鈍尾緣情境區間 −4.91 至 −0.22 dB，損失約 3.2 dB）。</li>
+      </ul>
+    </li>
+    <li><strong>驗證邊界</strong>：3,779 RPM 低於 Li 2018 5,000–7,000 RPM 驗證區間，估計偏樂觀，待 CNC 薄尾緣實體消音室量測確認。</li>
+  </ul>
+
+  <h3>§2.3 新 p.5（同推力降轉速 24%，噪音降 5 dB — 動態流場示範）</h3>
+  <p>改以離線無聲循環動態圖直接嵌入簡報播放，避免線上會議開啟外部網頁卡頓，或 Google Meet／Zoom 內建語音降噪誤殺寬頻合成音。畫面明確註記「流場示意、非直接 CFD 模擬」。</p>
+
+  <h3>§2.4 原 p.10 → 新 p.6（參數化 3D 設計與薄尾緣門檻）</h3>
+  <p>更新原 p.10 過時的 2 葉與 0.35–0.95R 規格為最終凍結參數（4 葉 +4°、薄尾緣 0.13 mm、STE1 0.78–0.95R），並以 0.4 mm 鈍尾緣懲罰（−3.2 dB）正面說明本階段不 3D 列印、量產鎖定精密薄尾緣射出的科學理由。</p>
+
+  <h3>§2.5 新 p.7（三層專利佈局策略）</h3>
+  <p>補齊原 p.1 分組表「專利布局」專頁，沿用 C 組原 p.13 三欄卡片版型規劃方法／結構／外觀三層保護；佈局節奏採「先申請台灣優先權，12 個月內主張優先權進歐美市場（含 PCT 路徑評估）」（台灣非 PCT 締約國，實務多採 WTO／巴黎公約優先權直進美歐或透過具資格主體遞交 PCT），並對齊第 13 頁 NT$36 萬（20%）專利預算。</p>
+
+  <h2 id="sec-3">§3. B 組市場與競品（原 p.15、16 → 新 p.8；原 p.18 → 新 p.9）</h2>
+  <ul>
+    <li><strong>原 p.15＋p.16 → 新 p.8（目標市場與市場規模）</strong>：100% 保留 B 組 Wing 達拉斯逾 75,000 單、DJI Dock 3、台灣註冊總數 <strong>42,016 架（2026/06 底）</strong>、<strong>TAM 3,277 萬／年</strong>、<strong>SAM 655 萬／年</strong>、<strong>SOM 6.6–32.8 萬</strong>，並於頁底引述德國調查（n=819，β = −0.738，p &lt; 0.001）。明確點出台灣 SOM 有限，故 B2C 同步打歐美 Kickstarter／電商、B2B 切入高單價物流與醫療大槳，使市場規模與第 13 頁首年財測（135 萬）一致。原 p.17、p.19 完整移入 QA 附錄 <code>A3</code>、<code>A4</code>。</li>
+    <li><strong>原 p.18 → 新 p.9（市售競品與替代方案比較）</strong>：保留 B 組公開報價與公平比較原則，併入原 p.20「環形旋翼（MIT 等）」與原 p.27「主動降噪／換購新機」為單一 6×4 比較表，同步更新靜翼仿生 4 葉 +4°（−5.0 dB）數據與最新 3D 圖。</li>
+  </ul>
+
+  <h2 id="sec-4">§4. C／D 組商業模式、生產營運與成長藍圖（新 p.10、p.11、p.15）</h2>
+  <ul>
+    <li><strong>原 p.13 → 新 p.10（商業模式）</strong>：僅微調 2 處卡片字樣（「AI 模擬・驗證・品管」、「物流與醫療營運商」），其餘全部維持原狀。</li>
+    <li><strong>原 p.21 → 新 p.11（生產營運與法規）</strong>：保留原色塊與流程箭頭；因 0.4 mm SLA 鈍尾緣削弱降噪 3.2 dB，將打樣改為「SLA 僅作外觀裝配確認 → <strong>CNC 薄尾緣（≤ 0.15 mm）小批實測驗證</strong> → 委外精密射出量產」，底部補齊「符合 EASA C1 噪音上限」，移除標題草稿姓名並統一標楷體。</li>
+    <li><strong>原 p.24 → 新 p.15（未來成長動能）</strong>：保留 C 組完整四階梯版面，僅微調第 1、2 階段文字以對齊跨尺度產品線，刪除重複里程碑頁原 p.25。</li>
+  </ul>
+
+  <h2 id="sec-5">§5. E 組定價策略（原 p.28 → 新 p.12；汰除衝突原 p.22、p.26）</h2>
+  <ul>
+    <li><strong>原簡報問題</strong>：出現 3 套彼此矛盾的定價（原 p.22、原 p.26 B2C NT$1,000、原 p.28 B2C NT$390）；原 p.28 缺少課程講義要求的「成本售價比」，且「客製仿生設計」僅列基本價 NT$3.5 萬起（未標示完整打樣價）、右下角留有黃底「？」、下方為舊版 2 葉圖；另原 p.1 講者備忘錄誤放了 E 組定價講稿。</li>
+    <li><strong>修改明細</strong>（<strong>完整保留右側 3 張藍底策略卡片原色與原文</strong>）：
+      <ul>
+        <li>採用與 B 組 TAM 基準（NT$390）一致的原 p.28 為唯一價目表，刪除衝突的原 p.22、p.26。</li>
+        <li>新增第 6 欄「<strong>成本售價比</strong>」（15.4%、34.3%、24.0%、28.6–30.0%），並在售價欄明確標示「<strong>／組</strong>」與「<strong>／支</strong>」（標準 5 吋 NT$390／組、商用客製 NT$3,500／組、物流／醫療大槳 NT$2,500／支），避免大槳看似比小槳便宜。</li>
+        <li>保留客製仿生設計原有基本價 <strong>NT$3.5 萬起</strong>並補列「<strong>完整 15 萬</strong>」（對齊第 13 頁財測）；更換為 4 葉 3D 對照圖；清除黃底「？」改為頁碼 <code>12</code>；將原 p.1 的定價講者備忘錄完整歸還本頁。</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2 id="sec-6">§6. E 組財務金融規劃（原 p.30 → 新 p.13；汰除舊範本原 p.23）</h2>
+  <p><strong>保留原則</strong>：完整沿用原 p.30 藍灰色系（<code>#1C5C78 / #4890B8 / #8CB8D0 / #CCE0EC</code> 與 <code>#8CBCD4</code>）、無分隔線、無頁尾，以及原第 2 條（正向現金流）與第 3 條（耗材高回購）一字未改。</p>
+  <ol>
+    <li><strong>統一三年營收與淨利預估（對照圖標記 [1]）</strong>：刪除與原 p.30 差 6.4 倍且超賣台灣 SAM 的舊範本頁原 p.23；改依第 12 頁價目表（B2C NT$390）統一計算：
+      <ul>
+        <li><strong>第 1 年（營收 135 萬、稅前淨利 −15 萬，接近損平）</strong>：台灣與海外群募／電商 5 吋槳 1,500 組 × NT$390 ≈ <strong>59 萬</strong> ＋ B2B 完整仿生設計 3 案 × 15 萬 ＝ <strong>45 萬</strong> ＋ 商用與醫療大槳客製試單 ≈ <strong>31 萬</strong>。</li>
+        <li><strong>第 2 年（營收 550 萬、淨利 +110 萬，轉虧為盈）</strong>：物流與醫療大型槳放量。</li>
+        <li><strong>第 3 年（營收 1,400 萬、淨利 +420 萬）</strong>：加入整機廠 OEM 3–5% 技術授權權利金。</li>
+      </ul>
+    </li>
+    <li><strong>啟動資金由 50 萬調為 180 萬（標記 [2]）</strong>：原 50 萬方案僅列研發實測 17.5 萬、專利與預備金 7.5 萬，無法支應精密薄尾緣射出開模、消音室量測與台灣＋美歐專利。調整為 <strong>NT$180 萬</strong>：精密開模與聲學實測 <strong>45%（81 萬）</strong>、專利申請 <strong>20%（36 萬）</strong>、首批生產與行銷 <strong>25%（45 萬）</strong>、營運預備金 <strong>10%（18 萬）</strong>。對應第 14 頁資金來源（補助 80 萬＋群募 50 萬＋團隊與種子 50 萬）。</li>
+    <li><strong>第 1 條移除「3D 列印小批代工」（標記 [3]）</strong>：改為「前期採 CNC 薄尾緣驗證後再委外開模，避免高額開模風險」。</li>
+    <li><strong>字型統一與清除殘留符號（標記 [4]）</strong>：統一為標楷體＋Calibri，並清除原右下角 <code>⋮</code>。</li>
+  </ol>
+
+  <h2 id="sec-7">§7. E 組募資方式（原 p.29 → 新 p.14）</h2>
+  <p>完整保留原 p.29 三張漸層藍卡、三幅手繪插圖，以及左右兩卡（「平台選擇」嘖嘖＋Kickstarter、「優勢」）全部原文。</p>
+  <ul>
+    <li>移除標題外圍殘留細藍框線，標題調整為「募資方式：分階段籌資與預購群募」。</li>
+    <li>中間卡片「操作方式」上段由「達標門檻 NT$20–30 萬」更新為「<strong>總目標：NT$180 萬（群募 50｜補助 80｜種子 50 萬）</strong>」，與第 13 頁完全對齊（補助為教育部 U-start／經濟部 SBIR 等校園創業補助）。</li>
+    <li>中間卡片下段保留「早鳥單機組 75 折」與「創作者雙組耗材包」原文，第 3 條「實拍前後對比影片」改為「<strong>模擬動態與實測影片</strong>」；清除右下角 <code>⋮</code> 並統一標楷體＋Calibri。</li>
+  </ul>
+
+  <h2 id="sec-8">§8. 團隊分工、結語與 QA 附錄（新 p.16–p.23）</h2>
+  <ul>
+    <li><strong>原 p.1 → 新 p.16（團隊成員介紹）</strong>：完整保留 29 名組員姓名與 A–E 分組表，順序移至收尾前避免開場拖慢節奏；底部補列指導教授與分工原則；移走誤貼的定價講稿（已歸還新 p.12）。</li>
+    <li><strong>原 p.33 → 新 p.17（感謝頁）</strong>：保留原深藍視覺，副標同步 5.0 dB 與醫療低空結語。</li>
+    <li><strong>QA 附錄 A1–A6（p.18–p.23）</strong>：保留原 p.7、8、17（修錯字「機對→機隊」）、19、31（標題清 <code>-2</code>、弱點第 1 條同步為已完成數位模擬待消音室驗證）、32（補入 Narayanan 2015、Choi 1993、Sareen 2014、Li 2024 四篇文獻）。</li>
+  </ul>
+
+  <h2 id="sec-9">§9. 交給組長／美編統一處理清單（本次刻意維持原狀）</h2>
+  <p>以下項目<strong>不影響數據正確性或邏輯一致性</strong>，依「無明確錯誤不擅改他人風格」原則本次全數維持組員原狀，整理於此供組長指派統一美編一次收尾：</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>編號</th><th>項目</th><th>現況差異</th><th>建議美編統一做法</th><th>涉及頁碼</th></tr></thead>
+      <tbody>
+        <tr><td><strong>D1</strong></td><td>頁尾文字與頁碼有無不一</td><td>A/B/C/D 組有「<code>HushBlade 靜翼仿生 ｜ 第 18 組</code>」＋頁碼；E 組 <code>p.12</code> 缺左頁尾，<code>p.13, 14, 16</code> 無頁尾與頁碼</td><td>統一決定全份 17 主頁＋6 附錄是否全部補齊相同頁尾與右下角頁碼（封面可略）</td><td>p.12, 13, 14, 16</td></tr>
+        <tr><td><strong>D2</strong></td><td>標題下方灰色細分隔線有無不一</td><td><code>p.2–12, 15, A1–A6</code> 有灰線；E 組原 p.29, 30（現 <code>p.13, 14</code>）無灰線</td><td>統一補齊標題下方灰線，使全份簡報抬頭線段一致</td><td>p.13, 14</td></tr>
+        <tr><td><strong>D3</strong></td><td>各分組配色略有差異</td><td>A/B/C 組採深藍＋青綠＋淺綠；D 組（<code>p.11</code>）偏灰藍與深青；E 組（<code>p.12–14</code>）採藍灰與粉藍卡片</td><td>若時間充裕可由美編統一為單一色盤，或保留 E 組藍灰區分財務章節</td><td>p.11–14</td></tr>
+        <tr><td><strong>D4</strong></td><td>附錄標題保留原編號格式</td><td><code>A3</code> 標題仍寫「市場分析③」、<code>A4</code> 寫「市場分析⑤」</td><td>美編可一併簡化為「附錄 A3：市場規模敏感度」、「附錄 A4：問卷研究與需求驗證」</td><td>A3, A4</td></tr>
+        <tr><td><strong>D5</strong></td><td>內容寬度與左右邊界</td><td>標準頁內容落在 <code>x=2.07–11.27"</code>；寬表格／圖表頁延伸至 <code>x=0.85–12.43"</code></td><td>屬合理寬圖延伸；美編若想更整齊可微調寬圖頁統一對齊 <code>x=1.00–12.33"</code></td><td>p.4, 6, 8, 9, 12, 13</td></tr>
+        <tr><td><strong>D6</strong></td><td>團隊名單頁投影片版面配置</td><td>全份僅 <code>p.16</code>（原 p.1）使用「標題與內容」版面（含編輯檢視虛線框），其餘 22 頁皆為空白版面</td><td>美編可將 <code>p.16</code> 貼至 <code>Blank</code> 版面，移除編輯檢視下的虛線框</td><td>p.16</td></tr>
+        <tr><td><strong>D7</strong></td><td>全份字型最終抽查</td><td>編輯過之頁面已統一為標楷體＋Calibri；少數未改原圖內文字為圖片或舊字型</td><td>1/15 定稿繳交前，請美編以 PowerPoint「取代字型」功能全份一鍵檢查一次</td><td>全份</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>第 18 組仿生科技專題｜<a href="../bionic-rotor/">技術專題頁</a> · <a href="../rotor-lab/">仿生旋翼互動實驗室</a></footer>
+</main>
+</body>
+</html>
